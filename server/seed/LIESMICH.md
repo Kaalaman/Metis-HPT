@@ -8,6 +8,8 @@ Die mitgelieferten Materialien stehen in einer Datei: `materialien.json`, eine L
 
 Der Server liest beim Start alle Dateien `*.json` in diesem Ordner in alphabetischer Reihenfolge ein; weitere Dateien sind also möglich. Statt einer Liste darf eine Datei auch ein Objekt `{ "materialien": [ ... ], "aufbauten": [ ... ] }` sein (eines von beiden darf fehlen). Diese Datei hier wird nicht gelesen.
 
+Ausnahme: `verlegeregeln.json` enthält keine Materialien, sondern Verlegeregeln (eigener Datensatz mit `material_ids`). Sie wird getrennt eingelesen; fehlt sie, passiert nichts. Wie bei den Materialien wird ein Regelsatz nur beim ersten Mal angelegt und danach nicht mehr aus der Datei überschrieben.
+
 ## Felder eines Materials
 
 Pflicht sind nur `id` und `name`. `kategorie` gehört dazu; ist sie leer, wird "Sonstiges" eingetragen. Alle anderen Felder dürfen fehlen oder `null` sein.
