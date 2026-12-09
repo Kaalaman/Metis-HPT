@@ -1,7 +1,11 @@
 import type { AnsichtId } from "../state.ts";
 import { einstellungenAnsicht } from "./einstellungen.tsx";
 import { bibliothekAnsicht } from "./bibliothek/index.tsx";
+import { grundrissAnsicht } from "./grundriss/index.ts";
+import { installationAnsicht } from "./installation/index.tsx";
+import { materialAnsicht } from "./material/index.tsx";
 import { platzhalterAnsicht } from "./platzhalter.tsx";
+import { raeumeAnsicht } from "./raeume/index.tsx";
 import { startAnsicht } from "./start.tsx";
 import type { Ansicht } from "./typ.ts";
 
@@ -26,10 +30,10 @@ const GERADE = "Dieser Bereich wird gerade gebaut.";
 export const ANSICHTEN: Record<AnsichtId, Ansicht> = {
   start: startAnsicht,
   einstellungen: einstellungenAnsicht,
-  grundriss: platzhalterAnsicht("grundriss", "Grundriss", GERADE),
-  installation: platzhalterAnsicht("installation", "Installation", SPAETER),
-  raum: platzhalterAnsicht("raum", "Räume", SPAETER),
-  material: platzhalterAnsicht("material", "Material", SPAETER),
+  grundriss: grundrissAnsicht,
+  installation: installationAnsicht,
+  raum: raeumeAnsicht,
+  material: materialAnsicht,
   modell: platzhalterAnsicht("modell", "3D-Modell", SPAETER),
   bibliothek: bibliothekAnsicht,
 };
