@@ -1,0 +1,118 @@
+/* Grundriss-Editor. Farben nur aus den Variablen in styles.css. */
+
+/* ---------- Zeichenfläche (wiederverwendbar) ---------- */
+.gr-canvas{padding:0;position:relative;min-height:320px;overflow:hidden;border-radius:0 0 var(--r) var(--r)}
+.zf{width:100%;height:100%;display:block;touch-action:none;user-select:none;outline:0;background:var(--surface)}
+.zf:focus-visible{outline:2px solid var(--accent-strong);outline-offset:-2px}
+.zf-raster{pointer-events:none}
+/* Strichstärken bleiben beim Zoomen in Bildschirmgröße. */
+.zf-modell *{vector-effect:non-scaling-stroke}
+.zf text{user-select:none}
+
+/* ---------- Grundriss-Ebene ---------- */
+.gr-raum{stroke:none}
+.gr-wand-umriss polygon{fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linejoin:miter;pointer-events:none}
+.gr-wand-flaeche polygon{fill:color-mix(in srgb,var(--ink) 20%,var(--surface));stroke:none;cursor:pointer}
+.gr-wand-flaeche polygon:hover{fill:color-mix(in srgb,var(--ink) 30%,var(--surface))}
+.gr-wand-flaeche polygon.sel{fill:var(--accent-soft)}
+.gr-wand-auswahl{fill:none;stroke:var(--accent-strong);stroke-width:2;pointer-events:none}
+.gr-bezug{stroke:var(--muted);stroke-width:1;stroke-dasharray:1 4;opacity:.7;pointer-events:none}
+.gr-bezug.sel{stroke:var(--accent-strong);stroke-dasharray:none;opacity:1;stroke-width:1.5}
+.base .gr-wand-flaeche polygon{fill:color-mix(in srgb,var(--ink) 34%,var(--surface))}
+
+.gr-treffer{stroke:transparent;stroke-width:12;fill:none;pointer-events:stroke;cursor:pointer}
+.gr-treffer-flaeche{fill:transparent;stroke:none;cursor:move}
+.gr-hilf{stroke:var(--muted);stroke-width:1.3;stroke-dasharray:7 5;fill:none;pointer-events:none}
+.gr-hilf-gruppe:hover .gr-hilf{stroke:var(--ink)}
+.gr-hilf.sel{stroke:var(--accent-strong);stroke-width:2}
+
+.gr-oeff{cursor:pointer}
+.gr-oeff-loch{fill:var(--surface);stroke:none}
+.gr-oeff-laibung{stroke:var(--ink);stroke-width:1.3;fill:none;pointer-events:none}
+.gr-oeff-rahmen{fill:none;stroke:var(--ink);stroke-width:1;pointer-events:none}
+.gr-oeff-glas{stroke:var(--ink);stroke-width:1.6;pointer-events:none}
+.gr-oeff-blatt{fill:none;stroke:var(--ink);stroke-width:1.2;pointer-events:none}
+.gr-oeff:hover .gr-oeff-loch{fill:var(--faint)}
+.gr-oeff.sel .gr-oeff-loch{fill:var(--accent-soft)}
+.gr-oeff.sel .gr-oeff-laibung,.gr-oeff.sel .gr-oeff-blatt,.gr-oeff.sel .gr-oeff-glas,.gr-oeff.sel .gr-oeff-rahmen{stroke:var(--accent-strong);stroke-width:2}
+.gr-oeff.vorschau{pointer-events:none}
+.gr-oeff.vorschau .gr-oeff-loch{fill:var(--accent-soft)}
+.gr-oeff.vorschau .gr-oeff-laibung,.gr-oeff.vorschau .gr-oeff-blatt,.gr-oeff.vorschau .gr-oeff-glas,.gr-oeff.vorschau .gr-oeff-rahmen{stroke:var(--accent-strong)}
+
+.gr-obj{stroke-width:1.6;cursor:move}
+.gr-obj.sel{stroke-width:2.4}
+.gr-obj-linien{stroke:var(--muted);stroke-width:1;fill:none;pointer-events:none}
+.gr-griff-linie{stroke:var(--accent-strong);stroke-width:1;pointer-events:none}
+.gr-drehgriff{fill:var(--surface);stroke:var(--accent-strong);stroke-width:2;cursor:grab}
+.gr-drehgriff:hover{fill:var(--accent-soft)}
+
+.gr-mass{cursor:pointer}
+.gr-mass-linie{stroke:var(--muted);stroke-width:1;fill:none;pointer-events:none}
+.gr-mass-feld{fill:var(--surface);stroke:none;opacity:.9}
+.gr-mass-text{font-size:12px;fill:var(--ink);font-weight:500}
+.gr-mass.anzeige .gr-mass-text{fill:var(--muted);font-weight:400}
+.gr-mass.anzeige .gr-mass-linie{stroke-dasharray:3 3}
+.gr-mass:hover .gr-mass-linie{stroke:var(--ink)}
+.gr-mass.sel .gr-mass-linie{stroke:var(--accent-strong);stroke-width:1.6}
+.gr-mass.sel .gr-mass-text{fill:var(--accent-strong)}
+.gr-mass.sel .gr-mass-feld{fill:var(--accent-soft);opacity:1}
+.gr-mass.konflikt .gr-mass-linie{stroke:var(--g-fb);stroke-width:1.8}
+.gr-mass.konflikt .gr-mass-text{fill:var(--g-fb)}
+
+.gr-bed{cursor:pointer}
+.gr-bed rect{fill:var(--surface);stroke:var(--line);stroke-width:1}
+.gr-bed text{font-size:10px;fill:var(--muted);pointer-events:none}
+.gr-bed:not(.auto) rect{stroke:var(--muted)}
+.gr-bed:not(.auto) text{fill:var(--ink)}
+.gr-bed:hover rect{fill:var(--faint);stroke:var(--ink)}
+.gr-bed.sel rect{fill:var(--accent-soft);stroke:var(--accent-strong)}
+.gr-bed.sel text{fill:var(--accent-strong)}
+.gr-bed.konflikt rect{stroke:var(--g-fb);stroke-width:2}
+.gr-bed.konflikt text{fill:var(--g-fb)}
+.gr-konflikt{stroke:var(--g-fb);stroke-width:3;fill:none;stroke-dasharray:6 4;pointer-events:none}
+
+.gr-punkt{cursor:move}
+.gr-punkt-kern{fill:var(--surface);stroke:var(--muted);stroke-width:1.3;pointer-events:none}
+.gr-punkt:hover .gr-punkt-kern{stroke:var(--ink);stroke-width:2}
+.gr-punkt.sel .gr-punkt-kern{fill:var(--accent-soft);stroke:var(--accent-strong);stroke-width:2}
+
+.gr-fremd{fill:none;stroke-width:1.5;stroke-dasharray:5 3;pointer-events:none}
+.gr-fremd-name{font-size:11px;stroke:var(--surface);stroke-width:3px;paint-order:stroke;stroke-dasharray:none;font-weight:500}
+
+.gr-schrift{pointer-events:none}
+.gr-raumname{font-size:13px;font-weight:500;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.gr-raumname.leer{fill:var(--muted);font-weight:400}
+.gr-raumflaeche{font-size:12px;fill:var(--muted);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.gr-objname{font-size:11px;fill:var(--muted)}
+.gr-leer{font-size:calc(14px*var(--fs));fill:var(--muted);pointer-events:none}
+
+/* ---------- Vorschau beim Zeichnen ---------- */
+.gr-vorschau{pointer-events:none}
+.gr-vorschau-wand{fill:var(--accent-soft);stroke:var(--accent-strong);stroke-width:1;opacity:.85}
+.gr-vorschau-linie{stroke:var(--accent-strong);stroke-width:1.6}
+.gr-vorschau-start{fill:var(--accent-strong);stroke:none}
+.gr-vorschau-objekt .obj{fill:var(--accent-soft);stroke:var(--accent-strong);stroke-dasharray:5 4}
+.gr-fluchtlinie{stroke:var(--accent-strong);stroke-width:1;stroke-dasharray:2 4}
+.gr-fang{pointer-events:none}
+.gr-fang > *{fill:none;stroke:var(--accent-strong);stroke-width:1.8}
+.gr-fang .gr-fang-text{font-size:11px;fill:var(--accent-strong);stroke:var(--surface);stroke-width:3px;paint-order:stroke}
+.gr-hud{pointer-events:none}
+.gr-hud rect{fill:var(--primary);stroke:none;opacity:.92}
+.gr-hud text{font-size:12px;fill:var(--primary-ink)}
+.gr-hud tspan{fill:var(--primary-ink);opacity:.7}
+.gr-hud tspan.aktiv{opacity:1;font-weight:600}
+
+/* ---------- Spalten ---------- */
+.gr-kopf-info{white-space:nowrap}
+.gr-meldung{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:8px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--g-fb) 9%,var(--surface));font-size:calc(13px*var(--fs))}
+.gr-meldung.leise{background:color-mix(in srgb,var(--g-el) 9%,var(--surface))}
+.gr-meldung .cap{margin-top:3px}
+.gr-taste{margin-left:6px;opacity:.75}
+.tools .li.on .gr-taste{color:var(--primary-ink)}
+.tools .li{padding:4px 6px}
+.sec .gr-vorgaben{padding-top:0}
+.gr-titel{margin-top:8px}
+.gr-abh{display:flex;flex-direction:column;gap:1px}
+.gr-abh-zeile{display:flex;align-items:center;gap:4px}
+.gr-abh .li{padding:3px 6px;font-size:calc(13px*var(--fs))}
+.gr-abh-zeile .btn{padding:1px 8px}
