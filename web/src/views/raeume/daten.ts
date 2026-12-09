@@ -36,6 +36,15 @@ export const raeume = computed<RaumInfo[]>(() => alleRaeume().filter((r) => r.ge
 /** Der gewählte Raum; ohne (gültige) Wahl der erste des Geschosses. */
 export const raum = computed<RaumInfo | null>(() => raeume.value.find((r) => r.raumKey === raumWahl.value) ?? raeume.value[0] ?? null);
 
+/**
+ * true = es ist ausdrücklich ein Raum dieses Geschosses gewählt. Die 3D-Ansicht zeigt ohne
+ * ausdrückliche Wahl alle Räume des Geschosses; die 2D-Ansicht nimmt dann den ersten Raum (`raum`).
+ */
+export const raumGewaehlt = computed<boolean>(() => raeume.value.some((r) => r.raumKey === raumWahl.value));
+
+/** 3D: Deckenflächen weglassen, damit man in den Raum sieht (gilt nur auf diesem Gerät, Vorgabe an). */
+export const deckeAusblenden = signal(true);
+
 /** Die gewählte Fläche oder null (dann zeigt die Mitte die Raumübersicht). */
 export const flaeche = computed<FlaecheInfo | null>(() => raum.value?.flaechen.find((f) => f.flaecheKey === flaecheWahl.value) ?? null);
 
@@ -82,6 +91,14 @@ export const rechnung = computed<VerlegeRechnung | null>(() => {
 
 export function waehleRaum(key: string): void {
   raumWahl.value = key;
+  flaecheWahl.value = null;
+  schichtWahl.value = null;
+  startpunktModus.value = false;
+}
+
+/** Raumwahl aufheben: Die 3D-Ansicht zeigt dann wieder alle Räume des Geschosses. */
+export function waehleKeinenRaum(): void {
+  raumWahl.value = null;
   flaecheWahl.value = null;
   schichtWahl.value = null;
   startpunktModus.value = false;

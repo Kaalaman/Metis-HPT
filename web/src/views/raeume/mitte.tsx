@@ -1,11 +1,34 @@
 import type { ComponentChildren } from "preact";
+import { useMemo } from "preact/hooks";
 import type { FlaecheInfo, RaumInfo, VerlegeRechnung } from "../../modell/raumdaten.ts";
 import { aktuellesGeschoss, geschossName } from "../../geschosse.ts";
 import { Karte, Klein, Sec } from "../../ui/index.ts";
-import { flaeche, raum, rechnung, schicht, setzeStart, startpunktModus, waehleFlaeche, waehleSchicht } from "./daten.ts";
+import { Ansicht3D, ist3D, Umschalter3D } from "../../drei/index.ts";
+import {
+  deckeAusblenden,
+  flaeche,
+  raeume,
+  raum,
+  raumGewaehlt,
+  rechnung,
+  schicht,
+  setzeStart,
+  startpunktModus,
+  waehleFlaeche,
+  waehleKeinenRaum,
+  waehleRaum,
+  waehleSchicht,
+} from "./daten.ts";
+import { baueGeschossSzene, baueRaumSzene, hatHoehe } from "./drei.ts";
 import { abwicklung, pfadText, punkteText, z } from "./logik.ts";
 
-/** Mittlere Spalte: Raumübersicht mit Abwicklung oder die gewählte Fläche mit Verlegeplan. */
+/**
+ * Mittlere Spalte: Raumübersicht mit Abwicklung oder die gewählte Fläche mit Verlegeplan (2D),
+ * oder der Raum als Körper (3D, umschaltbar rechts in der Kopfzeile; nur Ansicht und Auswahl).
+ */
+
+/** Merk-Schlüssel des Renderers für Umschalter und Kamera dieser Ansicht. */
+const MERK = "raum";
 
 function Wert(p: { name: string; children: ComponentChildren }) {
   return (
@@ -31,26 +54,32 @@ function Hinweise(p: { texte: readonly string[] }) {
 
 // ---------------------------------------------------------------- Raumübersicht
 
+function Kennleiste(p: { r: RaumInfo }) {
+  const k = p.r.kennwerte;
+  const hoehe = k.hoeheMin_cm == null || k.hoeheMax_cm == null ? null : k.hoeheMin_cm === k.hoeheMax_cm ? z(k.hoeheMin_cm, 1, "cm") : `${z(k.hoeheMin_cm, 1)} – ${z(k.hoeheMax_cm, 1, "cm")}`;
+  return (
+    <div class="strip">
+      <Wert name="Bodenfläche">{z(k.bodenflaeche_m2, 2, "m²")}</Wert>
+      <Wert name="Wandflächen">{z(k.wandflaeche_m2, 2, "m²")}</Wert>
+      <Wert name="Wände netto">{z(k.wandflaecheNetto_m2, 2, "m²")}</Wert>
+      <Wert name="Decke">{z(k.deckenflaeche_m2, 2, "m²")}</Wert>
+      <Wert name="Rauminhalt">{z(k.volumen_m3, 2, "m³")}</Wert>
+      <Wert name="Umfang">{z(k.umfang_cm / 100, 2, "m")}</Wert>
+      <Wert name="Raumhöhe">{hoehe ?? "–"}</Wert>
+    </div>
+  );
+}
+
 function Raumuebersicht(p: { r: RaumInfo }) {
   const r = p.r;
-  const k = r.kennwerte;
   // Erst die Größe schätzen, dann die Lücken so wählen, dass die zweizeilige Beschriftung hineinpasst.
   const grob = abwicklung(r.flaechen);
   const fs = Math.max(8, Math.max(grob.breite, grob.hoehe) / 46);
   const ab = abwicklung(r.flaechen, Math.max(60, fs * 3.2));
   const rand = Math.max(ab.breite, ab.hoehe) * 0.04 + 10;
-  const hoehe = k.hoeheMin_cm == null || k.hoeheMax_cm == null ? null : k.hoeheMin_cm === k.hoeheMax_cm ? z(k.hoeheMin_cm, 1, "cm") : `${z(k.hoeheMin_cm, 1)} – ${z(k.hoeheMax_cm, 1, "cm")}`;
   return (
-    <Karte pfad={[geschossName(aktuellesGeschoss.value), r.name]}>
-      <div class="strip">
-        <Wert name="Bodenfläche">{z(k.bodenflaeche_m2, 2, "m²")}</Wert>
-        <Wert name="Wandflächen">{z(k.wandflaeche_m2, 2, "m²")}</Wert>
-        <Wert name="Wände netto">{z(k.wandflaecheNetto_m2, 2, "m²")}</Wert>
-        <Wert name="Decke">{z(k.deckenflaeche_m2, 2, "m²")}</Wert>
-        <Wert name="Rauminhalt">{z(k.volumen_m3, 2, "m³")}</Wert>
-        <Wert name="Umfang">{z(k.umfang_cm / 100, 2, "m")}</Wert>
-        <Wert name="Raumhöhe">{hoehe ?? "–"}</Wert>
-      </div>
+    <Karte pfad={[geschossName(aktuellesGeschoss.value), r.name]} rechts={<Umschalter3D merkKey={MERK} />}>
+      <Kennleiste r={r} />
       <Hinweise texte={r.hinweise} />
       <div class="canvas">
         <svg
@@ -172,9 +201,12 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
   if (s) pfad.push(`${s.planArt === "platten" ? "Verlegeplan" : "Lattung"} ${s.material?.name ?? ""}`.trim());
 
   const kopf = (
-    <button type="button" class="btn sm rm-zurueck" onClick={() => (s ? waehleSchicht(null) : waehleFlaeche(null))}>
-      {s ? "Zur Fläche" : "Zur Raumübersicht"}
-    </button>
+    <>
+      <button type="button" class="btn sm rm-zurueck" onClick={() => (s ? waehleSchicht(null) : waehleFlaeche(null))}>
+        {s ? "Zur Fläche" : "Zur Raumübersicht"}
+      </button>
+      <Umschalter3D merkKey={MERK} />
+    </>
   );
 
   const planHinweise: string[] = [];
@@ -268,10 +300,80 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
   );
 }
 
+// ---------------------------------------------------------------- 3D
+
+/** Alle Räume des Geschosses als Körper; ein Klick wählt den Raum. */
+function Geschoss3D() {
+  const alle = raeume.value;
+  const szene = useMemo(() => baueGeschossSzene(alle), [alle]);
+  const ohneHoehe = alle.filter((r) => !hatHoehe(r));
+  return (
+    <Karte pfad={["Räume", geschossName(aktuellesGeschoss.value)]} rechts={<Umschalter3D merkKey={MERK} />}>
+      <Hinweise texte={ohneHoehe.map((r) => `${r.name}: Raumhöhe fehlt, nur der Boden wird gezeigt.`)} />
+      <div class="canvas rm-drei">
+        <Ansicht3D szene={szene} merkKey={`${MERK}:${aktuellesGeschoss.value?.id ?? ""}`} onWahl={(id) => (id ? waehleRaum(id) : undefined)} leerText="In diesem Geschoss gibt es noch keinen Raum." />
+      </div>
+      <Sec>
+        <Klein>Alle Räume des Geschosses, oben offen. Einen Raum anklicken, um ihn mit Decke und Flächen zu sehen.</Klein>
+      </Sec>
+    </Karte>
+  );
+}
+
+/** Der gewählte Raum als Körper; ein Klick auf eine Fläche wählt sie wie in der Abwicklung. */
+function Raum3D(p: { r: RaumInfo; f: FlaecheInfo | null }) {
+  const { r, f } = p;
+  const s = schicht.value;
+  const ohneDecke = deckeAusblenden.value;
+  const key = f?.flaecheKey ?? null;
+  const szene = useMemo(() => baueRaumSzene(r, { gewaehlteFlaeche: key, deckeAusblenden: ohneDecke }), [r, key, ohneDecke]);
+  const auswahl = useMemo(() => (key ? [key] : []), [key]);
+  const mitHoehe = hatHoehe(r);
+  const pfad: string[] = [geschossName(aktuellesGeschoss.value), r.name];
+  if (f) pfad.push(f.name);
+  const kopf = (
+    <>
+      <button type="button" class="btn sm rm-zurueck" onClick={() => (f ? waehleFlaeche(null) : waehleKeinenRaum())}>
+        {f ? "Zur Raumübersicht" : "Alle Räume"}
+      </button>
+      <Umschalter3D merkKey={MERK} />
+    </>
+  );
+  return (
+    <Karte pfad={pfad} rechts={kopf}>
+      <Kennleiste r={r} />
+      <Hinweise texte={r.hinweise} />
+      {mitHoehe ? (
+        <div class="rm-drei-wahl">
+          <label class="rm-haken">
+            <input type="checkbox" checked={ohneDecke} onChange={(e) => (deckeAusblenden.value = (e.currentTarget as HTMLInputElement).checked)} />
+            Decke ausblenden
+          </label>
+        </div>
+      ) : null}
+      <div class="canvas rm-drei">
+        {/* Kamera je Raum merken: Mit einer gemeinsamen Kamera läge ein anderer Raum außerhalb des Bildes. */}
+        <Ansicht3D szene={szene} merkKey={`${MERK}:${r.geschossId}:${r.raumKey}`} auswahl={auswahl} onWahl={(id) => waehleFlaeche(id)} />
+      </div>
+      <Sec>
+        <Klein>
+          {mitHoehe
+            ? "Raum als Körper: Wände halb durchsichtig, Öffnungen und Aussparungen als Löcher. Eine Fläche anklicken, um sie zu wählen; Aufbau und Maße stehen rechts."
+            : "Ohne Raumhöhe wird nur der Boden gezeigt."}
+          {mitHoehe && ohneDecke ? " Gestrichelt: Umriss der ausgeblendeten Decke; eine gewählte Deckenfläche wird trotzdem gezeigt." : ""}
+          {s ? " Der Verlegeplan wird nur in 2D gezeichnet." : ""}
+        </Klein>
+      </Sec>
+    </Karte>
+  );
+}
+
 export function Mitte() {
   const g = aktuellesGeschoss.value;
   const r = raum.value;
   const f = flaeche.value;
+  const drei = ist3D(MERK);
+  if (g && r && drei) return raumGewaehlt.value ? <Raum3D r={r} f={f} /> : <Geschoss3D />;
   if (!g || !r) {
     return (
       <Karte pfad={g ? ["Räume", geschossName(g)] : ["Räume"]}>

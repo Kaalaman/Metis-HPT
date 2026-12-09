@@ -27,6 +27,11 @@ button.layer.rm-layer:hover{border-color:var(--ink)}
 .note.rm-modus{margin:6px 14px 0;border-style:solid;border-color:var(--accent-strong);color:var(--ink)}
 .btn.rm-zurueck{margin-left:auto}
 
+/* 3D: Zeile mit dem Kästchen "Decke ausblenden"; die Zeichenfläche füllt den Rest der Karte */
+.rm-drei-wahl{display:flex;flex-wrap:wrap;gap:6px 16px;padding:6px 14px 0}
+.canvas.rm-drei{display:flex;flex-direction:column;min-height:260px}
+.canvas.rm-drei > *{flex:1;min-height:0}
+
 /* Zeichnungen: Linienstärken unabhängig vom Maßstab */
 .canvas svg .rm-surf{vector-effect:non-scaling-stroke;stroke-width:1.5}
 .canvas svg .rm-surf:focus-visible{stroke:var(--accent-strong);stroke-width:3}
