@@ -59,9 +59,10 @@ export const BLASS_DECKKRAFT = 0.3;
 /** Abstand des Markierungsstreifens vor der Wandfläche, damit er nicht in ihr liegt. */
 const MARKE_VOR_WAND_CM = 0.5;
 
-const FARBE_WAND = "color-mix(in srgb,var(--ink) 20%,var(--surface))";
+const FARBE_WAND = "color-mix(in srgb,var(--ink) 30%,var(--surface))";
 const FARBE_LAIBUNG = "color-mix(in srgb,var(--ink) 10%,var(--surface))";
-const FARBE_BODEN = "var(--faint)";
+// Boden im Ton des Seitengrunds: hell wie dunkel klar von der Wand abgesetzt.
+const FARBE_BODEN = "var(--bg)";
 const FARBE_OBJEKT = "var(--surface)";
 const FARBE_GLAS = "color-mix(in srgb,var(--ink) 8%,var(--surface))";
 const FARBE_MARKE = "var(--accent-soft)";
