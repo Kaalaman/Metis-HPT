@@ -1,5 +1,6 @@
 import type { AnsichtId } from "../state.ts";
 import { einstellungenAnsicht } from "./einstellungen.tsx";
+import { bibliothekAnsicht } from "./bibliothek/index.tsx";
 import { platzhalterAnsicht } from "./platzhalter.tsx";
 import { startAnsicht } from "./start.tsx";
 import type { Ansicht } from "./typ.ts";
@@ -30,5 +31,5 @@ export const ANSICHTEN: Record<AnsichtId, Ansicht> = {
   raum: platzhalterAnsicht("raum", "Räume", SPAETER),
   material: platzhalterAnsicht("material", "Material", SPAETER),
   modell: platzhalterAnsicht("modell", "3D-Modell", SPAETER),
-  bibliothek: platzhalterAnsicht("bibliothek", "Bibliothek", GERADE, false),
+  bibliothek: bibliothekAnsicht,
 };

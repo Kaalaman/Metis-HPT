@@ -1,0 +1,93 @@
+/* Materialbibliothek – Ergänzungen zu styles.css, nur mit den vorhandenen Variablen. */
+
+/* Karten der mittleren Spalte: mehrere untereinander, keine wird gestaucht. */
+.bib-k{flex:none}
+.bib-k > .ctx h1{overflow-wrap:anywhere}
+.bib-fusszeile{padding:0 14px 6px;overflow-wrap:anywhere}
+
+/* Linke Spalte: Suche, Filter, Gruppen */
+.in.bib-such input{padding:4px 8px}
+.bib-filter{display:flex;flex-direction:column;gap:5px}
+.bib-haken{display:flex;align-items:center;gap:7px;font-size:calc(13px*var(--fs));color:var(--muted);cursor:pointer}
+.bib-haken input{margin:0;accent-color:var(--primary)}
+.bib-zahl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:8px}
+.bib-link{border:0;background:none;padding:0;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--accent-strong);text-underline-offset:2px;font-size:calc(12px*var(--fs));text-align:left}
+.bib-link:hover{color:var(--accent-strong)}
+.sec.bib-liste{padding-top:6px}
+.bib-grp + .bib-grp{margin-top:1px}
+.bib-grpkopf{display:flex;align-items:center;gap:6px;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:4px 8px 4px 4px;cursor:pointer;font-weight:500}
+.bib-grpkopf:hover{background:var(--faint)}
+.bib-grpkopf .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.bib-grpkopf .n{color:var(--muted);font-size:calc(12px*var(--fs));font-weight:400}
+.bib-pfeil{width:12px;color:var(--muted);flex:none;text-align:center}
+.bib-mehr{padding:4px 8px 6px 22px}
+.bib-marke{font-size:calc(10.5px*var(--fs));border:1px solid var(--line);border-radius:6px;padding:0 5px;color:var(--muted);white-space:nowrap;font-weight:400;background:var(--surface)}
+.bib-legende{display:inline-block;margin:0 4px 0 3px}
+.sec.bib-fuss{margin-top:auto}
+.bib-ergebnis{display:flex;flex-direction:column;gap:2px;margin-top:8px}
+.bib-ergebnis b{font-weight:500;color:var(--ink)}
+
+/* Kennwert-Kacheln */
+.stats.bib-stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.bib-stats > div{border-top:1px solid var(--line);margin-top:-1px}
+.bib-stats b{overflow-wrap:anywhere}
+.bib-stats h3{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.bib-vermerk{margin-top:2px}
+.bib-q{font-size:calc(11px*var(--fs));font-weight:400;color:var(--muted);white-space:nowrap;text-decoration:underline;text-decoration-color:var(--accent-strong);text-underline-offset:2px}
+span.bib-q{text-decoration:none}
+a.bib-q:hover{color:var(--accent-strong)}
+
+/* Hinweis: gut sichtbar */
+.card.bib-hinweis{border-color:var(--g-el);border-left-width:4px;background:color-mix(in srgb,var(--g-el) 7%,var(--surface))}
+.bib-hinweis > .ctx{border-bottom-color:color-mix(in srgb,var(--g-el) 35%,var(--line))}
+.bib-hinweistext{padding:10px 14px 12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:calc(15px*var(--fs));line-height:1.5;max-width:90ch}
+
+/* Wertelisten */
+.sec.bib-kvs{display:flex;flex-direction:column;gap:6px;padding-top:10px;padding-bottom:12px;max-width:760px}
+.bib-kvs .kv span:last-child{text-align:right;overflow-wrap:anywhere}
+.bib-zusatz{display:flex;flex-direction:column;gap:4px;font-size:calc(13px*var(--fs))}
+.bib-zusatz > span:first-child{color:var(--muted)}
+.bib-tab{width:auto;min-width:220px;border:1px solid var(--line);border-radius:8px;border-collapse:separate;border-spacing:0;align-self:flex-start}
+.bib-tab th,.bib-tab td{padding:3px 12px}
+.bib-tab tbody tr{cursor:default}
+.bib-tab tbody tr:hover{background:none}
+.bib-feld{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:calc(12px*var(--fs));background:var(--faint);border:1px solid var(--line);border-radius:6px;padding:0 4px;overflow-wrap:anywhere}
+
+/* Quellen */
+.sec.bib-quellen{display:flex;flex-direction:column;gap:8px;padding-top:10px;padding-bottom:12px}
+.bib-quelle{display:flex;flex-direction:column;gap:1px}
+.bib-qtitel{color:inherit;overflow-wrap:anywhere}
+a.bib-qtitel{text-decoration-color:var(--accent-strong);text-underline-offset:2px}
+a.bib-qtitel:hover{color:var(--accent-strong)}
+
+/* Schichten eines Aufbaus */
+.layers.bib-schichten{padding-top:12px}
+.layer.bib-schicht{border-color:var(--line);flex-wrap:wrap}
+.layer.bib-schicht:hover{background:var(--surface)}
+.bib-schichten .layer{flex-wrap:wrap}
+.bib-schichten .layer .t{min-width:120px;overflow-wrap:anywhere}
+.bib-block.bib-unbekannt,.layer.bib-unbekannt{border-color:var(--g-fb)!important;background:color-mix(in srgb,var(--g-fb) 8%,var(--surface))}
+.bib-norm{padding:0 14px 14px;max-width:90ch}
+
+/* Rechte Spalte */
+.bib-abschnitt{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.bib-mehr-f{display:flex;flex-direction:column;gap:4px}
+.bib-mehr-f > span{color:var(--muted);font-size:calc(13px*var(--fs))}
+.bib-text{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:5px 8px;resize:vertical;line-height:1.4;outline:0}
+.bib-text:focus{border-color:var(--ink)}
+.bib-block{display:flex;flex-direction:column;gap:5px;border:1px solid var(--line);border-radius:10px;padding:7px 8px;background:var(--faint)}
+.bib-block > .btn{align-self:flex-start}
+.note.bib-rechenwert{display:flex;flex-direction:column;gap:6px;border-color:var(--g-el);color:var(--ink)}
+.bib-rechenwert b{font-weight:600}
+.bib-schichtkopf{display:flex;gap:8px;align-items:baseline}
+.bib-schichtname{font-weight:500;font-size:calc(14px*var(--fs));overflow-wrap:anywhere}
+.bib-chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.bib-chipknopf{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:1px 8px;cursor:pointer;font-size:calc(12px*var(--fs))}
+.bib-chipknopf:hover{background:var(--faint)}
+.bib-chipknopf.on{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+
+/* Suchauswahl (MaterialAuswahl, AufbauAuswahl) */
+.bib-wahl{display:flex;flex-direction:column;gap:5px}
+.bib-wahl-liste{max-height:260px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px}
+.bib-wahl-liste:empty{display:none}
+.bib-unter{display:block}
