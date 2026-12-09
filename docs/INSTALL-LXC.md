@@ -10,6 +10,21 @@ laufen als `root`. Für andere Umgebungen gilt die Anleitung nur sinngemäß.
 
 Stand der Prüfung: 9. Dezember 2026, Node.js v26.15.0, Repo-Stand `bd13a98`.
 
+## Minimal-Anleitung
+
+Für einen bestehenden Debian-LXC. Das Skript ist als Ganzes noch nicht in einem echten LXC gelaufen
+(siehe „Getestet / Nicht getestet“).
+
+1. Auf GitHub `scripts/install.sh` öffnen, „Raw“ anzeigen, alles kopieren.
+2. Im LXC als root: `nano install.sh`, einfügen, Strg+O, Enter, Strg+X.
+3. `bash install.sh`
+4. Das Skript zeigt einen öffentlichen Schlüssel: bei GitHub im Repo unter Settings → Deploy keys →
+   Add deploy key eintragen, „Allow write access“ nicht anhaken, dann im Container Enter drücken.
+5. Am Ende die ausgegebene Adresse `http://<IP des LXC>:8585` im Browser öffnen.
+
+Später aktualisieren: `bash /opt/metis-hpt/scripts/update.sh`  
+Sichern: `bash /opt/metis-hpt/scripts/backup.sh`
+
 ## Getestet / Nicht getestet
 
 Diese Anleitung ist **nicht in einem LXC-Container durchgespielt worden.** Auf dem Prüfrechner
@@ -52,6 +67,14 @@ der verlinkten Dokumentation stammt.
 | Auswahl des Node.js-Archivs aus der echten Liste `https://nodejs.org/dist/latest-v26.x/SHASUMS256.txt` | findet `node-v26.15.0-linux-x64.tar.xz` |
 | Hostschlüssel von github.com per `ssh-keyscan`, Vergleich mit dem im Skript hinterlegten Fingerabdruck | stimmt überein (`SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU`) |
 | Herauslesen der IP-Adresse aus einer Beispielausgabe von `ip -4 route get` und `hostname -I` | richtig |
+
+Zusätzlich einzeln unter Linux geprüft (Ubuntu 24.04 als root, nicht Debian, nicht im LXC, nicht das Skript als Ganzes):
+
+| Was | Ergebnis |
+| --- | --- |
+| Download von `node-v26.15.0-linux-x64.tar.xz` von `nodejs.org/dist/latest-v26.x` mit SHA-256-Prüfung | ja; `node:sqlite` lädt |
+| `runuser -u <Benutzer mit nologin> -- env HOME=… bash -c 'cd … && exec …'` | funktioniert |
+| `sleep 1.5` | funktioniert |
 
 **Kein einziges der drei Skripte ist als Ganzes gelaufen**, weder im LXC noch sonst unter Linux.
 `shellcheck` war nicht vorhanden. Ungetestet sind insbesondere: `apt`, das Entpacken von Node.js,
