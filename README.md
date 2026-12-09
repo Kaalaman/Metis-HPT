@@ -1,11 +1,48 @@
 # Metis-HPT – Hausplaner
 
-Web-App zum Planen eines Hauses: Grundriss, Installation, Räume, Verlegeplan, Material und 3D-Ansicht.
-Der Server läuft im Heimnetz in einem LXC-Container.
-Technik: Node.js + TypeScript, SQLite, Live-Abgleich über WebSocket.
+Web-App zum Planen eines Hauses: Grundriss, Installation, Räume, Verlegeplan und Material.
+Der Server läuft im Heimnetz in einem LXC-Container. Es gibt keine Anmeldung mit Passwort,
+jeder wählt nur einen Namen – deshalb nicht ins Internet freigeben.
 
-Starten unter Windows: `start.bat` doppelklicken. Sonst: `npm install`, `npm start`, dann http://localhost:8585
+## Starten
 
-Installation im LXC-Container (Proxmox, Debian): siehe [docs/INSTALL-LXC.md](docs/INSTALL-LXC.md). Schnellweg im bestehenden Debian-Container: `scripts/install.sh` (Aktualisieren mit `scripts/update.sh`, Sichern mit `scripts/backup.sh`).
+Voraussetzung: Node.js 26 oder neuer.
 
-Stand: Etappe 2 (Grundgerüst) begonnen.
+- Windows: `start.bat` doppelklicken (installiert bei Bedarf die Pakete, baut die Oberfläche, startet den Server).
+- Sonst: `npm ci`, `npm run build`, `npm start`, dann http://localhost:8585
+
+Einstellungen über Umgebungsvariablen: `PORT` (Vorgabe 8585), `HOST` (Vorgabe 0.0.0.0), `DATA_DIR` (Ordner der SQLite-Datei).
+
+Installation im LXC-Container (Proxmox, Debian): siehe [docs/INSTALL-LXC.md](docs/INSTALL-LXC.md).
+Schnellweg im bestehenden Debian-Container: `scripts/install.sh` (Aktualisieren mit `scripts/update.sh`, Sichern mit `scripts/backup.sh`).
+
+## Entwickeln
+
+- `npm run dev` – Vite-Entwicklungsserver für die Oberfläche (leitet `/api` und `/ws` an Port 8585 weiter; Server daneben mit `npm start`)
+- `npm run typecheck` – Typprüfung für Server/gemeinsamen Code und Oberfläche
+- `npm test` – alle Tests (`node --test`)
+- `npm run build` – Oberfläche nach `web/dist` bauen; der Server liefert sie nach einem Neustart aus
+
+## Aufbau
+
+| Ordner | Inhalt |
+| --- | --- |
+| `server/` | Fastify-Server: SQLite (`node:sqlite`), REST unter `/api`, Live-Abgleich über WebSocket `/ws`, Seed-Import der Materialbibliothek (`server/seed/`) |
+| `shared/` | Gemeinsamer Code für Server und Browser: Datentypen, Protokoll, und die Rechenkerne |
+| `shared/sketch/` | Zeichenkern: Skizze, Wände, Raumerkennung, Fang, Bedingungen und Maße, Löser (planegcs), Verlauf |
+| `shared/raum/` | Raumflächen aus dem Grundriss: Boden, Wände, Decken, Deckenprofil, Rauminhalt |
+| `shared/verlegeplan/` | Verlegeplan für Platten, Reststücke, Lattung, Schüttung |
+| `shared/mengen/` | Mengen je Material, Kosten aus Materialpreisen, Export als CSV/JSON |
+| `shared/installation/` | Elektro, Wasser, Fußbodenheizung, Lüftung: Katalog, Längen, Heizkreise, Auswertung |
+| `web/` | Oberfläche (Vite, TypeScript, Preact): Rahmen mit drei Spalten und die Ansichten unter `web/src/views/` |
+| `docs/` | `entwurf.html` (klickbarer Entwurf, maßgeblich für Aussehen und Plan), `INSTALL-LXC.md` |
+| `scripts/` | Installation, Aktualisierung und Sicherung im LXC |
+
+Daten: Jedes Element eines Speicherstands liegt einzeln in der Datenbank; bei gleichzeitigen Änderungen
+gewinnt die letzte. Die Materialbibliothek gilt gemeinsam für alle Projekte. Projekte lassen sich als
+JSON exportieren und importieren.
+
+## Stand
+
+Etappen 2 bis 8 sind umgesetzt: Grundgerüst, Grundriss, Bibliothek, Räume, Verlegeplan, Material, Installation.
+Die 3D-Ansicht (Etappe 9) ist noch nicht begonnen; der Reiter ist ein Platzhalter.

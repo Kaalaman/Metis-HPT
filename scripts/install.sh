@@ -15,7 +15,7 @@
 #   GitHub-Fingerabdrücke: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
 #   Anleitung:             docs/INSTALL-LXC.md
 #
-# Stand: nicht in einem echten LXC gelaufen (siehe docs/INSTALL-LXC.md, "Getestet / Nicht getestet").
+# Stand: eine frühere Fassung lief in einem echten LXC durch, diese noch nicht (siehe docs/INSTALL-LXC.md, "Getestet / Nicht getestet").
 
 set -euo pipefail
 set -E   # ERR-Falle auch in Funktionen

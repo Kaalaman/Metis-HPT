@@ -12,7 +12,7 @@ Stand der Prüfung: 9. Dezember 2026, Node.js v26.15.0, Repo-Stand `bd13a98`.
 
 ## Minimal-Anleitung
 
-Für einen bestehenden Debian-LXC. Das Skript ist als Ganzes noch nicht in einem echten LXC gelaufen
+Für einen bestehenden Debian-LXC. Eine frühere Fassung des Skripts lief am 9. Dezember 2026 in einem echten LXC durch; die aktuelle noch nicht
 (siehe „Getestet / Nicht getestet“).
 
 1. Auf GitHub `scripts/install.sh` öffnen, „Raw“ anzeigen, alles kopieren.
@@ -73,6 +73,13 @@ der verlinkten Dokumentation stammt.
 | Auswahl des Node.js-Archivs aus der echten Liste `https://nodejs.org/dist/latest-v26.x/SHASUMS256.txt` | findet `node-v26.15.0-linux-x64.tar.xz` |
 | Hostschlüssel von github.com per `ssh-keyscan`, Vergleich mit dem im Skript hinterlegten Fingerabdruck | stimmt überein (`SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU`) |
 | Herauslesen der IP-Adresse aus einer Beispielausgabe von `ip -4 route get` und `hostname -I` | richtig |
+
+Im echten Debian-LXC gelaufen (9. Dezember 2026, laut Rückmeldung des Betreibers; Debian-Version nicht bekannt):
+`install.sh` in der Fassung des Commits `0739ce3` lief im zweiten Anlauf durch – Deploy-Key, Klonen,
+`npm ci`, Build, systemd-Dienst; die Startseite ist unter der IP des Containers auf Port 8585 erreichbar.
+Der erste Anlauf endete nach der Rückfrage zum Schlüssel ohne Meldung (Ursache nicht belegt); daraufhin
+kamen Signal- und EXIT-Fallen sowie das Protokoll ins Skript. Diese neuere Fassung ist im LXC noch nicht
+gelaufen, ebenso wenig `update.sh`, `backup.sh` und `METIS_HARDEN=1`.
 
 Zusätzlich einzeln unter Linux geprüft (Ubuntu 24.04 als root, nicht Debian, nicht im LXC, nicht das Skript als Ganzes):
 
