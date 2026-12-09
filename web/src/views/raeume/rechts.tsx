@@ -3,7 +3,7 @@ import { newId } from "../../../../shared/id.ts";
 import { aufbauKennzahlen } from "../../../../shared/library.ts";
 import { VERBAENDE, VERBAND_NAME, type Verband } from "../../../../shared/verlegeplan/model.ts";
 import { berechneBahn, berechneSchuettung } from "../../../../shared/verlegeplan/schuettung.ts";
-import type { FlaecheInfo, RaumInfo, VerlegeRechnung } from "../../modell/raumdaten.ts";
+import { HOEHE_HERKUNFT_NAME, type FlaecheInfo, type RaumInfo, type VerlegeRechnung } from "../../modell/raumdaten.ts";
 import { F, Hinweis, Klein, Knopf, Kv, P, Reihe, Segment, Sel, ZahlFeld, toast } from "../../ui/index.ts";
 import { AufbauAuswahl, bibliothekStand, materialVon, zeigeAufbau, zeigeMaterial } from "../bibliothek/index.tsx";
 import { fehlVermerk, kennzahlenAnzeige } from "../bibliothek/logik.ts";
@@ -262,6 +262,10 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
     >
       <F label="Breite" value={z(d.breite_cm, 1)} einheit="cm" readOnly />
       <F label={d.art === "wand" ? "Höhe" : d.art === "decke" && d.neigung_grad > 0 ? "Länge schräg" : "Tiefe"} value={z(d.hoehe_cm, 1)} einheit="cm" readOnly />
+      {f.hoeheHerkunft ? <F label="Höhe aus" value={HOEHE_HERKUNFT_NAME[f.hoeheHerkunft]} readOnly /> : null}
+      {d.art === "wand" && d.eigeneHoehe_cm != null ? (
+        <Klein>Die eigene Höhe ist an der Wand im Grundriss eingetragen und hat Vorrang vor Raumhöhe, Dachschräge und Geschosshöhe.</Klein>
+      ) : null}
       <F label="Form" value={d.rechteckig ? "Rechteck" : `${f.polygon.length} Ecken`} readOnly />
       <F label="Brutto" value={z(f.brutto_m2, 2)} einheit="m²" readOnly />
       <F label="Netto" value={z(f.netto_m2, 2)} einheit="m²" readOnly />

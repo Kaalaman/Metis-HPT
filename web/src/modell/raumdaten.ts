@@ -38,8 +38,25 @@
  *    abgezogen; Rauminhalt und Wandflächen der Insel sind nicht berücksichtigt (Hinweis).
  *  - `raum_daten` und `flaeche` hängen am Raumschlüssel (sortierte Wand-ids). Ändert sich
  *    die Wandmenge eines Raums, greifen sie nicht mehr (Vereinfachung, siehe Bericht).
- *  - `WandData.hoehe_cm` (eigene Wandhöhe) wird nicht ausgewertet: Die Wandhöhe folgt
- *    aus der Decke des Raums.
+ *  - WANDHÖHE – Vorrang: eigene Wandhöhe > Raumhöhe/Dachschräge > Geschosshöhe.
+ *    Ist an einer Wand eine eigene Höhe eingetragen (`WandData.hoehe_cm` > 0), ist die
+ *    Wandfläche des Raums an dieser Kante ein Rechteck bis zu dieser Höhe – auch unter einer
+ *    Dachschräge. Ist die eigene Höhe größer als die Decke an dieser Wand, gilt trotzdem die
+ *    eingetragene Höhe (bewusst gesetzt); am Raum steht dann der Hinweis
+ *    "Wand … mit eigener Höhe x cm weicht von der Raumhöhe ab". Eine niedrigere Wand
+ *    (Kniestock, halbhohe Wand) gilt als gewollt und wird nicht gemeldet; ihre Herkunft
+ *    steht in `FlaecheInfo.hoeheHerkunft`.
+ *    Eine Wand, die an zwei Räume grenzt, gilt in beiden mit ihrer eigenen Höhe. Jede
+ *    Raumkante gehört zu genau einer Wand (Linie); besteht eine Raumseite aus mehreren
+ *    Linien, hat jede ihre eigene Kante und Wandfläche und damit ihre eigene Höhe.
+ *    Öffnungen, die über die Wandhöhe hinausragen, schneidet shared/raum an der Oberkante ab.
+ *    Decke, Boden und Rauminhalt bleiben unverändert aus Raumhöhe bzw. Deckenprofil:
+ *    Der Rauminhalt folgt der Decke, nicht der Wandhöhe. `eckhoehen_cm`, `hoeheMin_cm`,
+ *    `hoeheMax_cm` sind Deckenhöhen.
+ *    Fehlen Raum- und Geschosshöhe, gibt es trotzdem die Wandflächen der Wände mit eigener
+ *    Höhe; die Wandsummen bleiben null, solange nicht alle Wände eine Höhe haben.
+ *    Dieselbe Regel rechnet shared/raum/flaechen.ts (`KanteEingang.eigeneHoehe_cm`); Abwicklung,
+ *    Verlegeplan, Mengen (`mengenFlaechen`) und das 3D der Räume lesen nur dessen Ergebnis.
  */
 import { computed, type ReadonlySignal } from "@preact/signals";
 import type { Aufbau, Material, Verlegeart } from "../../../shared/library.ts";
@@ -98,12 +115,27 @@ export interface FlaecheInfo {
   aussparungenInfo: AussparungInfo[];
   /** Ergänzung: die Fläche aus shared/raum mit allen Maßen. */
   detail: RaumFlaeche;
+  /**
+   * Ergänzung, nur bei Wänden: woher die Höhe der Wandfläche kommt.
+   * "wand" = eigene Wandhöhe, "deckenprofil" = Dachschräge, "raum" = Raumhöhe, "geschoss" = Geschosshöhe.
+   */
+  hoeheHerkunft?: HoeheHerkunft;
 }
+
+export type HoeheHerkunft = "wand" | "deckenprofil" | "raum" | "geschoss";
+
+/** Anzeigename der Herkunft einer Wandhöhe. */
+export const HOEHE_HERKUNFT_NAME: Readonly<Record<HoeheHerkunft, string>> = {
+  wand: "eigene Wandhöhe",
+  deckenprofil: "Dachschräge",
+  raum: "Raumhöhe",
+  geschoss: "Geschosshöhe",
+};
 
 export interface RaumKennwerteInfo {
   bodenflaeche_m2: number;
   umfang_cm: number;
-  /** null, wenn die Raumhöhe fehlt. */
+  /** null, wenn die Raumhöhe fehlt und nicht jede Wand eine eigene Höhe hat. */
   wandflaeche_m2: number | null;
   wandflaecheNetto_m2: number | null;
   deckenflaeche_m2: number;
@@ -119,6 +151,8 @@ export interface RaumKante {
   /** Wand an dieser Kante der lichten Kontur, falls gefunden. */
   wandId: string | null;
   wandName: string | null;
+  /** Eigene Höhe der Wand (`WandData.hoehe_cm` > 0), sonst null. */
+  eigeneHoehe_cm: number | null;
   a: Pkt;
   b: Pkt;
   laenge_cm: number;
@@ -166,6 +200,8 @@ type ElementEingang = { id: string; type: string; data: unknown };
 
 const istObjekt = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 const positiv = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
+/** Länge in cm für Hinweise: höchstens eine Nachkommastelle, Komma als Dezimalzeichen. */
+const cmText = (v: number): string => String(Math.round(v * 10) / 10).replace(".", ",");
 
 /** Geschosse aus den Elementen lesen, von unten nach oben. Fehlt die Höhe, bleibt sie null. */
 export function geschosseAus(elemente: readonly ElementEingang[]): GeschossEingang[] {
@@ -266,6 +302,7 @@ export function berechneRaeume(elemente: readonly ElementEingang[], geschosse?: 
         const b = polygon[(i + 1) % n]!;
         let wandId: string | null = null;
         let wandName: string | null = null;
+        let eigeneHoehe: number | null = null;
         const eingang: KanteEingang = {};
         for (const id of r.wandIds) {
           const e = linieEnden(skizze, id);
@@ -276,6 +313,8 @@ export function berechneRaeume(elemente: readonly ElementEingang[], geschosse?: 
           wandName = linie.data.wand?.name?.trim() || null;
           eingang.wandId = id;
           eingang.wandName = wandName;
+          eigeneHoehe = positiv(linie.data.wand?.hoehe_cm);
+          eingang.eigeneHoehe_cm = eigeneHoehe;
           if (linie.data.wand) {
             const um = oeffnungenAufKante(a, b, { a: e.a, b: e.b, data: linie.data.wand }, oeffnungenVonWand(skizze, id));
             eingang.oeffnungen = um.oeffnungen;
@@ -284,7 +323,7 @@ export function berechneRaeume(elemente: readonly ElementEingang[], geschosse?: 
           break;
         }
         kantenEingang.push(eingang);
-        kanten.push({ wandId, wandName, a, b, laenge_cm: abstand(a, b) });
+        kanten.push({ wandId, wandName, eigeneHoehe_cm: eigeneHoehe, a, b, laenge_cm: abstand(a, b) });
       }
 
       // Höhe
@@ -293,7 +332,14 @@ export function berechneRaeume(elemente: readonly ElementEingang[], geschosse?: 
       const hoehe = positiv(daten?.data.hoehe_cm) ?? g.hoehe_cm;
       const profilTraegt = !!profil && ordneProfilpunkte(profil.punkte).length > 0;
       const hoeheBekannt = hoehe != null || profilTraegt;
-      if (!hoeheBekannt) hinweise.push("Raumhöhe fehlt: Wandflächen und Rauminhalt werden nicht berechnet.");
+      if (!hoeheBekannt) {
+        hinweise.push(
+          kanten.some((k) => k.eigeneHoehe_cm != null)
+            ? "Raumhöhe fehlt: Rauminhalt und Wandflächen ohne eigene Wandhöhe werden nicht berechnet."
+            : "Raumhöhe fehlt: Wandflächen und Rauminhalt werden nicht berechnet.",
+        );
+      }
+      const herkunftDecke: HoeheHerkunft = profilTraegt ? "deckenprofil" : positiv(daten?.data.hoehe_cm) != null ? "raum" : "geschoss";
 
       const rf = raumFlaechen({
         punkte: polygon,
@@ -313,7 +359,17 @@ export function berechneRaeume(elemente: readonly ElementEingang[], geschosse?: 
 
       const flaechen: FlaecheInfo[] = [];
       for (const f of rf.alle) {
-        if (f.art === "wand" && !hoeheBekannt) continue;
+        // Ohne Raumhöhe gibt es nur die Wandflächen mit eigener Wandhöhe.
+        if (f.art === "wand" && !hoeheBekannt && f.eigeneHoehe_cm == null) continue;
+        if (f.art === "wand" && f.eigeneHoehe_cm != null && hoeheBekannt && f.eigeneHoehe_cm > f.deckenhoeheMin_cm + 0.05) {
+          const decke =
+            f.deckenhoeheMax_cm - f.deckenhoeheMin_cm > 0.05
+              ? `${cmText(f.deckenhoeheMin_cm)} bis ${cmText(f.deckenhoeheMax_cm)} cm`
+              : `${cmText(f.deckenhoeheMin_cm)} cm`;
+          // Unbenannte Wände heißen schon "Wand 2": das Wort nicht doppelt setzen.
+          const bez = /^wand\b/i.test(f.name) ? f.name : `Wand ${f.name}`;
+          hinweise.push(`${bez} mit eigener Höhe ${cmText(f.eigeneHoehe_cm)} cm weicht von der Raumhöhe ab: höher als die Decke an dieser Wand (${decke}).`);
+        }
         const info: AussparungInfo[] = f.aussparungen.map((a) => ({
           id: a.id,
           name: a.name,
@@ -348,11 +404,14 @@ export function berechneRaeume(elemente: readonly ElementEingang[], geschosse?: 
           element: el ? { id: el.id, data: el.data } : null,
           aussparungenInfo: info,
           detail: f,
+          ...(f.art === "wand" ? { hoeheHerkunft: f.eigeneHoehe_cm != null ? ("wand" as const) : herkunftDecke } : {}),
         });
       }
 
       const k = rf.kennwerte;
       const volumen = hoeheBekannt ? k.volumen_m3 : null;
+      // Wandsummen nur, wenn jede Wand eine Höhe hat (Decke bekannt oder überall eigene Wandhöhe).
+      const wandSumme = hoeheBekannt || (rf.waende.length > 0 && rf.waende.every((w) => w.eigeneHoehe_cm != null));
       imGeschoss.push({
         geschossId: g.id,
         geschossName: g.name,
@@ -364,8 +423,8 @@ export function berechneRaeume(elemente: readonly ElementEingang[], geschosse?: 
         kennwerte: {
           bodenflaeche_m2: r.flaeche_m2,
           umfang_cm: k.umfang_cm,
-          wandflaeche_m2: hoeheBekannt ? k.wandflaeche_m2 : null,
-          wandflaecheNetto_m2: hoeheBekannt ? k.wandflaecheNetto_m2 : null,
+          wandflaeche_m2: wandSumme ? k.wandflaeche_m2 : null,
+          wandflaecheNetto_m2: wandSumme ? k.wandflaecheNetto_m2 : null,
           deckenflaeche_m2: k.deckenflaeche_m2,
           volumen_m3: volumen,
           hoeheMin_cm: hoeheBekannt ? k.hoeheMin_cm : null,

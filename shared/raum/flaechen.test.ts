@@ -535,3 +535,153 @@ test("weniger als drei Punkte: leeres Ergebnis ohne Absturz", () => {
   assert.equal(r.kennwerte.volumen_m3, 0);
   assert.equal(r.boden.flaeche_m2, 0);
 });
+
+// ---------------------------------------------------------------- Eigene Wandhöhe
+// Regel: eigene Wandhöhe > Raumhöhe/Dachschräge > Geschosshöhe (siehe Kopf von flaechen.ts).
+
+test("Eigene Wandhöhe 120 an einer Wand: Rechteck 400 x 120, übrige Wände und Rauminhalt unverändert", () => {
+  const r = raumFlaechen({ punkte: rechteck(400, 300), geschosshoehe_cm: 250, kanten: [{ eigeneHoehe_cm: 120 }] });
+  const [w0, w1, w2, w3] = r.waende;
+  // Wand 1: 4,00 * 1,20 = 4,8 m² (statt 4,00 * 2,50 = 10 m²)
+  nah(w0!.flaeche_m2, 4.8);
+  assert.equal(w0!.eigeneHoehe_cm, 120);
+  assert.equal(w0!.hoehe_cm, 120);
+  assert.equal(w0!.bodenY_cm, 120);
+  assert.equal(w0!.hoeheA_cm, 120);
+  assert.equal(w0!.hoeheB_cm, 120);
+  assert.equal(w0!.rechteckig, true);
+  assert.deepEqual(w0!.punkte, [P(0, 120), P(400, 120), P(400, 0), P(0, 0)]);
+  assert.deepEqual(w0!.oberkante, [
+    { x_cm: 0, hoehe_cm: 120 },
+    { x_cm: 400, hoehe_cm: 120 },
+  ]);
+  // Die Decke an dieser Wand bleibt zum Vergleich stehen.
+  assert.equal(w0!.deckenhoeheMin_cm, 250);
+  assert.equal(w0!.deckenhoeheMax_cm, 250);
+  // Übrige Wände: 3,00 * 2,50 = 7,5; 4,00 * 2,50 = 10; 7,5
+  nah(w1!.flaeche_m2, 7.5);
+  nah(w2!.flaeche_m2, 10);
+  nah(w3!.flaeche_m2, 7.5);
+  assert.equal(w1!.eigeneHoehe_cm, null);
+  assert.equal(w2!.hoehe_cm, 250);
+  // Summe 4,8 + 7,5 + 10 + 7,5 = 29,8 m² (ohne eigene Höhe 35)
+  nah(r.kennwerte.wandflaeche_m2, 29.8);
+  nah(r.kennwerte.wandflaecheNetto_m2, 29.8);
+  // Decke, Boden, Rauminhalt folgen der Raumhöhe: 12 m², 12 m², 12 * 2,5 = 30 m³
+  nah(r.kennwerte.volumen_m3, 30);
+  nah(r.kennwerte.deckenflaeche_m2, 12);
+  nah(r.boden.flaeche_m2, 12);
+  assert.deepEqual(r.kennwerte.eckhoehen_cm, [250, 250, 250, 250]);
+  assert.equal(r.kennwerte.hoeheMin_cm, 250);
+  assert.equal(r.kennwerte.hoeheMax_cm, 250);
+});
+
+test("Eigene Wandhöhe: null, 0 und negative Werte zählen nicht, die Wand folgt der Decke", () => {
+  for (const h of [null, 0, -5, Number.NaN]) {
+    const r = raumFlaechen({ punkte: rechteck(400, 300), geschosshoehe_cm: 250, kanten: [{ eigeneHoehe_cm: h }] });
+    nah(r.waende[0]!.flaeche_m2, 10);
+    assert.equal(r.waende[0]!.eigeneHoehe_cm, null);
+  }
+});
+
+test("Eigene Wandhöhe 120 mit Tür 200 hoch: Tür an der Wandoberkante abgeschnitten", () => {
+  const r = raumFlaechen({
+    punkte: rechteck(400, 300),
+    geschosshoehe_cm: 250,
+    kanten: [
+      {
+        eigeneHoehe_cm: 120,
+        oeffnungen: [
+          { id: "t1", art: "tuer", abstand_cm: 100, breite_cm: 90, hoehe_cm: 200 },
+          // Fenster mit Brüstung 150 liegt ganz über der Wand: keine Aussparung.
+          { id: "f1", art: "fenster", abstand_cm: 250, breite_cm: 100, hoehe_cm: 80, bruestung_cm: 150 },
+        ],
+      },
+    ],
+  });
+  const w = r.waende[0]!;
+  assert.equal(w.aussparungen.length, 1);
+  assert.equal(w.aussparungen[0]!.id, "t1");
+  // Tür von x = 100 bis 190, vom Boden (y = 120) bis zur Wandoberkante (y = 0): 0,90 * 1,20 = 1,08 m²
+  const ra = rahmen(w.aussparungen[0]!.punkte);
+  assert.deepEqual([ra.minX, ra.maxX, ra.minY, ra.maxY], [100, 190, 0, 120]);
+  nah(w.aussparungen[0]!.flaeche_m2, 1.08);
+  // Netto 4,8 - 1,08 = 3,72 m²; alle Wände netto 29,8 - 1,08 = 28,72 m²
+  nah(w.flaeche_m2, 4.8);
+  nah(w.flaecheNetto_m2, 3.72);
+  nah(r.kennwerte.wandflaecheNetto_m2, 28.72);
+});
+
+test("Eigene Wandhöhe, Raum gegen den Uhrzeigersinn: Türlage zählt vom Kantenende", () => {
+  // Kante 1 läuft (0,300) → (400,300); von innen gesehen ist links das Kantenende.
+  const r = raumFlaechen({
+    punkte: [P(0, 0), P(0, 300), P(400, 300), P(400, 0)],
+    geschosshoehe_cm: 250,
+    kanten: [null, { eigeneHoehe_cm: 120, oeffnungen: [{ id: "t1", art: "tuer", abstand_cm: 100, breite_cm: 90, hoehe_cm: 200 }] }],
+  });
+  const w = r.waende[1]!;
+  assert.equal(w.xVonKantenEnde, true);
+  nah(w.flaeche_m2, 4.8);
+  // x = 400 - 100 - 90 = 210 … 300
+  const ra = rahmen(w.aussparungen[0]!.punkte);
+  assert.deepEqual([ra.minX, ra.maxX, ra.minY, ra.maxY], [210, 300, 0, 120]);
+  nah(w.flaecheNetto_m2, 3.72);
+});
+
+test("Dachschräge 120 auf 400 und eigene Wandhöhe: Rechteck statt Trapez, auch höher als die Decke", () => {
+  // Wie der Test oben: 500 x 450, Traufe (Kante 0) 120, gegenüber 400.
+  const r = raumFlaechen({
+    ...mitProfil(rechteck(500, 450), profilAusZweiHoehen(bezugOben(500), 450, 120, 400)),
+    // Kante 0 (Traufe, Decke 120): eigene Höhe 300 – höher als die Decke, gilt trotzdem.
+    // Kante 1 (Seitenwand, Decke 120 … 400): eigene Höhe 200.
+    kanten: [{ eigeneHoehe_cm: 300 }, { eigeneHoehe_cm: 200 }],
+  });
+  const [w0, w1, w2, w3] = r.waende;
+  // Traufwand 5,00 * 3,00 = 15 m² (ohne eigene Höhe 6 m²)
+  nah(w0!.flaeche_m2, 15);
+  assert.equal(w0!.deckenhoeheMin_cm, 120);
+  assert.equal(w0!.deckenhoeheMax_cm, 120);
+  // Seitenwand 4,50 * 2,00 = 9 m² als Rechteck (ohne eigene Höhe Trapez 11,7 m²)
+  nah(w1!.flaeche_m2, 9);
+  assert.equal(w1!.rechteckig, true);
+  assert.deepEqual(w1!.punkte, [P(0, 200), P(450, 200), P(450, 0), P(0, 0)]);
+  assert.equal(w1!.hoeheLinks_cm, 200);
+  assert.equal(w1!.hoeheRechts_cm, 200);
+  assert.equal(w1!.deckenhoeheMin_cm, 120);
+  assert.equal(w1!.deckenhoeheMax_cm, 400);
+  // Wände ohne eigene Höhe unverändert: 20 m² und Trapez 11,7 m²
+  nah(w2!.flaeche_m2, 20);
+  nah(w3!.flaeche_m2, 11.7);
+  nah(r.kennwerte.wandflaeche_m2, 15 + 9 + 20 + 11.7);
+  // Decke 26,5 m², Rauminhalt 58,5 m³, Eckhöhen: alles wie ohne eigene Wandhöhe
+  nah(r.decken[0]!.flaeche_m2, 26.5);
+  nah(r.kennwerte.volumen_m3, 58.5);
+  assert.deepEqual(r.kennwerte.eckhoehen_cm, [120, 120, 400, 400]);
+});
+
+test("Ohne Raum- und Geschosshöhe: nur die Wand mit eigener Höhe hat eine Fläche", () => {
+  const r = raumFlaechen({ punkte: rechteck(400, 300), geschosshoehe_cm: 0, kanten: [null, null, { eigeneHoehe_cm: 120 }] });
+  // Kante 2: 4,00 * 1,20 = 4,8 m²; die anderen haben keine Höhe.
+  nah(r.waende[2]!.flaeche_m2, 4.8);
+  assert.equal(r.waende[2]!.eigeneHoehe_cm, 120);
+  assert.deepEqual(r.waende[2]!.punkte, [P(0, 120), P(400, 120), P(400, 0), P(0, 0)]);
+  for (const i of [0, 1, 3]) {
+    nah(r.waende[i]!.flaeche_m2, 0);
+    assert.equal(r.waende[i]!.eigeneHoehe_cm, null);
+  }
+  nah(r.kennwerte.wandflaeche_m2, 4.8);
+  nah(r.kennwerte.volumen_m3, 0);
+});
+
+test("Dieselbe Wand an zwei Kanten eines Raums: eigene Höhe gilt an beiden", () => {
+  const r = raumFlaechen({
+    punkte: rechteck(400, 300),
+    geschosshoehe_cm: 250,
+    kanten: [{ wandId: "a", eigeneHoehe_cm: 120 }, null, { wandId: "a", eigeneHoehe_cm: 120 }],
+  });
+  assert.deepEqual(r.waende.map((w) => w.key), ["wand:a", "wand:k1", "wand:a:1", "wand:k3"]);
+  nah(r.waende[0]!.flaeche_m2, 4.8);
+  nah(r.waende[2]!.flaeche_m2, 4.8);
+  // 4,8 + 7,5 + 4,8 + 7,5 = 24,6 m²
+  nah(r.kennwerte.wandflaeche_m2, 24.6);
+});

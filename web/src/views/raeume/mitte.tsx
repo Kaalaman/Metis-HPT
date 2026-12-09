@@ -309,7 +309,7 @@ function Geschoss3D() {
   const ohneHoehe = alle.filter((r) => !hatHoehe(r));
   return (
     <Karte pfad={["Räume", geschossName(aktuellesGeschoss.value)]} rechts={<Umschalter3D merkKey={MERK} />}>
-      <Hinweise texte={ohneHoehe.map((r) => `${r.name}: Raumhöhe fehlt, nur der Boden wird gezeigt.`)} />
+      <Hinweise texte={ohneHoehe.map((r) => `${r.name}: Raumhöhe fehlt, gezeigt werden nur der Boden und Wände mit eigener Wandhöhe.`)} />
       <div class="canvas rm-drei">
         <Ansicht3D szene={szene} merkKey={`${MERK}:${aktuellesGeschoss.value?.id ?? ""}`} onWahl={(id) => (id ? waehleRaum(id) : undefined)} leerText="In diesem Geschoss gibt es noch keinen Raum." />
       </div>
@@ -359,7 +359,7 @@ function Raum3D(p: { r: RaumInfo; f: FlaecheInfo | null }) {
         <Klein>
           {mitHoehe
             ? "Raum als Körper: Wände halb durchsichtig, Öffnungen und Aussparungen als Löcher. Eine Fläche anklicken, um sie zu wählen; Aufbau und Maße stehen rechts."
-            : "Ohne Raumhöhe wird nur der Boden gezeigt."}
+            : "Ohne Raumhöhe werden nur der Boden und Wände mit eigener Wandhöhe gezeigt."}
           {mitHoehe && ohneDecke ? " Gestrichelt: Umriss der ausgeblendeten Decke; eine gewählte Deckenfläche wird trotzdem gezeigt." : ""}
           {s ? " Der Verlegeplan wird nur in 2D gezeichnet." : ""}
         </Klein>

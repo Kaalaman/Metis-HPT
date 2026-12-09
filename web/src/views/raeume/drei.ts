@@ -10,7 +10,10 @@
  *    Rechnung wie in shared/raum). Aussparungen: `flaecheZuPlan(abbildung)`, z aus der Ebene
  *    dieses Deckenstücks (damit ein Loch auch über einen Knick hinaus eben bleibt).
  *  - Wand: x läuft entlang der Raumkante (bei `xVonKantenEnde` vom Endpunkt), Höhe über dem
- *    Boden = `bodenY_cm` - y.
+ *    Boden = `bodenY_cm` - y. Eine eigene Wandhöhe (`WandData.hoehe_cm`) steckt damit schon in
+ *    der 2D-Fläche (Regel siehe modell/raumdaten.ts); hier wird keine Höhe neu bestimmt.
+ *    Wandflächen, die es in `raum.flaechen` gibt, werden gezeigt – auch ohne Raumhöhe
+ *    (dann sind es genau die Wände mit eigener Höhe).
  *
  * Koordinaten wie im Vertrag (drei/typen.ts): cm, x/y wie im Grundriss, z nach oben.
  *
@@ -145,14 +148,14 @@ export interface RaumSzeneOpt {
 
 /**
  * Ein Raum als Körper: Boden, Wände, Decke(n); Öffnungen und Aussparungen als Löcher.
- * Fehlt die Raumhöhe, kommt nur der Boden (nichts wird angenommen).
+ * Fehlt die Raumhöhe, kommen nur der Boden und Wände mit eigener Wandhöhe (nichts wird angenommen).
  */
 export function baueRaumSzene(raum: RaumInfo, opt: RaumSzeneOpt = {}): Szene {
   const flaechen: Flaeche3[] = [];
   const linien: Linie3[] = [];
   const mitHoehe = hatHoehe(raum);
   for (const f of raum.flaechen) {
-    if (f.art !== "boden" && !mitHoehe) continue;
+    if (f.art === "decke" && !mitHoehe) continue;
     const g = flaecheImRaum(raum, f);
     if (!g) continue;
     const gewaehlt = f.flaecheKey === opt.gewaehlteFlaeche;
@@ -177,15 +180,14 @@ export function baueRaumSzene(raum: RaumInfo, opt: RaumSzeneOpt = {}): Szene {
 /**
  * Alle Räume (eines Geschosses) als oben offene Körper: Boden und Wände, ohne Decke.
  * Jede Fläche trägt den `raumKey` ihres Raums; je Raum eine Marke mit dem Namen.
- * Räume ohne Höhe erscheinen nur als Boden.
+ * Räume ohne Höhe erscheinen als Boden, dazu nur Wände mit eigener Wandhöhe.
  */
 export function baueGeschossSzene(raeume: readonly RaumInfo[]): Szene {
   const flaechen: Flaeche3[] = [];
   const marken: Marke3[] = [];
   for (const raum of raeume) {
-    const mitHoehe = hatHoehe(raum);
     for (const f of raum.flaechen) {
-      if (f.art === "decke" || (f.art === "wand" && !mitHoehe)) continue;
+      if (f.art === "decke") continue;
       const g = flaecheImRaum(raum, f);
       if (!g) continue;
       const fl: Flaeche3 = {

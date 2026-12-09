@@ -24,6 +24,23 @@
  *    Anfangspunkt der Kante; sonst der Endpunkt (`xVonKantenEnde` = true).
  *
  * Kante i des Raums läuft von punkte[i] nach punkte[(i + 1) % n].
+ *
+ * WANDHÖHE (gilt überall gleich: Flächen, Abwicklung, Verlegeplan, Mengen, 3D)
+ * Vorrang: eigene Wandhöhe > Raumhöhe/Dachschräge > Geschosshöhe.
+ *  - Ist an einer Kante eine eigene Wandhöhe angegeben (`KanteEingang.eigeneHoehe_cm` > 0,
+ *    aus `WandData.hoehe_cm`), ist die Wandfläche an dieser Kante ein Rechteck
+ *    Kantenlänge × eigene Höhe – auch unter einer Dachschräge und auch dann, wenn die
+ *    eigene Höhe größer ist als die Decke an dieser Stelle (die Angabe ist bewusst gesetzt;
+ *    `WandFlaeche.deckenhoeheMin_cm`/`deckenhoeheMax_cm` nennen die Decke zum Vergleich).
+ *  - Sonst folgt die Oberkante der Decke: Deckenprofil (Dachschräge), sonst
+ *    `daten.hoehe_cm` (Raumhöhe), sonst `geschosshoehe_cm`.
+ *  - Die eigene Höhe gilt je Wandfläche (je Kante). Eine Wand an zwei Räumen gilt in beiden
+ *    mit ihrer eigenen Höhe; liegt dieselbe Wand an mehreren Kanten eines Raums
+ *    ("wand:<id>", "wand:<id>:1" …), gilt sie an jeder davon.
+ *  - Öffnungen werden wie sonst auf die Wandfläche begrenzt: Was über die (eigene) Wandhöhe
+ *    hinausragt, wird abgeschnitten; liegt die Öffnung ganz darüber, entfällt die Aussparung.
+ *  - Boden, Decke, Rauminhalt, `eckhoehen_cm`, `hoeheMin_cm`/`hoeheMax_cm` bleiben unverändert
+ *    aus Raumhöhe bzw. Deckenprofil: Der Rauminhalt folgt der Decke, nicht der Wandhöhe.
  */
 
 import type { AussparungData, Deckenprofil, FlaecheData, RaumDatenData } from "./model.ts";
@@ -64,6 +81,11 @@ export interface KanteEingang {
   wandId?: string | null;
   /** Name der Wand, falls vorhanden; sonst heißt die Fläche "Wand <Nummer>". */
   wandName?: string | null;
+  /**
+   * Eigene Höhe der Wand (`WandData.hoehe_cm`). Größer 0: Die Wandfläche dieser Kante ist ein
+   * Rechteck bis zu dieser Höhe, unabhängig von der Decke. Fehlt/null/≤ 0: Die Wand folgt der Decke.
+   */
+  eigeneHoehe_cm?: number | null;
   /** Öffnungen der Wand, die in diese Kante fallen. */
   oeffnungen?: readonly OeffnungEingang[];
 }
@@ -168,6 +190,11 @@ export interface WandFlaeche extends FlaecheGemeinsam {
   wandId: string | null;
   /** Länge der Kante = Breite der Wandfläche unten. */
   laenge_cm: number;
+  /** Eigene Wandhöhe, wenn sie die Höhe dieser Fläche bestimmt; null = die Wand folgt der Decke. */
+  eigeneHoehe_cm: number | null;
+  /** Niedrigste und höchste Deckenhöhe entlang dieser Kante (unabhängig von einer eigenen Wandhöhe). */
+  deckenhoeheMin_cm: number;
+  deckenhoeheMax_cm: number;
   /** Wandhöhe am Anfangs- bzw. Endpunkt der Kante. */
   hoeheA_cm: number;
   hoeheB_cm: number;
@@ -516,11 +543,16 @@ export function raumFlaechen(eingang: RaumEingang): RaumFlaechen {
       if ((tA - g) * (tB - g) < 0) ds.push((laenge * (g - tA)) / (tB - tA));
     }
     ds.sort((u, v) => u - v);
-    const hoeheBeiD = (d: number): number => decke.hoeheBei(laenge > EPS ? tA + ((tB - tA) * d) / laenge : tA);
+    const deckeBeiD = (d: number): number => decke.hoeheBei(laenge > EPS ? tA + ((tB - tA) * d) / laenge : tA);
+    // Eigene Wandhöhe hat Vorrang vor der Decke (Regel siehe Dateikopf).
+    const eigenRoh = kante?.eigeneHoehe_cm;
+    const eigen = typeof eigenRoh === "number" && Number.isFinite(eigenRoh) && eigenRoh > 0 ? eigenRoh : null;
+    const hoeheBeiD = eigen != null ? (): number => eigen : deckeBeiD;
+    const deckenHoehen = ds.map(deckeBeiD);
     const xVonD = (d: number): number => (uhrzeiger ? d : laenge - d);
     const dVonX = (x: number): number => (uhrzeiger ? x : laenge - x);
     const hoeheBeiX = (x: number): number => hoeheBeiD(dVonX(x));
-    let verlauf = ds.map((d) => ({ x: xVonD(d), h: hoeheBeiD(d) })).sort((u, v) => u.x - v.x);
+    let verlauf = (eigen != null ? [0, laenge] : ds).map((d) => ({ x: xVonD(d), h: hoeheBeiD(d) })).sort((u, v) => u.x - v.x);
     // Punkte ohne Knick entfernen.
     verlauf = verlauf.filter((p, j) => {
       const v = verlauf[j - 1];
@@ -569,6 +601,9 @@ export function raumFlaechen(eingang: RaumEingang): RaumFlaechen {
       kante: i,
       wandId,
       laenge_cm: runde(laenge),
+      eigeneHoehe_cm: eigen,
+      deckenhoeheMin_cm: runde(Math.min(...deckenHoehen)),
+      deckenhoeheMax_cm: runde(Math.max(...deckenHoehen)),
       hoeheA_cm: runde(hA),
       hoeheB_cm: runde(hB),
       hoeheLinks_cm: runde(uhrzeiger ? hA : hB),

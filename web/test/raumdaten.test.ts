@@ -332,3 +332,191 @@ test("mengenFlaechen: Plan für ein anderes Material an dieser Stelle gilt nicht
   const boden = mengenFlaechen(raeume[0]!.flaechen, aufbauVon, materialVon).find((f) => f.name === "Boden")!;
   assert.equal(boden.verlegeErgebnisse, undefined);
 });
+
+// ---------------------------------------------------------------- Eigene Wandhöhe
+// Regel: eigene Wandhöhe > Raumhöhe/Dachschräge > Geschosshöhe (siehe Kopf von raumdaten.ts).
+
+/** Trägt an einer Wand eine eigene Höhe ein (`WandData.hoehe_cm`). */
+function mitWandhoehe(els: El[], wandId: string, hoehe_cm: number | null): El[] {
+  return els.map((e) => {
+    if (e.id !== wandId) return e;
+    const d = e.data as { wand: object };
+    return { ...e, data: { ...d, wand: { ...d.wand, hoehe_cm } } };
+  });
+}
+const brutto = (els: El[], key: string): number => flaecheVon(els, key).brutto_m2;
+const SCHRAEGE: El = {
+  id: "d1",
+  type: "raum_daten",
+  data: {
+    geschossId: G,
+    raumKey: RAUMKEY,
+    hoehe_cm: null,
+    deckenprofil: { bezug: { a: { x: 0, y: 0 }, b: { x: 400, y: 0 } }, punkte: [{ abstand_cm: 0, hoehe_cm: 100 }, { abstand_cm: 300, hoehe_cm: 250 }] },
+  },
+};
+
+test("Eigene Wandhöhe 120 an w1: 4,8 m² statt 10 m², Summe folgt, Rest unverändert", () => {
+  const els = mitWandhoehe(rechteckraum(400, 300, { dicke_cm: 20, bezug: "innen" }), "w1", 120);
+  const raum = berechneRaeume(els)[0]!;
+  const w1 = raum.flaechen.find((f) => f.flaecheKey === "wand:w1")!;
+  // 4,00 * 1,20 = 4,8 m²
+  nah(w1.brutto_m2, 4.8);
+  nah(w1.netto_m2, 4.8);
+  assert.deepEqual(rahmen(w1.polygon), { x0: 0, x1: 400, y0: 0, y1: 120 });
+  assert.equal(w1.hoeheHerkunft, "wand");
+  assert.equal(raum.kanten[0]!.eigeneHoehe_cm, 120);
+  assert.equal(raum.kanten[1]!.eigeneHoehe_cm, null);
+  // Übrige Wände: 7,5 / 10 / 7,5 m², Höhe aus dem Geschoss
+  nah(brutto(els, "wand:w2"), 7.5);
+  nah(brutto(els, "wand:w3"), 10);
+  nah(brutto(els, "wand:w4"), 7.5);
+  assert.equal(raum.flaechen.find((f) => f.flaecheKey === "wand:w2")!.hoeheHerkunft, "geschoss");
+  assert.equal(raum.flaechen.find((f) => f.flaecheKey === "boden")!.hoeheHerkunft, undefined);
+  // Summe 4,8 + 7,5 + 10 + 7,5 = 29,8 m²
+  nah(raum.kennwerte.wandflaeche_m2, 29.8);
+  nah(raum.kennwerte.wandflaecheNetto_m2, 29.8);
+  // Rauminhalt und Decke folgen der Raumhöhe: 12 * 2,5 = 30 m³, 12 m²
+  nah(raum.volumen_m3, 30);
+  nah(raum.kennwerte.deckenflaeche_m2, 12);
+  assert.deepEqual(raum.kennwerte.eckhoehen_cm, [250, 250, 250, 250]);
+  // Niedriger als die Decke: kein Hinweis.
+  assert.deepEqual(raum.hinweise, []);
+});
+
+test("Eigene Wandhöhe mit Tür 200 hoch: Tür an der Wandoberkante abgeschnitten", () => {
+  const els = [...mitWandhoehe(rechteckraum(400, 300, { dicke_cm: 20, bezug: "innen" }), "w1", 120), tuer("w1", 100)];
+  const w = flaecheVon(els, "wand:w1");
+  // w1 läuft (0,0) → (400,0) wie die Raumkante: Tür bei x = 100 … 190, vom Boden (y = 120) bis oben (y = 0).
+  assert.deepEqual(rahmen(w.aussparungen[0]!), { x0: 100, x1: 190, y0: 0, y1: 120 });
+  // 4,8 - 0,90 * 1,20 = 4,8 - 1,08 = 3,72 m²
+  nah(w.brutto_m2, 4.8);
+  nah(w.netto_m2, 3.72);
+  nah(berechneRaeume(els)[0]!.kennwerte.wandflaecheNetto_m2, 28.72);
+});
+
+test("Eigene Wandhöhe höher als die Raumhöhe: gilt trotzdem, Hinweis am Raum", () => {
+  const els = mitWandhoehe(rechteckraum(400, 300, { dicke_cm: 20, bezug: "innen" }), "w1", 300);
+  const raum = berechneRaeume(els)[0]!;
+  // 4,00 * 3,00 = 12 m²; Summe 12 + 7,5 + 10 + 7,5 = 37 m²; Rauminhalt bleibt 30 m³
+  nah(brutto(els, "wand:w1"), 12);
+  nah(raum.kennwerte.wandflaeche_m2, 37);
+  nah(raum.volumen_m3, 30);
+  assert.equal(raum.hinweise.length, 1);
+  assert.equal(raum.hinweise[0], "Wand 1 mit eigener Höhe 300 cm weicht von der Raumhöhe ab: höher als die Decke an dieser Wand (250 cm).");
+});
+
+test("Herkunft der Wandhöhe: Raumhöhe vor Geschosshöhe, eigene Wandhöhe vor beiden", () => {
+  const els: El[] = [
+    ...mitWandhoehe(rechteckraum(400, 300, { dicke_cm: 20, bezug: "innen" }), "w1", 120),
+    { id: "d1", type: "raum_daten", data: { geschossId: G, raumKey: RAUMKEY, deckenprofil: null, hoehe_cm: 200 } },
+  ];
+  // w1: 4,00 * 1,20 = 4,8; w2: 3,00 * 2,00 = 6,0 (Raumhöhe 200 statt Geschoss 250)
+  const w1 = flaecheVon(els, "wand:w1");
+  const w2 = flaecheVon(els, "wand:w2");
+  nah(w1.brutto_m2, 4.8);
+  nah(w2.brutto_m2, 6);
+  assert.equal(w1.hoeheHerkunft, "wand");
+  assert.equal(w2.hoeheHerkunft, "raum");
+});
+
+test("Dachschräge und eigene Wandhöhe: Giebelwand als Rechteck, Decke und Inhalt unverändert", () => {
+  // Decke 100 an w1 (y = 0) bis 250 an w3 (y = 300). Giebel w2 mit eigener Höhe 150, hohe Wand w3 mit 120.
+  const els = [...mitWandhoehe(mitWandhoehe(rechteckraum(400, 300, { dicke_cm: 20, bezug: "innen" }), "w2", 150), "w3", 120), SCHRAEGE];
+  const raum = berechneRaeume(els)[0]!;
+  const w2 = raum.flaechen.find((f) => f.flaecheKey === "wand:w2")!;
+  // Giebel 3,00 * 1,50 = 4,5 m² (ohne eigene Höhe Trapez 5,25 m²)
+  nah(w2.brutto_m2, 4.5);
+  assert.deepEqual(rahmen(w2.polygon), { x0: 0, x1: 300, y0: 0, y1: 150 });
+  assert.equal(w2.polygon.length, 4);
+  assert.equal(w2.hoeheHerkunft, "wand");
+  // Hohe Wand 4,00 * 1,20 = 4,8 m² (statt 10); Traufe 4 m², anderer Giebel 5,25 m² aus der Dachschräge
+  nah(brutto(els, "wand:w3"), 4.8);
+  nah(brutto(els, "wand:w1"), 4);
+  nah(brutto(els, "wand:w4"), 5.25);
+  assert.equal(raum.flaechen.find((f) => f.flaecheKey === "wand:w4")!.hoeheHerkunft, "deckenprofil");
+  // 4 + 4,5 + 4,8 + 5,25 = 18,55 m²
+  nah(raum.kennwerte.wandflaeche_m2, 18.55);
+  // Rauminhalt 21 m³ und Decke 13,416408 m² wie ohne eigene Wandhöhe
+  nah(raum.volumen_m3, 21);
+  nah(raum.flaechen.find((f) => f.art === "decke")!.brutto_m2, 13.416408, 1e-4);
+  // w2 ist mit 150 an der Traufseite höher als die Decke (100 … 250): Hinweis. w3 (120 unter 250): keiner.
+  assert.deepEqual(raum.hinweise, ["Wand 2 mit eigener Höhe 150 cm weicht von der Raumhöhe ab: höher als die Decke an dieser Wand (100 bis 250 cm)."]);
+});
+
+test("Ohne Raum- und Geschosshöhe: die Wand mit eigener Höhe hat ihre Fläche, Summen bleiben offen", () => {
+  const els = mitWandhoehe(rechteckraum(400, 300, { dicke_cm: 20, bezug: "innen" }, null), "w3", 120);
+  const raum = berechneRaeume(els)[0]!;
+  assert.deepEqual(raum.flaechen.map((f) => f.flaecheKey).sort(), ["boden", "decke:0", "wand:w3"]);
+  const w3 = raum.flaechen.find((f) => f.flaecheKey === "wand:w3")!;
+  nah(w3.brutto_m2, 4.8);
+  assert.equal(w3.hoeheHerkunft, "wand");
+  // Drei Wände ohne Höhe: keine Summe, kein Rauminhalt.
+  assert.equal(raum.kennwerte.wandflaeche_m2, null);
+  assert.equal(raum.volumen_m3, null);
+  assert.equal(raum.kennwerte.eckhoehen_cm, null);
+  assert.deepEqual(raum.hinweise, ["Raumhöhe fehlt: Rauminhalt und Wandflächen ohne eigene Wandhöhe werden nicht berechnet."]);
+
+  // Alle vier Wände mit eigener Höhe 120: Summe 14,00 * 1,20 = 16,8 m²; Rauminhalt bleibt offen.
+  let alle = rechteckraum(400, 300, { dicke_cm: 20, bezug: "innen" }, null);
+  for (const id of ["w1", "w2", "w3", "w4"]) alle = mitWandhoehe(alle, id, 120);
+  const r2 = berechneRaeume(alle)[0]!;
+  assert.equal(r2.flaechen.filter((f) => f.art === "wand").length, 4);
+  nah(r2.kennwerte.wandflaeche_m2, 16.8);
+  assert.equal(r2.volumen_m3, null);
+});
+
+test("Wand zwischen zwei Räumen: eigene Höhe gilt in beiden", () => {
+  // Zwei Räume 400 x 300 nebeneinander, Trennwand m von (400,0) nach (400,300) mit eigener Höhe 120.
+  const P: [number, number][] = [[0, 0], [400, 0], [800, 0], [800, 300], [400, 300], [0, 300]];
+  const els: El[] = [{ id: G, type: "geschoss", data: { name: "Testgeschoss", kuerzel: "T", reihenfolge: 0, hoehe_cm: 250 } }];
+  P.forEach(([x, y], i) => els.push({ id: `p${i + 1}`, type: "punkt", data: { geschossId: G, x, y } }));
+  const wand = (id: string, a: string, b: string, hoehe_cm: number | null): El => ({
+    id,
+    type: "linie",
+    data: { geschossId: G, a, b, art: "wand", wand: { dicke_cm: 20, bezug: "innen", hoehe_cm, seite: -1 } },
+  });
+  els.push(wand("a", "p1", "p2", null), wand("b", "p2", "p3", null), wand("c", "p3", "p4", null), wand("d", "p4", "p5", null));
+  els.push(wand("e", "p5", "p6", null), wand("f", "p6", "p1", null), wand("m", "p2", "p5", 120));
+  const raeume = berechneRaeume(els);
+  assert.equal(raeume.length, 2);
+  for (const raum of raeume) {
+    const m = raum.flaechen.find((f) => f.flaecheKey === "wand:m");
+    assert.ok(m, `wand:m fehlt in ${raum.raumKey}`);
+    // Höhe 120 in beiden Räumen; Fläche = Kantenlänge * 1,20
+    assert.deepEqual([rahmen(m.polygon).y0, rahmen(m.polygon).y1], [0, 120]);
+    nah(m.brutto_m2, (raum.kanten[m.detail.art === "wand" ? m.detail.kante : 0]!.laenge_cm * 120) / 1e4);
+    assert.equal(m.hoeheHerkunft, "wand");
+    // Die übrigen Wände dieses Raums sind 250 hoch.
+    for (const f of raum.flaechen) if (f.art === "wand" && f !== m) assert.equal(rahmen(f.polygon).y1, 250);
+  }
+  // Auf der Seite, an der die Trennwand mit ihrer Bezugslinie liegt, ist die Kante 300 lang: 3,00 * 1,20 = 3,6 m².
+  assert.ok(raeume.some((r) => Math.abs(r.flaechen.find((f) => f.flaecheKey === "wand:m")!.brutto_m2 - 3.6) < 1e-6));
+});
+
+test("Mengen und Verlegeplan an der Wand folgen der eigenen Wandhöhe", () => {
+  const wandEl = (verlegeplaene: Record<string, VerlegeplanGespeichert>): El => ({
+    id: "fl1",
+    type: "flaeche",
+    data: { geschossId: G, raumKey: RAUMKEY, flaecheKey: "wand:w1", aufbauId: "a1", aussparungen: [], verlegeplaene },
+  });
+  const basis = rechteckraum(400, 300, { dicke_cm: 20, bezug: "innen" });
+  const menge = (els: El[]) => {
+    const liste = mengenFlaechen(berechneRaeume(els)[0]!.flaechen, aufbauVon, materialVon);
+    return liste.find((f) => f.id === `${G}|${RAUMKEY}|wand:w1`)!;
+  };
+  // Ohne eigene Höhe: 4,00 * 2,50 = 10 m²; Latten waagrecht im Abstand 50 bei y = 0 … 250: 6 Stück je 4 m = 24 m.
+  const hoch = menge([...basis, wandEl({ "0": PLAN_LATTE })]);
+  nah(hoch.netto_m2, 10);
+  assert.deepEqual(hoch.verlegeErgebnisse, { 0: { art: "lattung", laenge_m: 24, lieferlaengen_stueck: 6 } });
+  // Mit eigener Höhe 120: 4,8 m²; Latten bei y = 0, 50, 100: 3 Stück je 4 m = 12 m.
+  const niedrig = menge([...mitWandhoehe(basis, "w1", 120), wandEl({ "0": PLAN_LATTE })]);
+  nah(niedrig.netto_m2, 4.8);
+  assert.deepEqual(niedrig.verlegeErgebnisse, { 0: { art: "lattung", laenge_m: 12, lieferlaengen_stueck: 3 } });
+  // Mit Tür (abgeschnitten auf 120): 4,8 - 1,08 = 3,72 m²
+  nah(menge([...mitWandhoehe(basis, "w1", 120), wandEl({}), tuer("w1", 100)]).netto_m2, 3.72);
+  // Die Mengenliste rechnet mit dieser Fläche: Schicht 1 (Testplatte ohne Plan) über die Fläche.
+  const m = berechneMengen(mengenFlaechen(berechneRaeume([...mitWandhoehe(basis, "w1", 120), wandEl({})])[0]!.flaechen, aufbauVon, materialVon), materialVon);
+  const platte = m.materialien.find((x) => x.materialId === PLATTE.id)!;
+  nah(mengeIn(platte, "m2")?.wert, 4.8);
+});

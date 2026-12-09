@@ -273,3 +273,77 @@ test("Geschossszene: alle Flächen tragen den Raumschlüssel, Körper oben offen
   nah(sz.marken[0]!.ort.z, 0);
   assert.deepEqual(baueGeschossSzene([]), { flaechen: [], linien: [], marken: [] });
 });
+
+// ---------------------------------------------------------------- Eigene Wandhöhe
+// Die 3D-Wand entsteht aus der 2D-Wandfläche; die eigene Wandhöhe (WandData.hoehe_cm) muss dort ankommen.
+
+/** Trägt an einer Wand eine eigene Höhe ein. */
+function mitWandhoehe(els: El[], wandId: string, hoehe_cm: number): El[] {
+  return els.map((e) => {
+    if (e.id !== wandId) return e;
+    const d = e.data as { wand: object };
+    return { ...e, data: { ...d, wand: { ...d.wand, hoehe_cm } } };
+  });
+}
+
+test("Eigene Wandhöhe 120 an w1: Wand endet bei z = 120, übrige bei 250, Decke bleibt bei 250", () => {
+  const raum = raumAus(mitWandhoehe(viereckraum(RECHTECK), "w1", 120));
+  const sz = baueRaumSzene(raum);
+  assert.deepEqual(ecken(von(sz.flaechen, "wand:w1").punkte), soll([[0, 0, 0], [400, 0, 0], [400, 0, 120], [0, 0, 120]]));
+  assert.deepEqual(ecken(von(sz.flaechen, "wand:w2").punkte), soll([[400, 0, 0], [400, 300, 0], [400, 300, 250], [400, 0, 250]]));
+  assert.deepEqual(ecken(von(sz.flaechen, "decke:0").punkte), soll([[0, 0, 250], [400, 0, 250], [400, 300, 250], [0, 300, 250]]));
+  // Wand w1 4,00 * 1,20 = 4,8 m²; Summe Boden 12 + Decke 12 + Wände 4,8 + 7,5 + 10 + 7,5 = 53,8 m².
+  nah(inhalt_m2(von(sz.flaechen, "wand:w1").punkte), 4.8);
+  const summe = sz.flaechen.reduce((s, f) => s + inhalt_m2(f.punkte), 0);
+  nah(summe, 53.8);
+  nah(summe, raum.flaechen.reduce((s, f) => s + f.brutto_m2, 0));
+  // Auch in der Geschossszene: genau eine Wandfläche endet bei 120.
+  const g = baueGeschossSzene([raum]);
+  assert.equal(g.flaechen.filter((f) => Math.max(...f.punkte.map((p) => p.z)) === 120).length, 1);
+  assert.equal(g.flaechen.filter((f) => Math.max(...f.punkte.map((p) => p.z)) === 250).length, 3);
+});
+
+test("Eigene Wandhöhe 120 mit Tür 200 hoch: Loch endet an der Wandoberkante", () => {
+  const els = mitWandhoehe(viereckraum(RECHTECK), "w1", 120);
+  els.push({
+    id: "t1",
+    type: "oeffnung",
+    data: { geschossId: G, wandId: "w1", art: "tuer", abstand_cm: 100, breite_cm: 90, hoehe_cm: 200, bruestung_cm: null, aufschlag: 0 },
+  });
+  const w1 = von(baueRaumSzene(raumAus(els)).flaechen, "wand:w1");
+  // Wand w1 läuft von (0,0) nach (400,0): Tür bei x = 100 … 190, vom Boden bis 120 (statt 200).
+  assert.equal(w1.loecher?.length, 1);
+  assert.deepEqual(ecken(w1.loecher![0]!), soll([[100, 0, 0], [190, 0, 0], [190, 0, 120], [100, 0, 120]]));
+  nah(inhalt_m2(w1.loecher![0]!), 1.08);
+});
+
+test("Dachschräge und eigene Wandhöhe 150 am Giebel: Rechteck statt Trapez", () => {
+  const els = mitWandhoehe(viereckraum(RECHTECK), "w2", 150);
+  els.push({
+    id: "rd1",
+    type: "raum_daten",
+    data: {
+      geschossId: G,
+      raumKey: RAUMKEY,
+      deckenprofil: { bezug: { a: { x: 0, y: 0 }, b: { x: 400, y: 0 } }, punkte: [{ abstand_cm: 0, hoehe_cm: 100 }, { abstand_cm: 300, hoehe_cm: 250 }] },
+    },
+  });
+  const sz = baueRaumSzene(raumAus(els));
+  // Giebel w2 (x = 400) überall 150 hoch; der andere Giebel w4 bleibt Trapez 100 → 250; Decke bleibt geneigt.
+  assert.deepEqual(ecken(von(sz.flaechen, "wand:w2").punkte), soll([[400, 0, 0], [400, 300, 0], [400, 300, 150], [400, 0, 150]]));
+  assert.deepEqual(ecken(von(sz.flaechen, "wand:w4").punkte), soll([[0, 300, 0], [0, 0, 0], [0, 0, 100], [0, 300, 250]]));
+  assert.deepEqual(ecken(von(sz.flaechen, "decke:0").punkte), soll([[0, 0, 100], [400, 0, 100], [400, 300, 250], [0, 300, 250]]));
+  // 3,00 * 1,50 = 4,5 m²
+  nah(inhalt_m2(von(sz.flaechen, "wand:w2").punkte), 4.5);
+});
+
+test("Raum ohne Höhe, eine Wand mit eigener Höhe: Boden und diese Wand", () => {
+  const raum = raumAus(mitWandhoehe(viereckraum(RECHTECK, null), "w3", 120));
+  const sz = baueRaumSzene(raum);
+  assert.deepEqual(sz.flaechen.map((f) => f.id).sort(), ["boden", "wand:w3"]);
+  // w3 läuft von (400,300) nach (0,300), 120 hoch.
+  assert.deepEqual(ecken(von(sz.flaechen, "wand:w3").punkte), soll([[400, 300, 0], [0, 300, 0], [0, 300, 120], [400, 300, 120]]));
+  // Keine Decke, auch nicht als Umriss.
+  assert.equal(baueRaumSzene(raum, { deckeAusblenden: true }).linien.length, 0);
+  assert.equal(baueGeschossSzene([raum]).flaechen.length, 2);
+});
