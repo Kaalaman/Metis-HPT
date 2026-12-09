@@ -1,0 +1,101 @@
+/**
+ * Gespeicherte Datenformen für Räume und ihre Flächen (Element-`type` + `data`,
+ * Hülle siehe shared/element.ts).
+ *
+ * Die Flächen selbst (Boden, Wände, Decken) werden NICHT gespeichert, sondern bei
+ * jedem Aufruf aus dem Raum-Vieleck abgeleitet (flaechen.ts). Gespeichert wird nur,
+ * was der Nutzer festgelegt hat: Decke des Raums (`raum_daten`) und je Fläche
+ * Aufbau, Aussparungen, Verlegepläne (`flaeche`).
+ *
+ * Längen in cm, Punkte als { x, y }, y nach unten wie am Bildschirm.
+ */
+
+import type { Punkt } from "./poly.ts";
+
+export const RAUM_DATEN = "raum_daten";
+export const FLAECHE = "flaeche";
+
+/** Elementtypen dieses Moduls. */
+export const RAUM_TYPEN: readonly string[] = [RAUM_DATEN, FLAECHE];
+
+/** Ein Punkt des Querschnitts durch den Raum. */
+export interface ProfilPunkt {
+  /** Abstand von der Bezugslinie, quer zu ihr gemessen. */
+  abstand_cm: number;
+  /** Deckenhöhe über dem Boden an dieser Stelle. */
+  hoehe_cm: number;
+}
+
+/**
+ * Deckenprofil: Querschnitt durch den Raum, quer zur Bezugslinie.
+ * Die Höhe ändert sich nur quer zur Bezugslinie; entlang der Bezugslinie
+ * (in der Regel die Traufwand) ist sie gleich. So bleibt jede Deckenfläche eben,
+ * auch wenn die Wände schief stehen.
+ */
+export interface Deckenprofil {
+  /** Bezugslinie im Grundriss (Geschoss-Koordinaten). Nur die Richtung und die Lage zählen, nicht die Länge. */
+  bezug: { a: Punkt; b: Punkt };
+  /**
+   * Querschnitt, aufsteigend nach Abstand. Der erste Punkt hat Abstand 0 (Höhe an
+   * der Bezugslinie). Mindestens 2 Punkte. Ein innerer Punkt = First oder Knick,
+   * zwei innere Punkte mit gleicher Höhe = waagrechtes Stück.
+   * Außerhalb des beschriebenen Bereichs gilt die Höhe des nächstliegenden Endpunkts.
+   */
+  punkte: ProfilPunkt[];
+  /**
+   * Auf welcher Seite der Bezugslinie die Abstände positiv zählen.
+   * 1 = in Blickrichtung a → b rechts am Bildschirm (y nach unten), -1 = links.
+   * Fehlt die Angabe, gilt die Seite, auf der der Schwerpunkt des Raums liegt.
+   */
+  seite?: 1 | -1 | null;
+}
+
+/** Typ `raum_daten`: Festlegungen zu einem erkannten Raum. */
+export interface RaumDatenData {
+  geschossId: string;
+  /** Stabiler Schlüssel des Raums aus der Raumerkennung. */
+  raumKey: string;
+  /** null = waagrechte Decke. */
+  deckenprofil: Deckenprofil | null;
+  /** Abweichende Raumhöhe bei waagrechter Decke; null/fehlt = Höhe des Geschosses. */
+  hoehe_cm?: number | null;
+}
+
+/** Aussparung, die der Nutzer in eine Fläche gezeichnet hat (Kamin, Schacht, Nische ...). */
+export interface AussparungData {
+  id: string;
+  name: string;
+  /** Vieleck in Flächenkoordinaten (siehe flaechen.ts, Abschnitt Koordinaten). */
+  punkte: Punkt[];
+}
+
+/**
+ * Typ `flaeche`: Festlegungen zu einer Fläche eines Raums. Wird erst angelegt,
+ * wenn der Nutzer für die Fläche etwas festlegt.
+ *
+ * `flaecheKey` (gebildet in flaechen.ts):
+ *   - "boden"
+ *   - "decke:<abschnitt>"  Abschnitt des Deckenprofils: Index des ersten Profilpunkts
+ *                          des Abschnitts ("decke:0", "decke:1" ...), "vor" / "nach" für
+ *                          Raumteile außerhalb des Profils. Waagrechte Decke: "decke:0".
+ *                          Zerfällt ein Abschnitt im Raum in mehrere getrennte Stücke:
+ *                          "decke:1", "decke:1:1", "decke:1:2" ...
+ *   - "wand:<wandId>"      wenn die Kante eine Wand hat; begrenzt dieselbe Wand den Raum
+ *                          mit mehreren Kanten: "wand:<wandId>", "wand:<wandId>:1" ...
+ *   - "wand:k<index>"      Kante ohne Wand (Kantenindex im Raum-Vieleck).
+ *
+ * Begründung: Der Schlüssel hängt an der id der Wand bzw. am Abschnitt des Profils,
+ * nicht an Koordinaten oder an der Reihenfolge der Punkte. Er bleibt gleich, wenn
+ * Punkte verschoben werden, wenn die Raumerkennung das Vieleck an einer anderen Ecke
+ * beginnt oder wenn eine andere Wand geteilt wird. Der Kantenindex wäre das nicht.
+ */
+export interface FlaecheData {
+  geschossId: string;
+  raumKey: string;
+  flaecheKey: string;
+  /** Aufbau aus der Bibliothek; null = noch keiner gewählt. */
+  aufbauId: string | null;
+  aussparungen: AussparungData[];
+  /** Verlegepläne je Plattenschicht; füllt Etappe 6. */
+  verlegeplaene?: Record<string, unknown>;
+}
