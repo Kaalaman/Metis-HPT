@@ -22,6 +22,12 @@ Für einen bestehenden Debian-LXC. Das Skript ist als Ganzes noch nicht in einem
    Add deploy key eintragen, „Allow write access“ nicht anhaken, dann im Container Enter drücken.
 5. Am Ende die ausgegebene Adresse `http://<IP des LXC>:8585` im Browser öffnen.
 
+Zum Kopieren des Schlüssels in der Konsole die Maus oder Strg+Umschalt+C verwenden, nicht Strg+C
+(Strg+C bricht das Skript ab). Der Schlüssel steht auch in der Datei:
+`cat /home/metis/.ssh/metis_deploy_ed25519.pub`. Bei einem Abbruch einfach `bash install.sh` erneut
+starten: Erledigtes wird übersprungen, der Schlüssel bleibt erhalten. Die gesamte Ausgabe steht
+zusätzlich in `/var/log/metis-hpt-install.log`.
+
 Später aktualisieren: `bash /opt/metis-hpt/scripts/update.sh`  
 Sichern: `bash /opt/metis-hpt/scripts/backup.sh`
 

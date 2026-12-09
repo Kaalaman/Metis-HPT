@@ -61,6 +61,39 @@ die()  { printf '\nFEHLER: %s\n' "$*" >&2; exit 1; }
 
 trap 'printf "\nFEHLER: Abbruch in Zeile %s (Schritt %s).\n" "$LINENO" "$STEP" >&2' ERR
 
+# Das Skript soll nie ohne Meldung enden.
+on_signal() {
+  printf '\nAbgebrochen durch Signal %s (Schritt %s).\n' "$1" "$STEP" >&2
+  printf 'Zum Kopieren in der Konsole die Maus oder Strg+Umschalt+C verwenden, nicht Strg+C.\n' >&2
+  printf 'Einfach "bash install.sh" erneut starten; ein schon erzeugter Schlüssel bleibt erhalten.\n' >&2
+  trap - EXIT
+  exit 130
+}
+trap 'on_signal INT' INT
+trap 'on_signal TERM' TERM
+trap 'on_signal HUP' HUP
+
+on_exit() {
+  local code=$?
+  if [ "$code" -ne 0 ]; then
+    printf '\nInstallation NICHT abgeschlossen (Exit-Code %s, Schritt %s).\n' "$code" "$STEP" >&2
+    printf 'Ursache beheben und "bash install.sh" erneut starten; schon Erledigtes wird übersprungen.\n' >&2
+    if [ -n "${LOG_FILE:-}" ]; then
+      printf 'Protokoll: %s\n' "$LOG_FILE" >&2
+    fi
+  fi
+}
+trap on_exit EXIT
+
+# Gesamte Ausgabe zusätzlich ins Protokoll; die Eingabe bleibt am Terminal.
+: "${LOG_FILE:=/var/log/metis-hpt-install.log}"
+if [ "$(id -u)" -eq 0 ] && command -v tee >/dev/null 2>&1 && : >>"$LOG_FILE" 2>/dev/null; then
+  printf '\n==== %s ====\n' "$(date '+%Y-%m-%d %H:%M:%S')" >>"$LOG_FILE"
+  exec > >(tee -a "$LOG_FILE") 2>&1
+else
+  LOG_FILE=""
+fi
+
 KEY_FILE=""
 KNOWN_HOSTS=""
 GIT_SSH=""
@@ -69,9 +102,10 @@ as_app() { runuser -u "$APP_USER" -- env HOME="$APP_HOME" PATH="$PATH" "$@"; }
 
 git_app() {
   if [ -n "$GIT_SSH" ]; then
-    as_app env GIT_SSH_COMMAND="$GIT_SSH" git "$@"
+    # </dev/null: git und ssh dürfen nichts von der Tastatur lesen.
+    as_app env GIT_SSH_COMMAND="$GIT_SSH" git "$@" </dev/null
   else
-    as_app git "$@"
+    as_app git "$@" </dev/null
   fi
 }
 
@@ -171,7 +205,7 @@ setup_ssh_access() {
   host="$(ssh_host_of "$REPO_URL")"
   KEY_FILE="$APP_HOME/.ssh/metis_deploy_ed25519"
   KNOWN_HOSTS="$APP_HOME/.ssh/known_hosts"
-  GIT_SSH="ssh -i $KEY_FILE -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$KNOWN_HOSTS"
+  GIT_SSH="ssh -i $KEY_FILE -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$KNOWN_HOSTS"
 
   install -d -o "$APP_USER" -g "$APP_USER" -m 700 "$APP_HOME/.ssh"
 
@@ -213,12 +247,14 @@ setup_ssh_access() {
   # Zugang prüfen; nur wenn er fehlt, den öffentlichen Schlüssel zeigen und warten.
   local try
   for try in 1 2 3 4 5; do
-    if git_app ls-remote --heads "$REPO_URL" >/dev/null 2>&1; then
+    local meldung=""
+    if meldung="$(git_app ls-remote --heads "$REPO_URL" 2>&1)"; then
       ok "Zugriff auf das Repository funktioniert"
       return 0
     fi
     printf '\n'
     info "Das Repository ist mit diesem Schlüssel noch nicht lesbar."
+    info "Meldung: $(printf '%s\n' "$meldung" | grep -v '^$' | tail -n 2 | tr '\n' ' ' || true)"
     info "Bitte diesen öffentlichen Schlüssel bei GitHub eintragen:"
     info "  GitHub -> Repository -> Settings -> Deploy keys -> Add deploy key"
     info "  \"Allow write access\" NICHT anhaken (nur lesen)."
@@ -228,7 +264,11 @@ setup_ssh_access() {
     if [ ! -t 0 ]; then
       die "Kein Terminal für die Rückfrage. Schlüssel eintragen und das Skript erneut starten."
     fi
-    read -r -p "    Eingetragen? Dann Enter drücken (Strg+C bricht ab) ... " _
+    info "Der Schlüssel steht auch in der Datei: cat $KEY_FILE.pub"
+    info "Kopieren mit der Maus oder Strg+Umschalt+C - NICHT Strg+C (das bricht das Skript ab)."
+    read -r -p "    Eingetragen? Dann Enter drücken ... " _ || true
+    printf '\n'
+    info "Prüfe Zugriff auf das Repository ..."
   done
   die "Zugriff auf $REPO_URL klappt nicht. Prüfen: Schlüssel eingetragen? Repo-Adresse richtig?"
 }
