@@ -9,8 +9,10 @@
   },
   "scripts": {
     "start": "node server/src/index.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "node --test"
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p web/tsconfig.json",
+    "test": "node --test \"server/**/*.test.ts\" \"shared/**/*.test.ts\""
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",

@@ -1,0 +1,196 @@
+/**
+ * Materialbibliothek. Gilt gemeinsam für alle Projekte.
+ * Feldnamen der Stammdaten folgen den Seed-Dateien (server/seed/*.json).
+ * Fehlende Werte sind null und bleiben leer – es wird nichts geschätzt.
+ */
+
+export const VERLEGEARTEN = [
+  "platten",
+  "bahn",
+  "masse",
+  "anstrich",
+  "profil",
+  "schuettung",
+  "lattung",
+  "stein",
+] as const;
+export type Verlegeart = (typeof VERLEGEARTEN)[number];
+
+export const VERLEGEART_NAME: Record<Verlegeart, string> = {
+  platten: "Platten oder Dielen",
+  bahn: "Bahnen oder Matten",
+  masse: "Masse, flächig aufgetragen",
+  anstrich: "Anstrich",
+  profil: "Profile im Raster",
+  schuettung: "Schüttung",
+  lattung: "Lattung",
+  stein: "Steine, gemauert",
+};
+
+export interface MaterialFormat {
+  l_mm: number | null;
+  b_mm: number | null;
+  dicken_mm: number[];
+}
+
+export interface MaterialQuelle {
+  /** Feldnamen, die diese Quelle belegt, z. B. ["lambda_w_mk", "mu_min"]. */
+  felder: string[];
+  url: string;
+  titel: string;
+}
+
+/** Vorgaben für die Verarbeitung; nicht Teil der Seed-Daten, vom Nutzer pflegbar. */
+export interface MaterialVerarbeitung {
+  /** Platten: Vorschlag für den Verband. */
+  verband?: "kreuz" | "halb" | "drittel" | null;
+  /** Platten: Fugenbreite. */
+  fuge_mm?: number | null;
+  /** Lattung, Profile: Achsabstand. */
+  achsabstand_mm?: number | null;
+  /** Lattung: Querschnitt. */
+  querschnitt_b_mm?: number | null;
+  querschnitt_h_mm?: number | null;
+  /** Schüttung: Zuschlag für Verdichtung. */
+  verdichtung_prozent?: number | null;
+  /** Zuschlag für Verschnitt. */
+  verschnitt_prozent?: number | null;
+}
+
+/** Stammdaten eines Materials, so wie sie in einer Seed- oder Exportdatei stehen. */
+export interface Material {
+  id: string;
+  name: string;
+  kategorie: string;
+  hersteller: string | null;
+  rohdichte_kg_m3: number | null;
+  lambda_w_mk: number | null;
+  mu_min: number | null;
+  mu_max: number | null;
+  /** sd-Wert bei Bahnen; bei feuchtevariablen Bahnen die untere Grenze. */
+  sd_m: number | null;
+  /** Obere Grenze bei feuchtevariablen Bahnen. */
+  sd_max_m: number | null;
+  c_j_kgk: number | null;
+  verlegeart: Verlegeart | null;
+  format: MaterialFormat | null;
+  ergiebigkeit: { wert: number | null; einheit: string | null } | null;
+  /** Nur Materialpreis, keine Lohnkosten. */
+  preis: {
+    wert: number | null;
+    einheit: string | null;
+    stand: string | null;
+    quelle_url: string | null;
+  } | null;
+  quellen: MaterialQuelle[];
+  hinweis: string | null;
+  verarbeitung?: MaterialVerarbeitung | null;
+}
+
+/** Zahlenfelder eines Materials, in der Reihenfolge der Anzeige. */
+export const MATERIAL_ZAHLENFELDER = [
+  "rohdichte_kg_m3",
+  "lambda_w_mk",
+  "mu_min",
+  "mu_max",
+  "sd_m",
+  "sd_max_m",
+  "c_j_kgk",
+] as const;
+
+export interface Verwaltung {
+  /** "seed" = aus den mitgelieferten Stammdaten, "nutzer" = selbst angelegt. */
+  herkunft: "seed" | "nutzer";
+  /** true, sobald jemand einen Seed-Eintrag geändert hat. */
+  geaendert: boolean;
+  version: number;
+  geaendertVon: string;
+  geaendertAm: string;
+}
+
+export type MaterialRecord = Material & Verwaltung;
+
+export const FLAECHENARTEN = ["boden", "wand", "decke"] as const;
+export type Flaechenart = (typeof FLAECHENARTEN)[number];
+
+export interface Schicht {
+  materialId: string;
+  dicke_mm: number;
+}
+
+/** Wand-, Boden- oder Deckenaufbau als Schichtfolge, von außen bzw. unten nach innen bzw. oben. */
+export interface Aufbau {
+  id: string;
+  name: string;
+  flaechenart: Flaechenart;
+  schichten: Schicht[];
+  hinweis: string | null;
+}
+
+export type AufbauRecord = Aufbau & Verwaltung;
+
+/** Kennzahlen eines Aufbaus. Schichten ohne Wert zählen nicht mit und werden gemeldet. */
+export interface AufbauKennzahlen {
+  dicke_mm: number;
+  /** kg/m², nur Schichten mit Rohdichte. */
+  flaechengewicht_kg_m2: number;
+  /** m²K/W, Summe d/λ ohne Übergangswiderstände, nur Schichten mit λ. */
+  r_m2k_w: number;
+  /** sd in m, Summe μ·d je Schicht bzw. sd der Bahn; untere und obere Grenze. */
+  sd_min_m: number;
+  sd_max_m: number;
+  ohneRohdichte: number;
+  ohneLambda: number;
+  ohneDiffusion: number;
+  /** Schichten, deren Material es in der Bibliothek nicht (mehr) gibt. */
+  unbekannt: number;
+}
+
+export function aufbauKennzahlen(
+  aufbau: Pick<Aufbau, "schichten">,
+  material: (id: string) => Material | undefined,
+): AufbauKennzahlen {
+  const k: AufbauKennzahlen = {
+    dicke_mm: 0,
+    flaechengewicht_kg_m2: 0,
+    r_m2k_w: 0,
+    sd_min_m: 0,
+    sd_max_m: 0,
+    ohneRohdichte: 0,
+    ohneLambda: 0,
+    ohneDiffusion: 0,
+    unbekannt: 0,
+  };
+  for (const s of aufbau.schichten) {
+    const d = s.dicke_mm / 1000;
+    k.dicke_mm += s.dicke_mm;
+    const m = material(s.materialId);
+    if (!m) {
+      k.unbekannt++;
+      continue;
+    }
+    if (m.rohdichte_kg_m3 != null) k.flaechengewicht_kg_m2 += m.rohdichte_kg_m3 * d;
+    else k.ohneRohdichte++;
+    if (m.lambda_w_mk != null && m.lambda_w_mk > 0) k.r_m2k_w += d / m.lambda_w_mk;
+    else k.ohneLambda++;
+    if (m.sd_m != null) {
+      k.sd_min_m += m.sd_m;
+      k.sd_max_m += m.sd_max_m ?? m.sd_m;
+    } else if (m.mu_min != null || m.mu_max != null) {
+      const lo = m.mu_min ?? m.mu_max!;
+      const hi = m.mu_max ?? m.mu_min!;
+      k.sd_min_m += lo * d;
+      k.sd_max_m += hi * d;
+    } else k.ohneDiffusion++;
+  }
+  return k;
+}
+
+export interface LibraryExport {
+  format: "metis-hpt";
+  art: "bibliothek";
+  version: 1;
+  exportiertAm: string;
+  materialien: Material[];
+  aufbauten: Aufbau[];
+}

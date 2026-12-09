@@ -1,0 +1,121 @@
+import type { ElementExport } from "./element.ts";
+import type { Aufbau, Material } from "./library.ts";
+
+/**
+ * REST-Schnittstelle. Alle Pfade unter /api, JSON rein und raus.
+ * Schreibende Aufrufe schicken den gewählten Namen im Kopf
+ *   X-Metis-User: <Name, mit encodeURIComponent kodiert>
+ * Fehlt er, gilt "unbekannt". Fehler kommen als { error: { code, message } }
+ * mit passendem HTTP-Status (400 ungültig, 404 nicht gefunden, 409 Konflikt).
+ *
+ * Projekte und Speicherstände
+ *   GET    /api/projects                       → ProjectDto[]
+ *   POST   /api/projects                       { name, description? } → ProjectDto (mit einem leeren Speicherstand "Erster Stand")
+ *   PATCH  /api/projects/:id                   { name?, description? } → ProjectDto
+ *   DELETE /api/projects/:id                   → 204
+ *   POST   /api/projects/:id/duplicate         → ProjectDto (Kopie mit allen Speicherständen, Name + " (Kopie)")
+ *   GET    /api/projects/:id/export            → ProjectExport (Download)
+ *   POST   /api/projects/import                ProjectExport → ProjectDto (immer als neues Projekt)
+ *   POST   /api/projects/:id/saves             { name, note?, fromSaveId? } → SaveDto (leer oder Kopie von fromSaveId)
+ *   PATCH  /api/saves/:id                      { name?, note? } → SaveDto
+ *   DELETE /api/saves/:id                      → 204
+ *   POST   /api/saves/:id/duplicate            → SaveDto (Name + " (Kopie)")
+ *   GET    /api/saves/:id/export               → ProjectExport (Projekt mit nur diesem Speicherstand)
+ *
+ * Nutzer
+ *   GET    /api/users                          → UserDto[]
+ *   POST   /api/users                          { name } → UserDto (legt an oder meldet "zuletzt gesehen")
+ *
+ * Bibliothek
+ *   GET    /api/materials                      → MaterialRecord[]
+ *   POST   /api/materials                      Material ohne id (oder mit) → MaterialRecord
+ *   PUT    /api/materials/:id                  Material → MaterialRecord
+ *   DELETE /api/materials/:id                  → 204, oder 409 wenn in einem Aufbau verwendet
+ *   POST   /api/materials/:id/duplicate        → MaterialRecord
+ *   GET    /api/assemblies                     → AufbauRecord[]
+ *   POST   /api/assemblies                     Aufbau → AufbauRecord
+ *   PUT    /api/assemblies/:id                 Aufbau → AufbauRecord
+ *   DELETE /api/assemblies/:id                 → 204
+ *   POST   /api/assemblies/:id/duplicate       → AufbauRecord
+ *   GET    /api/library/export                 → LibraryExport
+ *   POST   /api/library/import?modus=neu|alle  LibraryExport → LibraryImportResult
+ *            neu  = nur Einträge mit unbekannter id anlegen (Standard)
+ *            alle = zusätzlich vorhandene Einträge mit gleicher id überschreiben
+ */
+
+export const USER_HEADER = "x-metis-user";
+export const UNKNOWN_USER = "unbekannt";
+
+export interface SaveDto {
+  id: string;
+  projectId: string;
+  name: string;
+  note: string;
+  createdAt: string;
+  updatedAt: string;
+  updatedBy: string;
+  elementCount: number;
+}
+
+export interface ProjectDto {
+  id: string;
+  name: string;
+  description: string;
+  createdAt: string;
+  updatedAt: string;
+  updatedBy: string;
+  /** Neuester zuerst. */
+  saves: SaveDto[];
+}
+
+export interface UserDto {
+  name: string;
+  createdAt: string;
+  lastSeenAt: string;
+}
+
+export interface SaveExport {
+  name: string;
+  note: string;
+  elements: ElementExport[];
+}
+
+/**
+ * Projektdatei. Nimmt die verwendeten Materialien und Aufbauten mit, damit sie
+ * auf einem anderen Gerät vollständig ist. Beim Import werden davon nur die
+ * angelegt, deren id es dort noch nicht gibt.
+ */
+export interface ProjectExport {
+  format: "metis-hpt";
+  art: "projekt";
+  version: 1;
+  exportiertAm: string;
+  projekt: {
+    name: string;
+    description: string;
+    saves: SaveExport[];
+  };
+  bibliothek: {
+    materialien: Material[];
+    aufbauten: Aufbau[];
+  };
+}
+
+export interface LibraryImportResult {
+  materialienNeu: number;
+  materialienErsetzt: number;
+  materialienUebersprungen: number;
+  aufbautenNeu: number;
+  aufbautenErsetzt: number;
+  aufbautenUebersprungen: number;
+}
+
+export interface ApiError {
+  error: { code: string; message: string };
+}
+
+export interface HealthDto {
+  ok: true;
+  version: string;
+  schemaVersion: number;
+}

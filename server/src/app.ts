@@ -1,8 +1,17 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import fastifyStatic from "@fastify/static";
-import Fastify, { type FastifyInstance } from "fastify";
+import fastifyWebsocket from "@fastify/websocket";
+import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
+import type { HealthDto } from "../../shared/api.ts";
+import { LIMITS } from "../../shared/protocol.ts";
+import { HttpError, sendError, type AppContext } from "./context.ts";
 import { openDb } from "./db.ts";
+import { libraryRoutes } from "./routes/library.ts";
+import { projectRoutes } from "./routes/projects.ts";
+import { wsRoutes } from "./routes/ws.ts";
+import { importSeed } from "./seed.ts";
+import { createSyncHub } from "./sync/hub.ts";
 
 const ROOT_DIR = resolve(import.meta.dirname, "../..");
 
@@ -13,24 +22,73 @@ const pkg = JSON.parse(readFileSync(resolve(ROOT_DIR, "package.json"), "utf8")) 
 export interface AppOptions {
   /** Ordner für die SQLite-Datei. Standard: DATA_DIR bzw. ./data */
   dataDir?: string;
+  /** Ordner mit den Stammdaten der Bibliothek. Standard: server/seed. false = nichts einlesen. */
+  seedDir?: string | false;
+  /** Ordner mit der gebauten Oberfläche. Standard: web/dist */
+  webDir?: string;
   logger?: boolean;
 }
 
+const NO_UI = `<!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>Metis-HPT – Hausplaner</title>
+<body style="font:16px system-ui;padding:2rem"><h1>Metis-HPT – Hausplaner</h1>
+<p>Der Server läuft, aber die Oberfläche ist noch nicht gebaut. Bitte einmal <code>npm run build</code> ausführen und die Seite neu laden.</p></body></html>`;
+
 export async function buildApp(options: AppOptions = {}): Promise<FastifyInstance> {
-  const app = Fastify({ logger: options.logger ?? false });
+  const app = Fastify({
+    logger: options.logger ?? false,
+    bodyLimit: 64 * 1024 * 1024, // Import von Projektdateien
+  });
 
   const db = openDb(options.dataDir);
+  const hub = createSyncHub(db);
+  const ctx: AppContext = { db, hub };
+
   app.addHook("onClose", async () => {
+    hub.closeAll();
     db.close();
   });
 
-  app.get("/api/health", async () => ({
+  app.setErrorHandler((error: FastifyError | HttpError, request, reply) => {
+    if (error instanceof HttpError) return sendError(reply, error);
+    const status = "statusCode" in error && error.statusCode ? error.statusCode : 500;
+    if (status >= 500) request.log.error(error);
+    return sendError(
+      reply,
+      new HttpError(
+        status,
+        status >= 500 ? "internal" : "bad_request",
+        status >= 500 ? "Interner Fehler." : error.message,
+      ),
+    );
+  });
+
+  const seedDir = options.seedDir ?? resolve(ROOT_DIR, "server/seed");
+  if (seedDir !== false) {
+    const seeded = importSeed(db, seedDir);
+    if (seeded.materialien > 0 || seeded.aufbauten > 0 || seeded.fehler.length > 0) {
+      app.log.info(seeded, "Stammdaten der Bibliothek eingelesen");
+    }
+  }
+
+  app.get("/api/health", async (): Promise<HealthDto> => ({
     ok: true,
     version: pkg.version,
     schemaVersion: db.schemaVersion(),
   }));
 
-  await app.register(fastifyStatic, { root: resolve(ROOT_DIR, "web") });
+  await app.register(fastifyWebsocket, { options: { maxPayload: LIMITS.messageBytes } });
+  await app.register(async (scope) => {
+    await projectRoutes(scope, ctx);
+    await libraryRoutes(scope, ctx);
+    await wsRoutes(scope, ctx);
+  });
+
+  const webDir = options.webDir ?? resolve(ROOT_DIR, "web/dist");
+  if (existsSync(resolve(webDir, "index.html"))) {
+    await app.register(fastifyStatic, { root: webDir });
+  } else {
+    app.get("/", async (_request, reply) => reply.type("text/html; charset=utf-8").send(NO_UI));
+  }
 
   return app;
 }
