@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hausplaner Entwurf</title>
+<meta name="claude:search" content="Klickbarer Entwurf einer Web-App zur Hausplanung. Startseite mit Projekten und Speicherständen, dazu die Reiter Grundriss, Installation, Räume mit Flächenaufbau und Verlegeplan für Platten sowie eine Materialübersicht und eine Materialbibliothek mit Kennwerten und Aufbauten. Helles, ruhiges Layout mit drei Spalten: Auswahl links, Ansicht in der Mitte, Eigenschaften rechts. Enthält auch den Projektplan mit Datenmodell und Etappen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: graue Fläche, darauf weiße Karten. Drei feste Spalten: Auswahl | Ansicht | Eigenschaften. */
+:root{
+  --bg:#f2f2f0; --surface:#ffffff; --faint:#f7f7f5; --line:#e3e3df;
+  --ink:#16181b; --muted:#6d7075;
+  --primary:#14161a; --primary-ink:#ffffff;
+  --accent:#b9e33d; --accent-strong:#557f00; --accent-soft:#f1f8dc;
+  --g-el:#b98200; --g-wa:#2b78c5; --g-fb:#cf5136; --g-lu:#23907f;
+  --font:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:14px; --fs:1;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#131415; --surface:#1b1c1e; --faint:#222325; --line:#303236;
+    --ink:#ececea; --muted:#9b9da1;
+    --primary:#ececea; --primary-ink:#141516;
+    --accent:#b9e33d; --accent-strong:#b9e33d; --accent-soft:#2a3118;
+    --g-el:#e0a92e; --g-wa:#5aa2e6; --g-fb:#ea7257; --g-lu:#45b8a6;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#131415; --surface:#1b1c1e; --faint:#222325; --line:#303236;
+  --ink:#ececea; --muted:#9b9da1;
+  --primary:#ececea; --primary-ink:#141516;
+  --accent:#b9e33d; --accent-strong:#b9e33d; --accent-soft:#2a3118;
+  --g-el:#e0a92e; --g-wa:#5aa2e6; --g-fb:#ea7257; --g-lu:#45b8a6;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:calc(14px*var(--fs))/1.4 var(--font);font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+h1{font-size:calc(20px*var(--fs));font-weight:600;text-wrap:balance}
+h2{font-size:calc(15px*var(--fs));font-weight:600}
+h3{font-size:calc(12px*var(--fs));font-weight:500;color:var(--muted)}
+:focus-visible{outline:2px solid var(--accent-strong);outline-offset:2px}
+
+#app{--lw:236px;--rw:272px;height:100%;display:grid;grid-template-columns:var(--lw) minmax(0,1fr) var(--rw);grid-template-rows:auto minmax(0,1fr);gap:10px;padding:10px 16px 16px}
+#top{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:44px}
+#crumbs b{max-width:22ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;padding:0}
+.brand svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:1.8}
+#crumbs{display:flex;align-items:center;gap:8px;color:var(--muted);flex-wrap:wrap}
+#crumbs b{color:var(--ink);font-weight:500}
+#crumbs button{background:none;border:0;padding:0;color:inherit;cursor:pointer}
+#crumbs button:hover{color:var(--ink)}
+#tabs{display:flex;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px}
+#tabs button{border:0;background:none;padding:6px 11px;border-radius:9px;cursor:pointer;color:var(--muted)}
+#tabs button:hover{color:var(--ink)}
+#tabs button.on{background:var(--faint);color:var(--ink);font-weight:500;box-shadow:inset 0 0 0 1px var(--line)}
+#topact{margin-left:auto;display:flex;align-items:center;gap:8px}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);min-height:0}
+#app.nl{--lw:40px}#app.nr{--rw:40px}
+@media (max-width:1280px){#app{--lw:204px;--rw:236px;padding:8px 10px 10px;gap:8px}}
+.f{grid-template-columns:minmax(70px,38%) minmax(0,1fr)}
+aside.card{display:flex;flex-direction:column;overflow:auto;position:relative}
+.tgl{position:absolute;top:8px;right:8px;width:24px;height:24px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--muted);cursor:pointer;line-height:1;padding:0;z-index:2}
+.tgl:hover{background:var(--faint);color:var(--ink)}
+.rz{position:sticky;top:0;align-self:stretch;height:0;z-index:3}
+.rz::after{content:"";position:absolute;top:0;width:7px;height:100vh;cursor:col-resize}
+#left .rz::after{right:-1px}#right .rz::after{left:-1px}
+.rz:hover::after,body.rzing .rz.on::after{background:linear-gradient(var(--accent-strong),var(--accent-strong)) center/2px 100% no-repeat}
+body.rzing{cursor:col-resize;user-select:none}
+.vlabel{writing-mode:vertical-rl;margin:44px auto 0;color:var(--muted);font-size:calc(12px*var(--fs))}
+.strip{display:flex;flex-wrap:wrap;gap:4px 18px;padding:7px 14px;border-bottom:1px solid var(--line);font-size:calc(13px*var(--fs))}
+.strip i{font-style:normal;color:var(--muted);margin-right:6px}.strip b{font-weight:600}
+.layers.mini{padding:0;gap:3px}.layers.mini .layer{padding:4px 8px;font-size:calc(13px*var(--fs))}.layers.mini .kv{padding:2px 2px 0}
+main{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0;overflow:auto}
+.sec{padding:10px 12px 8px}
+.sec + .sec{border-top:1px solid var(--line)}
+.sec > h3{margin-bottom:6px}
+.cap{font-size:calc(12px*var(--fs));color:var(--muted)}
+
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:5px 11px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--faint)}
+.btn.pri{background:var(--primary);color:var(--primary-ink);border-color:var(--primary);font-weight:500}
+.btn.pri:hover{opacity:.88}
+.btn.sm{padding:4px 10px;border-radius:8px;font-size:calc(13px*var(--fs))}
+.btn.full{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-size:calc(12px*var(--fs));color:var(--muted);background:var(--surface);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);flex:none}
+
+/* Listen in der linken Spalte */
+.list{display:flex;flex-direction:column;gap:1px}
+.li{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:8px;padding:4px 8px;cursor:pointer;min-width:0}
+.li:hover{background:var(--faint)}
+.li.on{background:var(--faint);border-color:var(--line);font-weight:500}
+.li .t{flex:1;min-width:0;overflow-wrap:break-word}
+.li .n{color:var(--muted);font-size:calc(12px*var(--fs));font-weight:400;white-space:nowrap}
+.li.sub{padding-left:22px}
+.li.sub2{padding-left:36px;font-size:calc(13px*var(--fs))}
+.sw{width:10px;height:10px;border-radius:3px;flex:none}
+.li input{margin:0;accent-color:var(--primary)}
+.seg{display:flex;gap:2px;border:1px solid var(--line);border-radius:10px;padding:2px}
+.seg button{flex:1;border:0;background:none;border-radius:8px;padding:3px 0;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--faint);color:var(--ink);font-weight:500;box-shadow:inset 0 0 0 1px var(--line)}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.tools .li{border-color:var(--line);justify-content:center}
+.tools .li.on{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+
+/* Mittlere Spalte */
+.ctx{display:flex;align-items:center;gap:8px;padding:7px 14px;min-height:44px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ctx .path{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--muted)}
+.ctx .path b{color:var(--ink);font-weight:500}
+.ctx .path button{border:0;background:none;padding:0;color:inherit;cursor:pointer}
+.ctx .path button:hover{color:var(--ink)}
+.ctx .cap{margin-left:auto}
+.stage{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.canvas{flex:1;min-height:260px;padding:4px}
+.canvas svg{width:100%;height:100%;display:block}
+.scroll{overflow:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.stats > div{padding:8px 14px;border-left:1px solid var(--line)}
+.stats > div:first-child{border-left:0}
+.stats b{display:block;font-size:calc(18px*var(--fs));font-weight:600}
+.stats b small{font-size:calc(13px*var(--fs));font-weight:400;color:var(--muted)}
+
+/* Plan-Zeichnung */
+svg text{font-family:var(--font);fill:var(--ink)}
+.grid-dot{fill:var(--line)}
+.room{fill:transparent;cursor:pointer}
+.room:hover{fill:var(--faint)}
+.room.sel{fill:var(--accent-soft)}
+.wall{stroke:var(--ink);stroke-linecap:square;cursor:pointer}
+.wall:hover{stroke:var(--muted)}
+.wall.sel{stroke:var(--accent-strong)}
+.gap{stroke:var(--surface)}
+.thin{stroke:var(--ink);fill:none;stroke-width:2}
+.obj{fill:var(--surface);stroke:var(--ink);stroke-width:2;cursor:pointer}
+.obj:hover{fill:var(--faint)}
+.obj.sel{stroke:var(--accent-strong);stroke-width:4;fill:var(--accent-soft)}
+.hatch{fill:var(--line)}
+.lbl{font-size:24px;font-weight:500;pointer-events:none;paint-order:stroke;stroke:var(--surface);stroke-width:7px;stroke-linejoin:round}
+.lbl2{font-size:19px;fill:var(--muted);pointer-events:none;paint-order:stroke;stroke:var(--surface);stroke-width:7px;stroke-linejoin:round}
+.dim{stroke:var(--muted);stroke-width:1.5;fill:none}
+.base{pointer-events:none;opacity:.42}
+.gw{transition:opacity .15s}
+.gw.dimmed{opacity:.22;pointer-events:none}
+.it{cursor:pointer}
+.it .halo{fill:none;stroke:none}
+.it.sel .halo{stroke:var(--accent-strong);stroke-width:3;stroke-dasharray:6 5}
+.surf{fill:var(--surface);stroke:var(--ink);stroke-width:3;cursor:pointer}
+.surf:hover{fill:var(--faint)}
+.surf.sel{fill:var(--accent-soft);stroke:var(--accent-strong);stroke-width:5}
+.surf.front{fill:var(--accent-soft);fill-opacity:0;pointer-events:stroke;stroke-dasharray:12 9;stroke-width:5}
+.surf.front.sel{fill-opacity:.55}
+.iso-floor{fill:var(--surface);stroke:var(--line);stroke-width:2}
+.iso-wall{fill:var(--faint);stroke:var(--line);stroke-width:2;opacity:.7}
+.iso-line{stroke:var(--ink);stroke-width:5;stroke-linecap:round;fill:none;opacity:.55}
+.iso-w3{fill:var(--faint);fill-opacity:.72;stroke:var(--ink);stroke-width:2;stroke-linejoin:round;cursor:pointer}
+.iso-w3:hover{fill:var(--line)}
+.iso-w3.sel{fill:var(--accent-soft);stroke:var(--accent-strong);stroke-width:4}
+svg[data-3d]{cursor:grab;touch-action:none;user-select:none}
+.dimseg{margin-left:auto}.btn + .dimseg,.cap + .dimseg{margin-left:4px}.dimseg button{padding:4px 12px}
+.tile{fill:var(--surface);stroke:var(--muted);stroke-width:.8}
+.tile.cut{fill:var(--accent-soft)}
+.outline{fill:none;stroke:var(--ink);stroke-width:4}
+
+/* Schichtaufbau */
+.layers{display:flex;flex-direction:column;gap:4px;padding:4px 14px 14px}
+.layer{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:4px 9px;background:var(--faint)}
+.layer.top{background:var(--surface)}
+.layer .t{flex:1}
+.layer .n{color:var(--muted);white-space:nowrap}
+
+/* Tabellen */
+table{width:100%;border-collapse:collapse}
+th{font-size:calc(12px*var(--fs));font-weight:500;color:var(--muted);text-align:left;padding:7px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:6px 12px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--faint)}
+tbody tr.on{background:var(--accent-soft)}
+.tw{overflow-x:auto}
+
+/* Eigenschaften rechts */
+.ph{padding:10px 12px 8px;border-bottom:1px solid var(--line)}
+.ph .cap{display:block;margin-bottom:5px}
+.ph h2{margin-top:5px;overflow-wrap:anywhere}
+.pb{padding:9px 12px;display:flex;flex-direction:column;gap:5px}
+.pa{padding:8px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px;margin-top:auto}
+.f{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:6px}
+.f > span:first-child{color:var(--muted);font-size:calc(13px*var(--fs));overflow-wrap:anywhere;hyphens:auto}
+.in{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--surface);min-width:0}
+.in:focus-within{border-color:var(--ink)}
+.in input,.in select{flex:1;min-width:0;width:100%;border:0;background:none;padding:3px 8px;outline:0}
+.in i{font-style:normal;color:var(--muted);padding-right:9px;font-size:calc(12px*var(--fs))}
+.in input[readonly]{color:var(--muted)}
+.note{font-size:calc(12px*var(--fs));color:var(--muted);border:1px dashed var(--line);border-radius:8px;padding:5px 8px}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:calc(13px*var(--fs))}
+.kv span:first-child{color:var(--muted)}
+
+/* Plan-Dokument */
+.doc{padding:22px 26px 30px;max-width:74ch}
+.doc h1{margin-bottom:6px}
+.doc h2{margin:26px 0 8px;font-size:calc(16px*var(--fs))}
+.doc p,.doc li{color:var(--ink)}
+.doc p{margin-bottom:8px}
+.doc ul,.doc ol{margin:0 0 8px;padding-left:20px}
+.doc li{margin-bottom:4px}
+.doc a{color:inherit;text-decoration-color:var(--accent-strong);text-underline-offset:2px}
+.doc code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:calc(12.5px*var(--fs));background:var(--faint);border:1px solid var(--line);border-radius:6px;padding:1px 5px}
+.doc pre{background:var(--faint);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;font:12.5px/1.55 ui-monospace,Menlo,Consolas,monospace;margin:0 0 8px}
+.tag{font-size:calc(11px*var(--fs));border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);margin-left:6px;white-space:nowrap}
+
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--primary);color:var(--primary-ink);padding:9px 14px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px)}
+#toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:980px){
+  html,body{height:auto}
+  #app{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:none}
+  aside.card{max-height:none}
+  .canvas{min-height:300px;height:60vw}
+}
+.setrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,300px);gap:6px 20px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line)}
+.setrow:last-child{border-bottom:0}
+.setrow p{color:var(--muted);font-size:calc(12px*var(--fs))}
+.setrow .in{max-width:300px}
+@media (max-width:700px){.setrow{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <button class="brand" data-act="go" data-arg="start" aria-label="Zur Startseite"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M6 10v10h12V10M10 20v-6h4v6"/></svg></button>
+    <nav id="crumbs" aria-label="Pfad"></nav>
+    <nav id="tabs" aria-label="Bereiche"></nav>
+    <div id="topact"></div>
+  </header>
+  <aside class="card" id="left" aria-label="Auswahl"></aside>
+  <main id="center"></main>
+  <aside class="card" id="right" aria-label="Eigenschaften"></aside>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+/* ---------- Beispieldaten ---------- */
+const H = 250; // Raumhöhe in cm
+let rooms = [
+  {id:'wohnen',name:'Wohnen / Essen',x:0,y:0,w:620,d:520,boden:'parkett',wand:'putz',decke:'gkdecke'},
+  {id:'kueche',name:'Küche',x:620,y:0,w:480,d:380,boden:'fliese',wand:'putz',decke:'gkdecke'},
+  {id:'garderobe',name:'Garderobe',x:620,y:380,w:480,d:140,boden:'lattboden',wand:'putz',decke:'putzdecke'},
+  {id:'buero',name:'Büro',x:0,y:520,w:400,d:380,boden:'dielesteico',wand:'gkwand',decke:'putzdecke'},
+  {id:'flur',name:'Flur',x:400,y:520,w:330,d:380,boden:'fliese',wand:'putz',decke:'putzdecke'},
+  {id:'bad',name:'Bad',x:730,y:520,w:370,d:200,boden:'fliese',wand:'fliesewand',decke:'gkdecke'},
+  {id:'technik',name:'Technik',x:730,y:720,w:370,d:180,boden:'fliese',wand:'putz',decke:'putzdecke'}
+];
+// Materialbibliothek. Kennwerte sind Beispielwerte und müssen mit dem Datenblatt abgeglichen werden.
+const ART = {platten:'Platten oder Dielen',bahn:'Bahnen oder Matten',masse:'Masse, flächig aufgetragen',anstrich:'Anstrich',profil:'Profile im Raster',schuettung:'Schüttung',lattung:'Lattung'};
+const MAT = {
+  estrich:{name:'Zementestrich',kat:'Estrich',rho:2000,lambda:1.4,mu:15,c:1000,art:'masse'},
+  tsd:{name:'Trittschalldämmung',kat:'Dämmung',rho:30,lambda:0.04,mu:100,c:1500,art:'bahn'},
+  steico:{name:'STEICOfloor Holzfaserplatte',kat:'Dämmung',rho:160,lambda:0.038,mu:5,c:2100,art:'platten',l:120,b:38,verband:'halb',fuge:0},
+  diele:{name:'Landhausdiele Eiche',kat:'Belag',rho:700,lambda:0.18,mu:50,c:1600,art:'platten',l:220,b:18,verband:'drittel',fuge:0},
+  kleber:{name:'Fliesenkleber',kat:'Kleber',rho:1500,lambda:1.0,mu:20,c:1000,art:'masse'},
+  fsz:{name:'Feinsteinzeug 60 × 60',kat:'Belag',rho:2300,lambda:1.3,mu:null,c:840,art:'platten',l:60,b:60,verband:'kreuz',fuge:3},
+  kzp:{name:'Kalkzementputz',kat:'Putz',rho:1800,lambda:0.87,mu:15,c:1000,art:'masse'},
+  gp:{name:'Gipsputz',kat:'Putz',rho:1200,lambda:0.51,mu:10,c:1000,art:'masse'},
+  farbe:{name:'Dispersionsfarbe',kat:'Anstrich',rho:null,lambda:null,mu:null,c:null,art:'anstrich'},
+  cw:{name:'CW-Profil 50',kat:'Unterkonstruktion',rho:null,lambda:null,mu:null,c:null,art:'profil'},
+  cd:{name:'CD-Profil 60/27',kat:'Unterkonstruktion',rho:null,lambda:null,mu:null,c:null,art:'profil'},
+  mw:{name:'Mineralwolle 40',kat:'Dämmung',rho:30,lambda:0.035,mu:1,c:1030,art:'bahn'},
+  gk:{name:'Gipskartonplatte 12,5',kat:'Platte',rho:800,lambda:0.25,mu:10,c:1000,art:'platten',l:200,b:125,verband:'halb',fuge:0},
+  schuett:{name:'Ausgleichsschüttung',kat:'Schüttung',rho:500,lambda:0.1,mu:3,c:1000,art:'schuettung',verd:10},
+  latte:{name:'Lattung 30 × 50',kat:'Unterkonstruktion',rho:450,lambda:0.13,mu:40,c:1600,art:'lattung',lb:5,lh:3,achs:40},
+  wfl:{name:'Wandfliese 30 × 60',kat:'Belag',rho:2000,lambda:1.0,mu:null,c:840,art:'platten',l:60,b:30,verband:'kreuz',fuge:3}
+};
+// Beispielpreise je Einheit (m², bei Lattung m, bei Schüttung m³)
+Object.entries({estrich:18,tsd:3,steico:14,diele:65,kleber:4,fsz:35,kzp:9,gp:7,farbe:2,cw:4,cd:5,mw:5,gk:4,wfl:30,schuett:180,latte:1.2}).forEach(([k,v])=>MAT[k].preis=v);
+const PU = m => m.art==='lattung'?'m':m.art==='schuettung'?'m³':'m²';
+const aufbau = {
+  parkett:{name:'Parkett auf Estrich',fl:'Boden',raw:[['estrich',65],['tsd',3],['diele',14]]},
+  dielesteico:{name:'Dielenboden auf Holzfaserdämmung',fl:'Boden',raw:[['steico',40],['diele',14]]},
+  lattboden:{name:'Dielenboden auf Lattung und Schüttung',fl:'Boden',raw:[['schuett',50],['latte',30],['diele',14]]},
+  fliese:{name:'Feinsteinzeug auf Estrich',fl:'Boden',raw:[['estrich',65],['kleber',5],['fsz',10]]},
+  putz:{name:'Putz, gestrichen',fl:'Wand',raw:[['kzp',15],['farbe',0.3]]},
+  gkwand:{name:'Gipskarton-Vorsatzschale',fl:'Wand',raw:[['cw',50],['mw',40],['gk',12.5]]},
+  fliesewand:{name:'Wandfliese auf Putz',fl:'Wand',raw:[['kzp',15],['kleber',5],['wfl',9]]},
+  gkdecke:{name:'Abgehängte Gipskartondecke',fl:'Decke',raw:[['cd',27],['gk',12.5]]},
+  putzdecke:{name:'Putz, gestrichen',fl:'Decke',raw:[['gp',10],['farbe',0.3]]}
+};
+// Schichten immer frisch aus der Bibliothek lesen: [Name, Dicke, Plattenformat oder nichts, Materialschlüssel]
+Object.values(aufbau).forEach(a=>Object.defineProperty(a,'s',{get(){return a.raw.map(([k,d])=>{const m=MAT[k];return [m.name,d,m.art==='platten'?{l:m.l,b:m.b}:undefined,k];});}}));
+let walls = [
+  ['w-n','Außenwand Nord',0,0,1100,0,1],['w-o','Außenwand Ost',1100,0,1100,900,1],
+  ['w-s','Außenwand Süd',0,900,1100,900,1],['w-w','Außenwand West',0,0,0,900,1],
+  ['w-1','Innenwand Wohnen / Küche',620,0,620,520,0],['w-2','Innenwand Küche / Garderobe',620,380,1100,380,0],
+  ['w-3','Innenwand Mitte',0,520,1100,520,0],['w-4','Innenwand Büro / Flur',400,520,400,900,0],
+  ['w-5','Innenwand Flur / Bad',730,520,730,900,0],['w-6','Innenwand Bad / Technik',730,720,1100,720,0]
+];
+// Türen: [Richtung, x, y, Breite, Aufschlag (0 = offener Durchgang), Außenwand]
+let doors = [['h',450,520,90,1],['h',280,520,90,1],['h',635,520,85,-1],['v',620,130,160,0],['v',730,580,80,1],['v',730,770,80,1],['h',560,900,100,-1,1]];
+let windows = [['h',120,0,280],['h',720,0,260],['v',0,150,230],['v',0,620,180],['v',1100,100,180],['v',1100,580,90],['h',100,900,200],['h',820,900,180]];
+let objects = [
+  {id:'o:treppe',kind:'Treppe',name:'Treppe ins DG',x:410,y:640,w:100,h:250,f:[['Laufbreite','100','cm'],['Lauflänge','250','cm'],['Steigungen','15',''],['Steigungshöhe','18,3','cm']]},
+  {id:'o:kamin',kind:'Platzhalter',name:'Kamin',x:556,y:400,w:56,h:80,f:[['Breite','56','cm'],['Tiefe','80','cm'],['Hinweis','Schornstein Ø 18','']]},
+  {id:'o:schacht',kind:'Platzhalter',name:'Installationsschacht',x:1040,y:528,w:52,h:52,f:[['Breite','52','cm'],['Tiefe','52','cm'],['Hinweis','Fallrohr, Lüftung','']]},
+  {id:'o:sofa',kind:'Möbel',name:'Sofa',x:60,y:380,w:240,h:95,f:[['Breite','240','cm'],['Tiefe','95','cm']]},
+  {id:'o:tisch',kind:'Möbel',name:'Esstisch',x:330,y:80,w:200,h:100,f:[['Breite','200','cm'],['Tiefe','100','cm']]},
+  {id:'o:zeile',kind:'Möbel',name:'Küchenzeile',x:1026,y:18,w:62,h:345,f:[['Breite','345','cm'],['Tiefe','62','cm']]},
+  {id:'o:pult',kind:'Möbel',name:'Schreibtisch',x:30,y:800,w:160,h:75,f:[['Breite','160','cm'],['Tiefe','75','cm']]}
+];
+// Geometrie-Helfer: Räume und Flächen sind Vielecke
+const polyArea = p => Math.abs(p.reduce((t,[x,y],i)=>{ const [u,v] = p[(i+1)%p.length]; return t+x*v-u*y; },0))/2;
+const r1 = n => Math.round(n*10)/10;
+function prepRoom(r,hF){
+  r.poly ??= [[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.d],[r.x,r.y+r.d]];
+  const xs = r.poly.map(p=>p[0]), ys = r.poly.map(p=>p[1]);
+  r.x = Math.min(...xs); r.y = Math.min(...ys); r.w = Math.max(...xs)-r.x; r.d = Math.max(...ys)-r.y;
+  r.area = polyArea(r.poly); r.hN = hF(r.y); r.hS = hF(r.y+r.d);
+  return r;
+}
+const hRoom = (r,y) => r.hN+(r.d?(y-r.y)/r.d*(r.hS-r.hN):0);   // Wandhöhe an zwei Seiten, dazwischen linear
+const slope = r => Math.atan(Math.abs(r.hS-r.hN)/r.d)*180/Math.PI;
+const hDG = y => r1(120+(y<=450?y:900-y)/450*280);               // Kniestock 120, am First 400
+const FD = {
+  EG:{rooms,walls,doors,windows,objects,h:()=>H},
+  DG:{h:hDG,
+    rooms:[
+      {id:'dg-schlafen',name:'Schlafen',poly:[[0,0],[450,0],[450,450],[0,450]],boden:'dielesteico',wand:'gkwand',decke:'gkdecke'},
+      {id:'dg-bad',name:'Bad oben',poly:[[450,0],[620,0],[620,450],[450,450]],boden:'fliese',wand:'fliesewand',decke:'gkdecke'},
+      {id:'dg-kind1',name:'Kind 1',poly:[[620,0],[1100,0],[1100,450],[620,450]],boden:'parkett',wand:'gkwand',decke:'gkdecke'},
+      {id:'dg-kind2',name:'Kind 2',poly:[[0,450],[300,450],[400,550],[400,900],[0,900]],boden:'parkett',wand:'gkwand',decke:'gkdecke'},
+      {id:'dg-flur',name:'Flur oben',poly:[[300,450],[730,450],[730,900],[400,900],[400,550]],lbl:[415,450],boden:'parkett',wand:'putz',decke:'gkdecke'},
+      {id:'dg-arbeiten',name:'Arbeiten',poly:[[730,450],[1100,450],[1100,900],[730,900]],boden:'parkett',wand:'gkwand',decke:'gkdecke'}],
+    walls:[
+      ['w-n','Außenwand Nord, Kniestock',0,0,1100,0,1],['w-o','Giebelwand Ost',1100,0,1100,900,1],
+      ['w-s','Außenwand Süd, Kniestock',0,900,1100,900,1],['w-w','Giebelwand West',0,0,0,900,1],
+      ['w-f','Innenwand unter dem First',0,450,1100,450,0],['w-a','Innenwand Schlafen / Bad',450,0,450,450,0],
+      ['w-b','Innenwand Bad / Kind 1',620,0,620,450,0],['w-c','Schräge Innenwand Kind 2 / Flur',300,450,400,550,0],
+      ['w-d','Innenwand Kind 2 / Flur',400,550,400,900,0],['w-e','Innenwand Flur / Arbeiten',730,450,730,900,0]],
+    doors:[['h',340,450,90,-1],['h',465,450,80,-1],['h',632,450,85,-1],['v',400,555,80,-1],['v',730,520,85,1]],
+    windows:[['v',0,150,150],['v',0,600,150],['v',1100,150,150],['v',1100,600,150]],
+    objects:[
+      {id:'o:treppe',kind:'Treppe',name:'Treppe aus dem EG',x:410,y:640,w:100,h:250,f:[['Laufbreite','100','cm'],['Lauflänge','250','cm']]},
+      {id:'o:kamin',kind:'Platzhalter',name:'Kamin',x:556,y:400,w:56,h:80,f:[['Breite','56','cm'],['Tiefe','80','cm']]},
+      {id:'o:schacht',kind:'Platzhalter',name:'Installationsschacht',x:1040,y:528,w:52,h:52,f:[['Breite','52','cm'],['Tiefe','52','cm']]},
+      {id:'o:bett',kind:'Möbel',name:'Bett',x:40,y:210,w:200,h:180,f:[['Breite','200','cm'],['Tiefe','180','cm']]}]}
+};
+Object.values(FD).forEach(D=>D.rooms.forEach(r=>prepRoom(r,D.h)));
+let hF = FD.EG.h;
+let projects = [
+  {name:'Einfamilienhaus Neubau',info:'Beispielprojekt',saves:[
+    {name:'Variante B',date:'08.12.2026, 21:40',note:'Küche nach Osten, aktueller Stand'},
+    {name:'Variante A',date:'02.12.2026, 19:05',note:'Küche im Norden'},
+    {name:'Erster Entwurf',date:'24.11.2026, 18:12',note:'Nur Außenwände'}]},
+  {name:'Gartenhaus',info:'Beispielprojekt',saves:[{name:'Grundidee',date:'15.10.2026, 10:22',note:''}]},
+  {name:'Umbau Dachgeschoss',info:'Beispielprojekt',saves:[{name:'Bestand',date:'03.09.2026, 08:47',note:'Aufmaß eingetragen'},{name:'Variante mit Gaube',date:'11.09.2026, 20:15',note:''}]}
+];
+
+/* ---------- Zustand ---------- */
+const S = {view:'start',proj:0,save:0,startSel:'p',floor:'EG',tool:'Auswahl',g:'r:wohnen',
+  gew:'el',vis:{el:1,wa:1,fb:1,lu:1},inst:'el-uv',room:'wohnen',surf:'boden',
+  mat:new Set(rooms.map(r=>r.id)),matSel:null,vpLayer:null,set:{fs:'normal',theme:'system',cat:'darstellung'},ui:{l:1,r:1},wd:{l:0,r:0},dim:'2D',m3:{waende:1,moebel:1,el:1,wa:1,fb:1,lu:1},lib:{tab:'mat',sel:'steico'}};
+const ov = {};      // Aufbau je Fläche, überschreibt den Vorschlag des Raums
+const vp = {};      // Verlegeplan je Fläche
+const waste = {};   // Verschnittzuschlag je Material in %
+const VIEWS = ['start','grundriss','installation','raum','verlegeplan','material','modell','bibliothek','einstellungen','plan'];
+
+const $ = s => document.querySelector(s);
+const fmt = (n,d=2) => n.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const room = id => rooms.find(r=>r.id===id);
+const F = (l,v,u='',o={}) => `<label class="f"><span>${l}</span><span class="in"><input id="f-${slug(l)}" value="${esc(v)}"${o.ro?' readonly':''}${o.bind?` data-bind="${o.bind}"`:''}${o.num?' inputmode="decimal"':''}>${u?`<i>${u}</i>`:''}</span></label>`;
+const Sel = (l,opts,v,bind) => `<label class="f"><span>${l}</span><span class="in"><select id="f-${slug(l)}" data-change="${bind}">${opts.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${esc(t)}</option>`).join('')}</select></span></label>`;
+const P = (kind,title,body,acts='') => `<div class="ph"><span class="cap">Eigenschaften</span><span class="chip">${kind}</span><h2>${esc(title)}</h2></div><div class="pb">${body}</div>${acts?`<div class="pa">${acts}</div>`:''}`;
+const B = (t,act,arg='',cls='') => `<button class="btn ${cls}" data-act="${act}" data-arg="${arg}">${t}</button>`;
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
+const todo = t => toast(t+': im Entwurf noch ohne Funktion');
+
+/* ---------- Flächen, Aufbauten, Material ---------- */
+const wallName = (r,a,b,i) => a[1]===b[1] ? (a[1]===r.y?'Wand Nord':a[1]===r.y+r.d?'Wand Süd':'Wand '+(i+1))
+  : a[0]===b[0] ? (a[0]===r.x?'Wand West':a[0]===r.x+r.w?'Wand Ost':'Wand '+(i+1)) : 'Wand schräg';
+function surfs(r){ // jede Fläche als Vieleck in eigenen Koordinaten, Ursprung oben links
+  const mk = (id,name,fl,pts,def) => ({id,name,fl,pts,def,w:r1(Math.max(...pts.map(p=>p[0]))),h:r1(Math.max(...pts.map(p=>p[1]))),area:polyArea(pts)});
+  const loc = r.poly.map(([x,y])=>[x-r.x,y-r.y]), k = Math.hypot(r.d,r.hS-r.hN)/r.d;   // k streckt die Decke auf ihre schräge Länge
+  const out = [mk('boden','Boden','Boden',loc,r.boden), mk('decke','Decke','Decke',loc.map(([x,y])=>[x,r1(y*k)]),r.decke)];
+  r.poly.forEach((a,i)=>{
+    const b = r.poly[(i+1)%r.poly.length], L = r1(Math.hypot(b[0]-a[0],b[1]-a[1])), ha = r1(hRoom(r,a[1])), hb = r1(hRoom(r,b[1])), hm = Math.max(ha,hb);
+    out.push(mk('w'+i,wallName(r,a,b,i),'Wand',[[0,hm],[L,hm],[L,r1(hm-hb)],[0,r1(hm-ha)]],r.wand));
+  });
+  return out;
+}
+const isRect = s => Math.abs(s.area-s.w*s.h)<1;
+function clipRect(poly,x0,y0,x1,y1){ // Vieleck auf ein Rechteck zuschneiden (Sutherland-Hodgman)
+  const ix = (a,b,x) => [x,a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])], iy = (a,b,y) => [a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]),y];
+  const edges = [[p=>p[0]>=x0,(a,b)=>ix(a,b,x0)],[p=>p[0]<=x1,(a,b)=>ix(a,b,x1)],[p=>p[1]>=y0,(a,b)=>iy(a,b,y0)],[p=>p[1]<=y1,(a,b)=>iy(a,b,y1)]];
+  let out = poly;
+  for(const [inside,cut] of edges){
+    const inp = out; out = [];
+    for(let i=0;i<inp.length;i++){ const a = inp[i], b = inp[(i+1)%inp.length], ia = inside(a), ib = inside(b); if(ia) out.push(a); if(ia!==ib) out.push(cut(a,b)); }
+    if(!out.length) break;
+  }
+  return out;
+}
+const aufOf = (r,s) => ov[r.id+'.'+s.id] || s.def;
+const platesOf = key => aufbau[key].s.filter(x=>x[2]).map(x=>({key:x[3],name:x[0],...x[2]}));
+const plateOf = key => { const p = platesOf(key); return p.find(x=>x.key===S.vpLayer) || p[p.length-1] || null; };
+function vpOf(r,s){
+  const p = plateOf(aufOf(r,s)); if(!p) return null;
+  const k = r.id+'.'+s.id+'.'+p.key, m = MAT[p.key];
+  if(!vp[k] || vp[k].l0!==m.l || vp[k].b0!==m.b) vp[k] = {key:p.key,l0:m.l,b0:m.b,l:m.l,b:m.b,fuge:m.fuge||0,verband:m.verband||'kreuz',dx:0,dy:0,dreh:'0'};
+  return vp[k];
+}
+function layout(s,v){ // Platten einer Fläche berechnen
+  const l = v.dreh==='90'?v.b:v.l, b = v.dreh==='90'?v.l:v.b, f = v.fuge/10;
+  const px = l+f, py = b+f, out = []; let full = 0, cut = 0;
+  if(!(l>=5&&b>=5)) return {out,full,cut,l,b};
+  const n = v.verband==='halb'?2:v.verband==='drittel'?3:1;
+  let i = 0;
+  for(let y = (((v.dy%py)+py)%py)-py; y < s.h; y += py, i++){
+    const off = (i%n)*px/n;
+    for(let x = ((((v.dx+off)%px)+px)%px)-px; x < s.w; x += px){
+      const c = clipRect(s.pts,x,y,x+l,y+b); if(c.length<3) continue;
+      const ar = polyArea(c); if(ar<0.5) continue;
+      const isFull = ar>=l*b-0.05;
+      isFull ? full++ : cut++;
+      out.push([c,isFull]);
+    }
+  }
+  return {out,full,cut,l,b};
+}
+function matCalc(){
+  const m = {};
+  rooms.filter(r=>S.mat.has(r.id)).forEach(r=>surfs(r).forEach(s=>{
+    const a = s.area/1e4;
+    aufbau[aufOf(r,s)].s.forEach(([name,dicke,plate,key])=>{
+      const e = m[name] ??= {name,key,fl:new Set(),area:0,vol:0,by:{},plate,dicke};
+      e.fl.add(s.fl); e.area += a; e.vol += a*dicke/1000; e.by[r.name] = (e.by[r.name]||0)+a;
+    });
+  }));
+  return Object.values(m).map(e=>{
+    e.w = waste[e.name] ?? (e.plate?10:5);
+    e.gross = e.area*(1+e.w/100);
+    e.pcs = e.plate ? Math.ceil(e.gross/(e.plate.l*e.plate.b/1e4)) : null;
+    const mm = MAT[e.key]; e.unit = PU(mm);
+    e.qty = mm.art==='lattung' ? e.gross/((mm.achs||40)/100) : mm.art==='schuettung' ? e.vol*(1+(mm.verd||0)/100)*(1+e.w/100) : e.gross;
+    e.need = e.plate ? e.pcs+' Stück' : e.unit!=='m²' ? fmt(e.qty,1)+' '+e.unit : '–';
+    e.cost = mm.preis!=null ? e.qty*mm.preis : null;
+    return e;
+  }).sort((a,b)=>b.area-a.area);
+}
+
+/* ---------- Grundriss zeichnen ---------- */
+let G = {};
+function buildG(){
+  G = {};
+  rooms.forEach(r=>G['r:'+r.id]={kind:'Raum',name:r.name,room:r.id});
+  walls.forEach(w=>{ const h1 = hF(w[3]), h2 = hF(w[5]);
+    G[w[0]]={kind:'Wand',name:w[1],f:[['Länge',r1(Math.hypot(w[4]-w[2],w[5]-w[3])),'cm'],['Dicke',w[6]?'36,5':'11,5','cm'],['Höhe',h1===h2?h1:`${h1} bis ${h2}`,'cm'],['Typ',w[6]?'Außenwand, tragend':'Innenwand, nicht tragend'],['Material',w[6]?'Ziegel, gedämmt':'Ziegel']]}; });
+  objects.forEach(o=>G[o.id]={kind:o.kind,name:o.name,f:[...o.f,['Drehung','0','°']]});
+}
+buildG();
+function setFloor(f){
+  S.floor = f; const D = FD[f]||{};
+  rooms = D.rooms||[]; walls = D.walls||[]; doors = D.doors||[]; windows = D.windows||[]; objects = D.objects||[]; hF = D.h||(()=>H);
+  buildG(); S.g = rooms[0]?'r:'+rooms[0].id:null; S.room = rooms[0]?.id; S.surf = 'boden'; S.mat = new Set(rooms.map(r=>r.id)); S.matSel = null;
+}
+const heightFields = r => F('Wandhöhe Nord',r.hN,'cm',{bind:'rh.hN',num:1})+F('Wandhöhe Süd',r.hS,'cm',{bind:'rh.hS',num:1})+F('Dachneigung',fmt(slope(r),1),'°',{ro:1});
+const roomFields = r => F('Name',r.name)+F('Breite',r.w,'cm')+F('Tiefe',r.d,'cm')+F('Ecken',r.poly.length,'',{ro:1})+F('Fläche',fmt(r.area/1e4),'m²',{ro:1})+heightFields(r);
+
+function doorSVG([o,x,y,len,s,outer]){
+  const gw = outer?28:15;
+  if(o==='h'){
+    let t = `<line class="gap" x1="${x}" y1="${y}" x2="${x+len}" y2="${y}" stroke-width="${gw}"/>`;
+    if(s) t += `<path class="thin" d="M${x} ${y}L${x} ${y+s*len}A${len} ${len} 0 0 ${s>0?0:1} ${x+len} ${y}"/>`;
+    return t;
+  }
+  let t = `<line class="gap" x1="${x}" y1="${y}" x2="${x}" y2="${y+len}" stroke-width="${gw}"/>`;
+  if(s) t += `<path class="thin" d="M${x} ${y}L${x+s*len} ${y}A${len} ${len} 0 0 ${s>0?1:0} ${x} ${y+len}"/>`;
+  return t;
+}
+function winSVG([o,x,y,len]){
+  const x2 = o==='h'?x+len:x, y2 = o==='h'?y:y+len;
+  return `<line class="gap" x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke-width="14"/><line class="thin" x1="${x}" y1="${y}" x2="${x2}" y2="${y2}"/>`;
+}
+function objSVG(o,sel){
+  const c = `class="obj${sel===o.id?' sel':''}" data-act="g" data-arg="${o.id}"`;
+  let t = `<rect ${c} x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="${o.kind==='Möbel'?8:0}"><title>${o.name}</title></rect>`;
+  if(o.kind==='Treppe') for(let y=o.y+17;y<o.y+o.h-2;y+=16.7) t += `<line class="dim" x1="${o.x}" y1="${y}" x2="${o.x+o.w}" y2="${y}" pointer-events="none"/>`;
+  if(o.kind==='Platzhalter') t += `<path class="dim" pointer-events="none" d="M${o.x} ${o.y}l${o.w} ${o.h}M${o.x+o.w} ${o.y}l${-o.w} ${o.h}"/>`;
+  return t;
+}
+function planInner(sel,interactive){
+  const rm = rooms.map(r=>`<polygon class="room${sel==='r:'+r.id?' sel':''}" data-act="g" data-arg="r:${r.id}" points="${r.poly.map(p=>p.join(',')).join(' ')}"/>`).join('');
+  const wl = walls.map(w=>`<line class="wall${sel===w[0]?' sel':''}" data-act="g" data-arg="${w[0]}" x1="${w[2]}" y1="${w[3]}" x2="${w[4]}" y2="${w[5]}" stroke-width="${w[6]?26:13}"><title>${w[1]}</title></line>`).join('');
+  const lb = rooms.map(r=>{ const lx = r.lbl?r.lbl[0]:r.x+18, ly = r.lbl?r.lbl[1]:r.y; return `<text class="lbl" x="${lx}" y="${ly+42}">${r.name}</text><text class="lbl2" x="${lx}" y="${ly+68}">${fmt(r.area/1e4)} m²</text>`; }).join('');
+  return `<g${interactive?'':' class="base"'}>${rm}${wl}${doors.map(doorSVG).join('')}${windows.map(winSVG).join('')}${objects.map(o=>objSVG(o,sel)).join('')}${lb}</g>`;
+}
+const svgOpen = `<svg viewBox="-110 -110 1320 1080" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Grundriss Erdgeschoss"><defs><pattern id="gr" width="50" height="50" patternUnits="userSpaceOnUse"><circle class="grid-dot" cx="1" cy="1" r="1.6"/></pattern></defs><rect x="-110" y="-110" width="1320" height="1080" fill="url(#gr)"/>`;
+const dims = `<path class="dim" d="M0 -60H1100M0 -72v24M1100 -72v24M-60 0V900M-72 0h24M-72 900h24"/><text class="lbl2" x="550" y="-72" text-anchor="middle">11,00 m</text><text class="lbl2" transform="translate(-72 450) rotate(-90)" text-anchor="middle">9,00 m</text>`;
+
+/* ---------- Installation ---------- */
+function serp(r,m,sp){
+  const x0=r.x+m,x1=r.x+r.w-m,pts=[]; let k=0;
+  for(let y=r.y+m;y<=r.y+r.d-m+.1;y+=sp,k++){ pts.push(k%2?[x1,y]:[x0,y], k%2?[x0,y]:[x1,y]); }
+  let len=0; for(let i=1;i<pts.length;i++) len += Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+  return {d:'M'+pts.map(p=>p.join(' ')).join('L'),len};
+}
+const GEW = {
+  el:{name:'Elektro',col:'--g-el',items:[]},
+  wa:{name:'Wasser',col:'--g-wa',items:[]},
+  fb:{name:'Fußbodenheizung',col:'--g-fb',items:[]},
+  lu:{name:'Lüftung',col:'--g-lu',items:[]}
+};
+(function(){
+  const el = GEW.el.items;
+  el.push({id:'el-uv',kind:'Unterverteilung',name:'UV Erdgeschoss',sym:'box',x:1050,y:740,f:[['Bezeichnung','UV EG'],['Reihen','3'],['Montagehöhe','150','cm']]});
+  [[40,250,'Wohnen','W1'],[300,505,'Wohnen','W1'],[605,60,'Wohnen','W2'],[180,15,'Wohnen','W2'],[660,15,'Küche','K1'],[1000,365,'Küche','K2'],[15,700,'Büro','B1'],[385,560,'Büro','B1'],[745,690,'Bad','Bad'],[700,885,'Flur','F1']]
+    .forEach(([x,y,r,k],i)=>el.push({id:'el-sd'+i,kind:'Steckdose',name:`Steckdose ${i+1} ${r}`,sym:'sd',x,y,f:[['Typ','Doppelsteckdose'],['Raum',r],['Höhe über Boden','30','cm'],['Stromkreis',k]]}));
+  [[470,505,'Wohnen'],[605,320,'Küche'],[300,535,'Büro'],[745,600,'Bad'],[545,885,'Flur']]
+    .forEach(([x,y,r],i)=>el.push({id:'el-sw'+i,kind:'Schalter',name:`Schalter ${r}`,sym:'sw',x,y,f:[['Typ','Wechselschalter'],['Raum',r],['Höhe über Boden','105','cm'],['schaltet','Deckenleuchte '+r]]}));
+  rooms.forEach(r=>el.push({id:'el-l-'+r.id,kind:'Leuchte',name:'Deckenleuchte '+r.name,sym:'li',x:r.x+r.w/2,y:r.y+r.d/2,f:[['Typ','Deckenauslass'],['Raum',r.name],['Stromkreis','Licht EG']]}));
+
+  const wa = GEW.wa.items;
+  wa.push({id:'wa-ha',kind:'Hausanschluss',name:'Hausanschluss Wasser',sym:'box',x:760,y:850,f:[['Nennweite','DN 25'],['Druckminderer','ja'],['Filter','Rückspülfilter']]});
+  wa.push({id:'wa-kw',kind:'Leitung',name:'Kaltwasser Strang',path:'M790 870H1060V560M1060 700V300',f:[['Medium','Kaltwasser'],['Material','Mehrschichtverbundrohr'],['Dimension','20 × 2','mm'],['Länge',fmt(8.5,1),'m',{ro:1}]]});
+  wa.push({id:'wa-ww',kind:'Leitung',name:'Warmwasser Strang',path:'M790 882H1072V560M1072 700V300',dash:1,f:[['Medium','Warmwasser'],['Material','Mehrschichtverbundrohr'],['Dimension','16 × 2','mm'],['Dämmung','100 %','']]});
+  [[1066,300,'Spüle','Küche'],[1066,640,'Dusche','Bad'],[900,535,'Waschtisch','Bad'],[790,535,'WC','Bad']]
+    .forEach(([x,y,n,r],i)=>wa.push({id:'wa-e'+i,kind:'Entnahmestelle',name:n,sym:'pt',x,y,f:[['Raum',r],['Anschlüsse',n==='WC'?'Kaltwasser':'Kalt- und Warmwasser'],['Anschlusshöhe',n==='Dusche'?'110':'55','cm']]}));
+
+  const fb = GEW.fb.items;
+  fb.push({id:'fb-v',kind:'Heizkreisverteiler',name:'Verteiler EG',sym:'box',x:880,y:740,f:[['Heizkreise','5'],['Vorlauftemperatur','35','°C']]});
+  [['wohnen',15],['kueche',15],['buero',15],['flur',20],['bad',10]].forEach(([id,sp],i)=>{
+    const r = room(id), s = serp(r,45,sp*2.4);
+    fb.push({id:'fb-'+id,kind:'Heizkreis',name:`Heizkreis ${i+1} ${r.name}`,path:s.d,f:[['Raum',r.name],['Verlegeabstand',sp,'cm'],['Rohr','17 × 2 PE-RT','mm'],['Fläche',fmt(r.area/1e4),'m²',{ro:1}],['Rohrlänge',fmt(r.area/1e4/(sp/100),0),'m',{ro:1}]]});
+  });
+
+  const lu = GEW.lu.items;
+  lu.push({id:'lu-g',kind:'Lüftungsgerät',name:'Zentralgerät mit Wärmerückgewinnung',sym:'box',x:960,y:820,f:[['Nennvolumenstrom','250','m³/h'],['Wärmerückgewinnung','ja']]});
+  lu.push({id:'lu-zu',kind:'Kanal',name:'Zuluft Wohnen und Büro',path:'M960 845H560V260H310M560 700H200',f:[['Luftart','Zuluft'],['Durchmesser','DN 125'],['Verlegung','im Estrich']]});
+  lu.push({id:'lu-ab',kind:'Kanal',name:'Abluft Küche und Bad',path:'M990 820V620M990 620V190H860',dash:1,f:[['Luftart','Abluft'],['Durchmesser','DN 125'],['Verlegung','abgehängte Decke']]});
+  [[310,260,'Zuluftventil Wohnen','30'],[200,700,'Zuluftventil Büro','30'],[860,190,'Abluftventil Küche','45'],[990,620,'Abluftventil Bad','45']]
+    .forEach(([x,y,n,v],i)=>lu.push({id:'lu-v'+i,kind:'Ventil',name:n,sym:'va',x,y,f:[['Volumenstrom',v,'m³/h'],['Einbauort','Decke']]}));
+})();
+const instOf = id => Object.values(GEW).flatMap(g=>g.items).find(i=>i.id===id);
+function itemSVG(it,col,sel){
+  const c = `stroke="var(${col})"`, f = `fill="var(${col})"`; let b = '';
+  if(it.path) b = `<path d="${it.path}" fill="none" stroke="transparent" stroke-width="22"/><path class="halo" d="${it.path}" style="stroke-width:${sel?12:0};stroke-dasharray:none;opacity:.25"/><path d="${it.path}" fill="none" ${c} stroke-width="${sel?6:4}" stroke-linejoin="round"${it.dash?' stroke-dasharray="14 9"':''}/>`;
+  else {
+    const {x,y} = it;
+    const halo = `<circle class="halo" cx="${x}" cy="${y}" r="26"/>`;
+    if(it.sym==='box') b = `<rect class="halo" x="${x-26}" y="${y-22}" width="52" height="44" rx="6"/><rect x="${x-18}" y="${y-14}" width="36" height="28" rx="3" ${f} fill-opacity=".18" ${c} stroke-width="3"/>`;
+    if(it.sym==='sd') b = halo+`<circle cx="${x}" cy="${y}" r="10" fill="var(--surface)" ${c} stroke-width="3"/><path d="M${x-10} ${y}h20" ${c} stroke-width="3"/>`;
+    if(it.sym==='sw') b = halo+`<rect x="${x-9}" y="${y-9}" width="18" height="18" fill="var(--surface)" ${c} stroke-width="3"/>`;
+    if(it.sym==='li') b = halo+`<circle cx="${x}" cy="${y}" r="14" fill="var(--surface)" ${c} stroke-width="3"/><path d="M${x-10} ${y-10}l20 20M${x+10} ${y-10}l-20 20" ${c} stroke-width="3"/>`;
+    if(it.sym==='pt') b = halo+`<circle cx="${x}" cy="${y}" r="11" ${f}/>`;
+    if(it.sym==='va') b = halo+`<circle cx="${x}" cy="${y}" r="15" fill="var(--surface)" ${c} stroke-width="3"/><path d="M${x-10} ${y+10}l20 -20" ${c} stroke-width="3"/>`;
+  }
+  return `<g class="it${sel?' sel':''}" data-act="inst" data-arg="${it.id}"><title>${it.name}</title>${b}</g>`;
+}
+
+/* ---------- Ansichten ---------- */
+function renderTop(){
+  const p = projects[S.proj], sv = p && p.saves[S.save], ed = !['start','plan','einstellungen'].includes(S.view);
+  $('#crumbs').innerHTML = S.view==='start' ? '<b>Projekte</b>'
+    : S.view==='plan' ? '<button data-act="go" data-arg="start">Projekte</button><span>›</span><b>Plan und Etappen</b>'
+    : S.view==='einstellungen' ? '<button data-act="go" data-arg="start">Projekte</button><span>›</span><b>Einstellungen</b>'
+    : `<button data-act="go" data-arg="start">Projekte</button><span>›</span><b>${esc(p.name)}</b><span class="chip"><span class="dot"></span>${esc(sv?sv.name:'ohne Stand')}</span>`;
+  const tabs = [['grundriss','Grundriss'],['installation','Installation'],['raum','Räume'],['material','Material'],['modell','3D-Modell'],['bibliothek','Bibliothek']];
+  $('#tabs').style.display = ed ? '' : 'none';
+  $('#tabs').innerHTML = tabs.map(([k,t])=>`<button class="${(S.view===k||(k==='raum'&&S.view==='verlegeplan'))?'on':''}" data-act="go" data-arg="${k}">${t}</button>`).join('');
+  $('#topact').innerHTML = (S.view==='start'?B('Materialbibliothek','go','bibliothek')+B('Einstellungen','go','einstellungen'):'') + (S.view==='plan'?'':B('Plan','go','plan')) + (ed ? B('Stand speichern','save','','pri') : '');
+}
+
+const V = {};
+const dimSeg = () => camReset()+`<div class="seg dimseg" role="group" aria-label="Ansicht">${['2D','3D'].map(d=>`<button class="${S.dim===d?'on':''}" data-act="dim" data-arg="${d}">${d}</button>`).join('')}</div>`;
+// Kamera der einfachen 3D-Ansicht: Drehung, Neigung, Verschiebung, Zoom. Gilt für alle 3D-Ansichten.
+const CAM0 = {yaw:45,pitch:35,px:0,py:0,zoom:1};
+const CAM = {...CAM0,c:[550,450]};
+const camT = () => { const a = CAM.yaw*Math.PI/180, p = CAM.pitch*Math.PI/180; return [Math.cos(a),Math.sin(a),Math.sin(p),Math.cos(p)]; };
+const depth = (x,y) => { const [ca,sa] = camT(); return (x-CAM.c[0])*sa+(y-CAM.c[1])*ca; };
+const ISO = (x,y,z=0) => { const [ca,sa,sp,cp] = camT(), dx = x-CAM.c[0], dy = y-CAM.c[1]; return (dx*ca-dy*sa).toFixed(1)+' '+((dx*sa+dy*ca)*sp-z*cp).toFixed(1); };
+function box3D(cx,cy,R){ // setzt den Drehpunkt und liefert den Bildausschnitt
+  CAM.c = [cx,cy];
+  const w = (2*R+30)/CAM.zoom;
+  return `viewBox="${(CAM.px-w/2).toFixed(0)} ${(CAM.py-90-w/2).toFixed(0)} ${w.toFixed(0)} ${w.toFixed(0)}" data-3d="1"`;
+}
+const houseBox = () => box3D(550,450,711);
+const camReset = () => S.dim==='3D'||S.view==='modell' ? `<button class="btn sm" data-act="camreset" title="Ziehen dreht, Umschalt + Ziehen verschiebt, Mausrad zoomt">Ansicht zurücksetzen</button>` : '';
+const isoPoly = (pts,cls,extra='') => `<polygon class="${cls}" points="${pts.map(p=>ISO(...p)).join(' ')}" ${extra}/>`;
+function pathPts(d){
+  const out = []; let cur, x = 0, y = 0;
+  d.replace(/([MLHV])([^MLHV]*)/g,(_,c,a)=>{
+    const n = a.trim().split(/[ ,]+/).map(Number);
+    if(c==='M'){ cur = []; out.push(cur); }
+    if(c==='M'||c==='L') for(let i=0;i<n.length;i+=2){ x=n[i]; y=n[i+1]; cur.push([x,y]); }
+    else if(c==='H'){ x=n[0]; cur.push([x,y]); } else { y=n[0]; cur.push([x,y]); }
+  });
+  return out;
+}
+const ZOF = it => ({Steckdose:30,Schalter:105,Leuchte:H,Unterverteilung:150,Ventil:H,Entnahmestelle:55,Hausanschluss:60,Heizkreisverteiler:60,'Lüftungsgerät':120}[it.kind] ?? (it.id==='lu-ab'?H:0));
+function item3D(it,col,sel){
+  const c = `stroke="var(${col})"`, z = ZOF(it); let b;
+  if(it.path){
+    const d = pathPts(it.path).map(sp=>'M'+sp.map(p=>ISO(p[0],p[1],z)).join('L')).join('');
+    b = `<path d="${d}" fill="none" stroke="transparent" stroke-width="20"/><path class="halo" d="${d}" style="stroke-width:${sel?12:0};stroke-dasharray:none;opacity:.25"/><path d="${d}" fill="none" ${c} stroke-width="${sel?5:3}" stroke-linejoin="round"${it.dash?' stroke-dasharray="14 9"':''}/>`;
+  } else {
+    const [cx,cy] = ISO(it.x,it.y,z).split(' ');
+    b = `<path d="M${ISO(it.x,it.y,0)}L${cx} ${cy}" ${c} stroke-width="1.5" opacity=".6"/><circle class="halo" cx="${cx}" cy="${cy}" r="22"/><circle cx="${cx}" cy="${cy}" r="${it.sym==='box'?14:9}" fill="var(${it.sym==='box'||it.sym==='pt'?col:'--surface'})" ${c} stroke-width="3"/>`;
+  }
+  return `<g class="it${sel?' sel':''}" data-act="inst" data-arg="${it.id}"><title>${it.name}</title>${b}</g>`;
+}
+function house3D(){
+  return rooms.map(r=>isoPoly(r.poly,'iso-floor')).join('')
+    + walls.filter(w=>w[6]&&depth((w[2]+w[4])/2,(w[3]+w[5])/2)<0).map(w=>isoPoly([[w[2],w[3],0],[w[4],w[5],0],[w[4],w[5],H],[w[2],w[3],H]],'iso-wall')).join('')
+    + walls.map(w=>`<path class="iso-line" d="M${ISO(w[2],w[3])}L${ISO(w[4],w[5])}"/>`).join('')
+    + rooms.map(r=>{const [x,y]=ISO(r.x+r.w/2,r.y+r.d/2).split(' ');return `<text class="lbl2" x="${x}" y="${y}" text-anchor="middle">${r.name}</text>`}).join('');
+}
+function walls3D(sel,interactive){
+  return [...walls].sort((a,b)=>depth((a[2]+a[4])/2,(a[3]+a[5])/2)-depth((b[2]+b[4])/2,(b[3]+b[5])/2)).map(w=>isoPoly([[w[2],w[3],0],[w[4],w[5],0],[w[4],w[5],hF(w[5])],[w[2],w[3],hF(w[3])]],`iso-w3${sel===w[0]?' sel':''}`,interactive?`data-act="g" data-arg="${w[0]}"`:'pointer-events="none"')).join('');
+}
+const objs3D = (sel,interactive) => objects.map(o=>isoPoly([[o.x,o.y],[o.x+o.w,o.y],[o.x+o.w,o.y+o.h],[o.x,o.y+o.h]],`obj${sel===o.id?' sel':''}`,interactive?`data-act="g" data-arg="${o.id}"`:'pointer-events="none"')).join('');
+const roomLbl3D = () => rooms.map(r=>{const [x,y]=ISO(r.x+r.w/2,r.y+r.d/2).split(' ');return `<text class="lbl2" x="${x}" y="${y}" text-anchor="middle">${r.name}</text>`}).join('');
+function room3D(r,ss){
+  const box = box3D(r.w/2,r.d/2,Math.hypot(r.w,r.d)/2+Math.max(r.hN,r.hS)*0.25);
+  const L = r.poly.map(([x,y])=>[x-r.x,y-r.y]), hz = y => hRoom(r,y+r.y), n = L.length;
+  const faces = {boden:L.map(p=>[...p,0])}, rank = {boden:-1e9,decke:1e9};
+  L.forEach((a,i)=>{ const b = L[(i+1)%n]; faces['w'+i] = [[...a,0],[...b,0],[...b,hz(b[1])],[...a,hz(a[1])]]; rank['w'+i] = depth((a[0]+b[0])/2,(a[1]+b[1])/2); });
+  faces.decke = L.map(p=>[...p,hz(p[1])]);
+  const front = id => id==='decke' || (id!=='boden' && rank[id]>0);
+  const order = Object.keys(faces).sort((a,b)=>rank[a]-rank[b]), fs = Math.max(20,(r.w+r.d)/38);
+  const body = order.map(id=>isoPoly(faces[id],`surf${front(id)?' front':''}${S.surf===id?' sel':''}`,`data-act="surf" data-arg="${id}"`)).join('')
+    + order.filter(id=>!front(id)||S.surf===id).map(id=>{
+        const [x,y] = ISO(...[0,1,2].map(i=>faces[id].reduce((t,p)=>t+p[i],0)/faces[id].length)).split(' ');
+        return `<text class="lbl" style="font-size:${fs}px" x="${x}" y="${y}" text-anchor="middle">${ss[id].name}</text><text class="lbl2" style="font-size:${fs*.78}px" x="${x}" y="${+y+fs}" text-anchor="middle">${ss[id].w} × ${ss[id].h} cm</text>`;
+      }).join('');
+  return `<svg ${box} role="img" aria-label="3D-Ansicht ${r.name}">${body}</svg>`;
+}
+const FLOORS = {KG:'Kellergeschoss',EG:'Erdgeschoss',DG:'Dachgeschoss'};
+const floorSeg = () => `<div class="sec"><h3>Geschoss</h3><div class="seg">${Object.keys(FLOORS).map(f=>`<button class="${S.floor===f?'on':''}" data-act="floor" data-arg="${f}">${f}</button>`).join('')}</div></div>`;
+const TABNAME = {modell:'3D-Modell',installation:'Installation',raum:'Räume',verlegeplan:'Räume',material:'Material'};
+const emptyFloor = {
+  left: () => floorSeg()+`<div class="sec"><p class="cap">Im ${FLOORS[S.floor]} ist noch nichts geplant.</p></div>`,
+  center: () => `<div class="card stage"><div class="ctx"><div class="path"><b>${TABNAME[S.view]}</b><span>›</span><span>${FLOORS[S.floor]}</span></div></div><div class="sec"><p>${rooms.length?'Für dieses Geschoss ist noch keine Installation geplant.':'Dieses Geschoss ist noch leer.'}</p><p class="cap" style="margin-top:4px">${rooms.length?'Im Entwurf gibt es Installationen nur im Erdgeschoss.':`Zeichne zuerst im Grundriss die Wände für das ${FLOORS[S.floor]}.`}</p><div class="row" style="margin-top:12px">${B('Zum Grundriss','go','grundriss')}</div></div></div>`,
+  right: () => P('Auswahl','Nichts ausgewählt','<p class="cap">Auf diesem Geschoss gibt es noch nichts zum Auswählen.</p>')
+};
+V.start = {
+  left(){
+    return `<div class="sec"><h3>Projekte</h3><div class="list">${projects.map((p,i)=>`<button class="li${i===S.proj?' on':''}" data-act="proj" data-arg="${i}"><span class="t">${esc(p.name)}</span><span class="n">${p.saves.length} ${p.saves.length===1?'Stand':'Stände'}</span></button>`).join('')||'<p class="cap">Noch kein Projekt.</p>'}</div></div>
+    <div class="sec"><div class="row">${B('Neues Projekt','newproj','','pri')}${B('Importieren','todo','Import')}</div><p class="cap" style="margin-top:10px">Import und Export laufen über eine JSON-Datei.</p></div>`;
+  },
+  center(){
+    const p = projects[S.proj];
+    if(!p) return `<div class="card sec"><h1>Kein Projekt ausgewählt</h1><p class="cap">Lege links ein neues Projekt an.</p></div>`;
+    return `<div class="card"><div class="ctx"><div><h1>${esc(p.name)}</h1><p class="cap">${esc(p.info)}</p></div><div class="row" style="margin-left:auto">${B('Öffnen','open','','pri')}</div></div>
+      <div class="stats"><div><h3>Speicherstände</h3><b>${p.saves.length}</b></div><div><h3>Zuletzt gespeichert</h3><b style="font-size:15px;line-height:30px">${p.saves[0]?esc(p.saves[0].date):'nie'}</b></div><div><h3>Räume</h3><b>${S.proj===0?FD.EG.rooms.length+FD.DG.rooms.length:'0'}</b></div></div></div>
+      <div class="card stage"><div class="ctx"><h2>Speicherstände</h2><span class="cap">Ein Stand hält das ganze Projekt zu einem Zeitpunkt fest.</span></div>
+      <div class="scroll tw"><table><thead><tr><th>Name</th><th>Gespeichert</th><th>Notiz</th><th></th></tr></thead><tbody>${p.saves.map((s,i)=>`<tr class="${S.startSel==='s'&&i===S.save?'on':''}" data-act="savesel" data-arg="${i}"><td>${esc(s.name)}</td><td>${s.date}</td><td class="cap">${esc(s.note)}</td><td class="r">${B('Öffnen','opensave',i,'sm')}</td></tr>`).join('')}</tbody></table></div></div>`;
+  },
+  right(){
+    const p = projects[S.proj]; if(!p) return P('Projekt','Nichts ausgewählt','<p class="cap">Wähle links ein Projekt.</p>');
+    if(S.startSel==='s' && p.saves[S.save]){
+      const s = p.saves[S.save];
+      return P('Speicherstand',s.name,F('Name',s.name,'',{bind:'save.name'})+F('Notiz',s.note,'',{bind:'save.note'})+F('Gespeichert',s.date,'',{ro:1}),
+        B('Öffnen','open','','pri full')+B('Duplizieren','dupsave','','full')+B('Exportieren','todo','Export','full')+B('Löschen','delsave','','full'));
+    }
+    return P('Projekt',p.name,F('Name',p.name,'',{bind:'proj.name'})+F('Beschreibung',p.info,'',{bind:'proj.info'})+F('Speicherstände',p.saves.length,'',{ro:1}),
+      B('Öffnen','open','','pri full')+B('Duplizieren','dupproj','','full')+B('Exportieren','todo','Export','full')+B('Löschen','delproj','','full'));
+  }
+};
+
+V.grundriss = {
+  left(){
+    const tools = ['Auswahl','Wand','Tür','Fenster','Treppe','Möbel','Kamin','Schacht'];
+    return floorSeg()+`
+    <div class="sec"><h3>Werkzeug</h3><div class="tools">${tools.map(t=>`<button class="li${S.tool===t?' on':''}" data-act="tool" data-arg="${t}">${t}</button>`).join('')}</div></div>
+    ${rooms.length?`<div class="sec"><h3>Räume</h3><div class="list">${rooms.map(r=>`<button class="li${S.g==='r:'+r.id?' on':''}" data-act="g" data-arg="r:${r.id}"><span class="t">${r.name}</span><span class="n">${fmt(r.area/1e4,1)} m²</span></button>`).join('')}</div></div>
+    <div class="sec"><h3>Objekte</h3><div class="list">${objects.map(o=>`<button class="li${S.g===o.id?' on':''}" data-act="g" data-arg="${o.id}"><span class="t">${o.name}</span><span class="n">${o.kind}</span></button>`).join('')}</div></div>`:''}`;
+  },
+  center(){
+    const empty = !rooms.length;
+    return `<div class="card stage"><div class="ctx"><div class="path"><b>Grundriss</b><span>›</span><span>${FLOORS[S.floor]}</span></div><span class="cap">${S.dim==='3D'?'':`${S.tool} · Raster 10 cm`}</span>${dimSeg()}</div>
+    <div class="canvas">${S.dim==='3D'&&!empty?`<svg ${houseBox()} role="img" aria-label="Grundriss in 3D">${rooms.map(r=>isoPoly(r.poly,`iso-floor room${S.g==='r:'+r.id?' sel':''}`,`data-act="g" data-arg="r:${r.id}"`)).join('')}${objs3D(S.g,true)}${roomLbl3D()}${walls3D(S.g,true)}`:svgOpen+(empty?`<text class="lbl2" x="550" y="450" text-anchor="middle">Dieses Geschoss ist noch leer. Zeichne Wände mit dem Werkzeug Wand.</text>`:dims+planInner(S.g,true))}</svg></div></div>`;
+  },
+  right(){
+    const it = G[S.g];
+    if(!it) return P('Auswahl','Nichts ausgewählt','<p class="cap">Klicke im Grundriss auf eine Wand, einen Raum oder ein Objekt.</p>');
+    return P(it.kind,it.name,it.room?roomFields(room(it.room)):it.f.map(f=>F(...f)).join(''),
+      (it.room?B('Raumdetail öffnen','openroom',it.room,'pri full'):'')+B('Duplizieren','todo','Duplizieren','full')+B('Löschen','todo','Löschen','full'));
+  }
+};
+
+V.installation = {
+  left(){
+    const g = GEW[S.gew];
+    return floorSeg()+`<div class="sec"><h3>Gewerke</h3><div class="list">${Object.entries(GEW).map(([k,v])=>`<div class="li${S.gew===k?' on':''}" data-act="gew" data-arg="${k}" role="button" tabindex="0"><span class="sw" style="background:var(${v.col})"></span><span class="t">${v.name}</span><span class="n">${v.items.length}</span><input type="checkbox" id="vis-${k}" aria-label="${v.name} anzeigen" data-change="vis.${k}"${S.vis[k]?' checked':''}></div>`).join('')}</div><p class="cap" style="margin-top:8px">Das markierte Gewerk wird bearbeitet. Der Haken blendet ein Gewerk ein oder aus.</p></div>
+    <div class="sec"><h3>${g.name}</h3><div class="list">${g.items.map(i=>`<button class="li${S.inst===i.id?' on':''}" data-act="inst" data-arg="${i.id}"><span class="t">${i.name}</span><span class="n">${i.kind}</span></button>`).join('')}</div></div>`;
+  },
+  center(){
+    return `<div class="card stage"><div class="ctx"><div class="path"><b>Installation</b><span>›</span><span>Erdgeschoss</span><span>›</span><span>${GEW[S.gew].name}</span></div><span class="cap"></span>${dimSeg()}</div>
+    <div class="canvas">${S.dim==='3D'?`<svg ${houseBox()} role="img" aria-label="Installation in 3D"><g pointer-events="none">${house3D()}</g>`:svgOpen+planInner(null,false)}${Object.entries(GEW).filter(([k])=>S.vis[k]).sort(([a],[b])=>(a===S.gew)-(b===S.gew)).map(([k,v])=>`<g class="gw${k===S.gew?'':' dimmed'}">${v.items.map(i=>(S.dim==='3D'?item3D:itemSVG)(i,v.col,k===S.gew&&i.id===S.inst)).join('')}</g>`).join('')}</svg></div></div>`;
+  },
+  right(){
+    const it = instOf(S.inst);
+    if(!it || !GEW[S.gew].items.includes(it)) return P(GEW[S.gew].name,'Nichts ausgewählt','<p class="cap">Klicke im Plan auf ein Element dieses Gewerks.</p>');
+    return P(it.kind,it.name,it.f.map(f=>F(...f)).join('')+F('Notiz','','',{}),B('Duplizieren','todo','Duplizieren','full')+B('Löschen','todo','Löschen','full'));
+  }
+};
+
+function roomTree(){
+  return floorSeg()+`<div class="sec"><h3>Räume und Flächen</h3><div class="list">${rooms.map(r=>{
+    const on = r.id===S.room;
+    return `<button class="li${on?' on':''}" data-act="room" data-arg="${r.id}"><span class="t">${r.name}</span><span class="n">${fmt(r.area/1e4,1)} m²</span></button>` + (on ? surfs(r).map(s=>{
+      const a = aufOf(r,s), sel = s.id===S.surf;
+      return `<button class="li sub${sel&&S.view==='raum'?' on':''}" data-act="surf" data-arg="${s.id}"><span class="t">${s.name}</span><span class="n">${fmt(s.area/1e4,1)} m²</span></button>`
+        + (sel ? platesOf(a).map(p=>`<button class="li sub2${S.view==='verlegeplan'&&plateOf(a).key===p.key?' on':''}" data-act="vplayer" data-arg="${p.key}"><span class="t" title="${p.name}">Verlegeplan${platesOf(a).length>1?' '+p.name.split(' ')[0]:''}</span><span class="n">${p.l} × ${p.b}</span></button>`).join('') : '');
+    }).join('') : '');
+  }).join('')}</div></div>`;
+}
+V.raum = {
+  left: roomTree,
+  center(){
+    const r = room(S.room), list = surfs(r), ss = Object.fromEntries(list.map(s=>[s.id,s])), g = 60;
+    if(!ss[S.surf]) S.surf = 'boden';
+    const wl = list.filter(s=>s.fl==='Wand'), mh = Math.max(...wl.map(s=>s.h)), y2 = Math.max(ss.boden.h,ss.decke.h)+g;
+    const pos = {boden:[0,0],decke:[ss.boden.w+g,0]}; let wx = 0;
+    wl.forEach(s=>{ pos[s.id] = [wx,y2+mh-s.h]; wx += s.w+g/2; });
+    const W = Math.max(ss.boden.w+g+ss.decke.w,wx-g/2), HH = y2+mh;
+    const rects = list.map(s=>{
+      const [ox,oy] = pos[s.id], fs = Math.min(30,W/42,s.w/7), ty = s.fl==='Wand' ? oy+s.h-fs*1.9 : oy+s.h/2-4;
+      return `<polygon class="surf${S.surf===s.id?' sel':''}" data-act="surf" data-arg="${s.id}" points="${s.pts.map(([px,py])=>(ox+px)+','+(oy+py)).join(' ')}"/>
+      <text class="lbl" style="font-size:${fs}px" x="${ox+s.w/2}" y="${ty}" text-anchor="middle">${s.name}</text>
+      <text class="lbl2" style="font-size:${fs*.78}px" x="${ox+s.w/2}" y="${ty+fs}" text-anchor="middle">${s.w} × ${s.h} cm</text>`;
+    }).join('');
+    const cy = r.poly.reduce((t,p)=>t+p[1],0)/r.poly.length, vol = r.area*hRoom(r,cy)/1e6;
+    const s = ss[S.surf];
+    return `<div class="card stage"><div class="ctx"><div class="path"><span>${FLOORS[S.floor]}</span><span>›</span><b>${r.name}</b><span>›</span><span>${s.name}</span></div>${dimSeg()}</div>
+      <div class="strip"><span><i>Höhe Nord</i><b>${fmt(r.hN,0)} cm</b></span><span><i>Höhe Süd</i><b>${fmt(r.hS,0)} cm</b></span><span><i>Neigung</i><b>${fmt(slope(r),1)}°</b></span><span><i>Decke schräg</i><b>${fmt(Math.hypot(r.d,r.hS-r.hN),1)} cm</b></span><span><i>Inhalt ca.</i><b>${fmt(vol,1)} m³</b></span></div>
+      <div class="canvas">${S.dim==='3D'?room3D(r,ss):`<svg viewBox="-40 -40 ${W+80} ${HH+80}" role="img" aria-label="Abwicklung ${r.name}">${rects}</svg>`}</div></div>`;
+  },
+  right(){
+    const r = room(S.room), s = surfs(r).find(x=>x.id===S.surf), a = aufOf(r,s), p = platesOf(a), A = aufbau[a];
+    const opts = Object.entries(aufbau).filter(([,v])=>v.fl===s.fl).map(([k,v])=>[k,v.name]);
+    return P('Fläche',`${s.name}, ${r.name}`,
+      F('Breite',s.w,'cm',{ro:1})+F(s.fl==='Wand'?'Höhe':s.fl==='Decke'?'Länge schräg':'Tiefe',s.h,'cm',{ro:1})+F('Form',isRect(s)?'Rechteck':s.pts.length+' Ecken, nicht rechtwinklig','',{ro:1})+F('Fläche',fmt(s.area/1e4),'m²',{ro:1})+Sel('Aufbau',opts,a,'aufbau')+
+      `<div class="layers mini">${A.s.map((l,i)=>`<div class="layer${i===A.s.length-1?' top':''}"><span class="t">${l[0]}${l[2]?' <span class="dot" title="Plattenmaterial"></span>':''}</span><span class="n">${fmt(l[1],1)} mm</span></div>`).join('')}<div class="kv"><span>Gesamtdicke</span><span>${fmt(A.s.reduce((t,l)=>t+l[1],0),1)} mm</span></div></div>`+
+      F('Aussparungen','0','Stück',{ro:1})+`<h3 style="margin-top:6px">Raum ${esc(r.name)}</h3>`+heightFields(r)+`<p class="note">${p.length?`Plattenmaterial in diesem Aufbau: ${p.map(x=>x.name).join(', ')}. Jede Plattenschicht hat ihren eigenen Verlegeplan.`:'Dieser Aufbau enthält kein Plattenmaterial. Ein Verlegeplan ist nicht nötig.'}</p>`,
+      p.map(x=>B('Verlegeplan '+x.name,'vplayer',x.key,'pri full')).join('')+B('Aufbau in Bibliothek öffnen','libauf',a,'full'));
+  }
+};
+V.verlegeplan = {
+  left: roomTree,
+  center(){
+    const r = room(S.room), s = surfs(r).find(x=>x.id===S.surf), v = vpOf(r,s);
+    const head = `<div class="path"><span>${FLOORS[S.floor]}</span><span>›</span><button data-act="go" data-arg="raum">${r.name}</button><span>›</span><button data-act="go" data-arg="raum">${s.name}</button><span>›</span><b>Verlegeplan${v?' '+MAT[v.key].name:''}</b></div>`;
+    if(!v) return `<div class="card"><div class="ctx">${head}</div><div class="sec"><p>Der Aufbau dieser Fläche hat keine Platten.</p><div class="row" style="margin-top:10px">${B('Zurück zur Fläche','go','raum')}</div></div></div>`;
+    const L = layout(s,v), n = L.full+L.cut, area = s.area/1e4, used = n*L.l*L.b/1e4;
+    return `<div class="card stage"><div class="ctx">${head}</div>
+      <div class="strip"><span><i>Platten</i><b>${n}</b></span><span><i>ganze</i><b>${L.full}</b></span><span><i>Zuschnitte, hell</i><b>${L.cut}</b></span><span><i>Fläche</i><b>${fmt(area)} m²</b></span><span><i>Verschnitt</i><b>${n?fmt((used-area)/area*100,1):'0'} %</b></span><span><i>Maß</i><b>${s.w} × ${s.h} cm</b></span></div>
+      <div class="canvas"><svg viewBox="-20 -20 ${s.w+40} ${s.h+40}" role="img" aria-label="Verlegeplan">${L.out.map(t=>`<polygon class="tile${t[1]?'':' cut'}" points="${t[0].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`).join('')}<polygon class="outline" points="${s.pts.map(p=>p.join(',')).join(' ')}"/></svg></div></div>`;
+  },
+  right(){
+    const r = room(S.room), s = surfs(r).find(x=>x.id===S.surf), v = vpOf(r,s);
+    if(!v) return P('Verlegeplan','Keine Platten','<p class="cap">Wähle bei der Fläche einen Aufbau mit Platten.</p>',B('Zurück zur Fläche','go','raum','full'));
+    return P('Verlegeplan',MAT[v.key].name,
+      F('Plattenlänge',v.l,'cm',{bind:'vp.l',num:1})+F('Plattenbreite',v.b,'cm',{bind:'vp.b',num:1})+F('Fugenbreite',v.fuge,'mm',{bind:'vp.fuge',num:1})+
+      Sel('Verband',[['kreuz','Kreuzfuge'],['halb','Halbverband'],['drittel','Drittelverband']],v.verband,'vp.verband')+
+      Sel('Richtung',[['0','längs'],['90','quer (90° gedreht)']],v.dreh,'vp.dreh')+
+      F('Versatz X',v.dx,'cm',{bind:'vp.dx',num:1})+F('Versatz Y',v.dy,'cm',{bind:'vp.dy',num:1})+
+      `<p class="note">Format, Verband und Fuge kommen als Vorschlag aus der Materialbibliothek.</p><p class="note">Vereinfachung im Entwurf: Jeder Zuschnitt zählt als eigene Platte. Reststücke werden noch nicht weiterverwendet.</p>`,
+      B('Material in Bibliothek öffnen','libmat',v.key,'full')+B('Zurück zur Fläche','go','raum','full'));
+  }
+};
+
+V.material = {
+  left(){
+    return floorSeg()+`<div class="sec"><h3>Räume in der Summe</h3><div class="list">${rooms.map(r=>`<label class="li${S.mat.has(r.id)?' on':''}"><input type="checkbox" id="mat-${r.id}" data-change="mat.${r.id}"${S.mat.has(r.id)?' checked':''}><span class="t">${r.name}</span><span class="n">${fmt(r.area/1e4,1)} m²</span></label>`).join('')}</div>
+    <div class="row" style="margin-top:10px">${B('Alle','matall','1','sm')}${B('Keine','matall','0','sm')}</div></div>`;
+  },
+  center(){
+    const m = matCalc(), sel = rooms.filter(r=>S.mat.has(r.id));
+    return `<div class="card stats"><div><h3>Räume gewählt</h3><b>${sel.length} <small>/ ${rooms.length}</small></b></div><div><h3>Bodenfläche</h3><b>${fmt(sel.reduce((t,r)=>t+r.area/1e4,0),1)} <small>m²</small></b></div><div><h3>Materialien</h3><b>${m.length}</b></div><div><h3>Kosten, Beispielpreise</h3><b>${fmt(m.reduce((t,e)=>t+(e.cost||0),0),0)} <small>€</small></b></div></div>
+    <div class="card stage"><div class="ctx"><h2>Materialübersicht ${FLOORS[S.floor]}</h2><span class="cap">Summe über die gewählten Räume · Öffnungen sind noch nicht abgezogen</span></div>
+    <div class="scroll tw"><table><thead><tr><th>Material</th><th>Flächen</th><th class="r">Netto m²</th><th class="r">Verschnitt</th><th class="r">Brutto m²</th><th class="r">Bedarf</th><th class="r">Kosten €</th></tr></thead><tbody>
+    ${m.map(e=>`<tr class="${S.matSel===e.name?'on':''}" data-act="matsel" data-arg="${esc(e.name)}"><td>${e.name}</td><td class="cap">${[...e.fl].join(', ')}</td><td class="r">${fmt(e.area)}</td><td class="r">${e.w} %</td><td class="r">${fmt(e.gross)}</td><td class="r">${e.need}</td><td class="r">${e.cost==null?'–':fmt(e.cost,0)}</td></tr>`).join('')||'<tr><td colspan="7" class="cap">Wähle links mindestens einen Raum.</td></tr>'}
+    </tbody></table></div></div>`;
+  },
+  right(){
+    const e = matCalc().find(x=>x.name===S.matSel);
+    if(!e) return P('Material','Nichts ausgewählt','<p class="cap">Klicke in der Tabelle auf ein Material.</p>',B('Liste exportieren','todo','Export','full'));
+    return P('Material',e.name,
+      F('Schichtdicke',fmt(e.dicke,1),'mm',{ro:1})+(e.plate?F('Plattenformat',`${e.plate.l} × ${e.plate.b}`,'cm',{ro:1}):'')+F('Verschnitt',e.w,'%',{bind:'waste',num:1})+F('Preis',MAT[e.key].preis==null?'–':String(MAT[e.key].preis).replace('.',','),'€/'+e.unit,{ro:1})+F('Bedarf',e.need==='–'?fmt(e.gross)+' m²':e.need,'',{ro:1})+F('Kosten',e.cost==null?'–':fmt(e.cost,0),'€',{ro:1})+
+      `<h3 style="margin-top:6px">Verteilung auf Räume</h3>`+Object.entries(e.by).map(([k,v])=>`<div class="kv"><span>${k}</span><span>${fmt(v)} m²</span></div>`).join(''),
+      B('In Bibliothek öffnen','libmat',e.key,'full')+B('Liste exportieren','todo','Export','full'));
+  }
+};
+
+/* ---------- 3D-Modell (Vorschau, Ausbau in späterer Etappe) ---------- */
+V.modell = {
+  left(){
+    const row = (k,t,col) => `<label class="li${S.m3[k]?' on':''}"><input type="checkbox" id="m3-${k}" data-change="m3.${k}"${S.m3[k]?' checked':''}>${col?`<span class="sw" style="background:var(${col})"></span>`:''}<span class="t">${t}</span></label>`;
+    return floorSeg()+`<div class="sec"><h3>Bauteile</h3><div class="list">${row('waende','Wände')+row('moebel','Möbel und Objekte')}</div></div>
+    <div class="sec"><h3>Installation</h3><div class="list">${Object.entries(GEW).map(([k,v])=>row(k,v.name,v.col)).join('')}</div></div>
+    <div class="sec"><p class="cap">Hier lässt sich später alles gemeinsam zeigen und einzeln ein- oder ausblenden.</p></div>`;
+  },
+  center(){
+    return `<div class="card stage"><div class="ctx"><div class="path"><b>3D-Modell</b><span>›</span><span>${FLOORS[S.floor]}</span></div><span class="cap">Vorschau</span>${camReset()}</div>
+    <div class="canvas"><svg ${houseBox()} role="img" aria-label="3D-Modell Vorschau"><g pointer-events="none">${rooms.map(r=>isoPoly(r.poly,'iso-floor')).join('')}${S.m3.moebel?objs3D(null,false):''}${roomLbl3D()}${S.m3.waende?walls3D(null,false):''}${Object.entries(GEW).filter(([k])=>S.m3[k]&&S.floor==='EG').map(([k,v])=>v.items.map(i=>item3D(i,v.col,false)).join('')).join('')}</g></svg></div></div>`;
+  },
+  right(){
+    return P('3D-Modell','Vorschau',`<p class="cap">Geplant für später:</p><div class="kv"><span>Ansicht</span><span>mit Flächen und Licht</span></div><div class="kv"><span>Inhalt</span><span>alle Geschosse und Gewerke</span></div><div class="kv"><span>Auswahl</span><span>Klick zeigt Eigenschaften hier</span></div><p class="note">Im Entwurf ist das eine einfache Drahtansicht ohne Auswahl. Drehen, Verschieben und Zoomen gehen schon.</p>`);
+  }
+};
+
+/* ---------- Einstellungen: alles an einer Stelle, erreichbar von der Startseite ---------- */
+const FS = {klein:.93,normal:1,gross:1.15,sehrgross:1.3};
+function applySet(){
+  document.documentElement.style.setProperty('--fs',FS[S.set.fs]||FS.normal);
+  if(S.set.theme==='system'){ if(applySet.own) document.documentElement.removeAttribute('data-theme'); applySet.own = false; }
+  else { document.documentElement.setAttribute('data-theme',S.set.theme); applySet.own = true; }
+  try{ localStorage.setItem('hausplaner-einstellungen',JSON.stringify({fs:S.set.fs,theme:S.set.theme})); }catch(e){}
+}
+const SETCAT = {darstellung:'Darstellung',zeichnen:'Zeichnen',werte:'Einheiten und Standardwerte',nutzer:'Nutzer',daten:'Daten und Sicherung'};
+const setSeg = (key,opts) => `<div class="seg">${opts.map(([k,t])=>`<button class="${S.set[key]===k?'on':''}" data-act="set" data-arg="${key}:${k}">${t}</button>`).join('')}</div>`;
+const setRow = (t,d,ctrl) => `<div class="setrow"><div><b>${t}</b><p>${d}</p></div><div>${ctrl}</div></div>`;
+const setIn = (id,v,u='') => `<span class="in"><input id="set-${id}" value="${esc(v)}">${u?`<i>${u}</i>`:''}</span>`;
+const setSel = (id,opts) => `<span class="in"><select id="set-${id}">${opts.map(o=>`<option>${o}</option>`).join('')}</select></span>`;
+V.einstellungen = {
+  left(){
+    return `<div class="sec"><h3>Einstellungen</h3><div class="list">${Object.entries(SETCAT).map(([k,t])=>`<button class="li${S.set.cat===k?' on':''}" data-act="setcat" data-arg="${k}"><span class="t">${t}</span></button>`).join('')}</div></div>
+    <div class="sec">${B('Zurück zu den Projekten','go','start')}</div>`;
+  },
+  center(){
+    const c = S.set.cat, rows = {
+      darstellung: setRow('Schriftgröße','Normal ist der Standard. Klein lässt der Zeichnung mehr Platz, größer liest sich leichter.',setSeg('fs',[['klein','Klein'],['normal','Normal'],['gross','Groß'],['sehrgross','Sehr groß']]))
+        + setRow('Farbschema','Hell, dunkel oder wie am Gerät eingestellt.',setSeg('theme',[['system','Gerät'],['light','Hell'],['dark','Dunkel']]))
+        + setRow('Seitenleisten','Breite und eingeklappten Zustand auf den Standard zurücksetzen.',B('Zurücksetzen','setsides','','sm')),
+      zeichnen: setRow('Raster','Abstand der Rasterpunkte und des Rasterfangs.',setIn('raster','10','cm'))
+        + setRow('Winkelfang','Schritt, auf den Winkel beim Zeichnen rasten.',setIn('winkel','15','°'))
+        + setRow('Maßbezug der Wand','Welche Wandkante das eingegebene Maß meint. Je Wand änderbar.',setSel('bezug',['Innenmaß','Wandachse','Außenmaß']))
+        + setRow('Bedingungen automatisch setzen','Beim Zeichnen passende Bedingungen wie waagrecht oder rechtwinklig vorschlagen.',setSel('auto',['Ja','Nur vorschlagen','Nein']))
+        + setRow('Standard für 3D','Startansicht der einfachen 3D-Ansicht.',setSel('cam',['Schräg von vorn','Von oben'])),
+      werte: setRow('Längen','Einheit für Maße im Grundriss und an Flächen.',setSel('len',['cm','mm','m']))
+        + setRow('Schichtdicken','Einheit für Aufbauten.',setSel('dicke',['mm','cm']))
+        + setRow('Raumhöhe','Vorgabe für neue Geschosse.',setIn('hoehe','250','cm'))
+        + setRow('Wanddicken','Vorgabe für neue Außen- und Innenwände.',setIn('wand','36,5 / 11,5','cm'))
+        + setRow('Verschnitt','Vorgabe für Plattenmaterial und für übriges Material.',setIn('verschnitt','10 / 5','%'))
+        + setRow('Währung','Für Preise in Bibliothek und Materialübersicht.',setSel('waehrung',['€','CHF'])),
+      nutzer: setRow('Dein Name','Wird angezeigt, wenn du ein Bauteil ausgewählt oder geändert hast. Kein Passwort.',setIn('name','Martin'))
+        + setRow('Deine Farbe','Markiert deine Auswahl für die anderen.',setSel('farbe',['Grün','Blau','Orange'])),
+      daten: setRow('Sicherung','Alle Projekte, Speicherstände und die Bibliothek als eine Datei herunterladen.',B('Sicherung herunterladen','todo','Sicherung','sm'))
+        + setRow('Wiederherstellen','Eine Sicherung einspielen. Vorhandene Daten werden vorher gesichert.',B('Sicherung einspielen','todo','Wiederherstellen','sm'))
+        + setRow('Bibliothek','Materialien und Aufbauten als Datei austauschen.',`<div class="row">${B('Exportieren','todo','Export','sm')}${B('Importieren','todo','Import','sm')}</div>`)
+        + setRow('Automatische Sicherung','Der Server legt regelmäßig eine Kopie der Datenbank ab.',setSel('auto-sicherung',['Täglich','Wöchentlich','Aus']))
+    };
+    return `<div class="card scroll" style="flex:1"><div class="ctx"><h1>${SETCAT[c]}</h1>${c==='darstellung'?'':'<span class="cap">Im Entwurf noch ohne Wirkung</span>'}</div>${rows[c]}</div>`;
+  },
+  right(){
+    return P('Einstellungen',SETCAT[S.set.cat],`<p class="cap">Alle Einstellungen der App stehen hier an einer Stelle. In den Planungsansichten gibt es keine versteckten Optionen.</p><div class="kv"><span>Gilt für</span><span>${['darstellung','nutzer'].includes(S.set.cat)?'dich, auf diesem Gerät':'alle Nutzer'}</span></div><p class="note">Im Entwurf wirken Schriftgröße, Farbschema und Seitenleisten. Alles andere zeigt nur, was vorgesehen ist.</p>`,B('Zurück zu den Projekten','go','start','full'));
+  }
+};
+
+/* ---------- Materialbibliothek ---------- */
+const nv = (v,u='') => v==null ? '–' : String(v).replace('.',',')+(u?` <small>${u}</small>`:'');
+const usedIn = k => Object.entries(aufbau).filter(([,a])=>a.raw.some(l=>l[0]===k));
+function aufStats(a){
+  let d=0,g=0,R=0,miss=0;
+  a.raw.forEach(([k,t])=>{ const m=MAT[k]; d+=t; if(m.rho) g+=m.rho*t/1000; if(m.lambda) R+=(t/1000)/m.lambda; else miss++; });
+  return {d,g,R,miss};
+}
+V.bibliothek = {
+  left(){
+    const L = S.lib, grp = (items,key) => [...new Set(items.map(key))];
+    const mats = Object.entries(MAT), aufs = Object.entries(aufbau);
+    return `<div class="sec"><h3>Bibliothek</h3><p class="cap" style="margin-bottom:8px">Gemeinsam für alle Projekte</p><div class="seg"><button class="${L.tab==='mat'?'on':''}" data-act="libtab" data-arg="mat">Materialien</button><button class="${L.tab==='auf'?'on':''}" data-act="libtab" data-arg="auf">Aufbauten</button></div></div>`
+    + (L.tab==='mat'
+      ? grp(mats,([,m])=>m.kat).map(kat=>`<div class="sec"><h3>${kat}</h3><div class="list">${mats.filter(([,m])=>m.kat===kat).map(([k,m])=>`<button class="li${L.sel===k?' on':''}" data-act="libmat" data-arg="${k}"><span class="t">${esc(m.name)}</span>${m.art==='platten'?'<span class="dot" title="Plattenmaterial"></span>':''}</button>`).join('')}</div></div>`).join('')
+      : ['Boden','Wand','Decke'].map(fl=>`<div class="sec"><h3>${fl}</h3><div class="list">${aufs.filter(([,a])=>a.fl===fl).map(([k,a])=>`<button class="li${L.sel===k?' on':''}" data-act="libauf" data-arg="${k}"><span class="t">${esc(a.name)}</span><span class="n">${a.raw.length} Schichten</span></button>`).join('')}</div></div>`).join(''))
+    + `<div class="sec"><div class="row">${B(L.tab==='mat'?'Neues Material':'Neuer Aufbau','todo','Neu anlegen','pri')}</div><p class="cap" style="margin-top:10px">Der grüne Punkt markiert Plattenmaterial mit Verlegeplan. Änderungen hier wirken in allen Projekten.</p></div>`;
+  },
+  center(){
+    const L = S.lib;
+    if(L.tab==='mat'){
+      const m = MAT[L.sel], u = usedIn(L.sel);
+      return `<div class="card"><div class="ctx"><div><h1>${esc(m.name)}</h1><p class="cap">${m.kat} · ${ART[m.art]}</p></div>${m.art==='platten'?'<span class="chip" style="margin-left:auto"><span class="dot"></span>Verlegeplan möglich</span>':''}</div>
+        <div class="stats"><div><h3>Rohdichte ρ</h3><b>${nv(m.rho,'kg/m³')}</b></div><div><h3>Wärmeleitfähigkeit λ</h3><b>${nv(m.lambda,'W/(m·K)')}</b></div><div><h3>Diffusionswiderstand μ</h3><b>${nv(m.mu)}</b></div><div><h3>Wärmekapazität c</h3><b>${nv(m.c,'J/(kg·K)')}</b></div><div><h3>Preis, Beispiel</h3><b>${nv(m.preis,'€/'+PU(m))}</b></div></div></div>
+        <div class="card"><div class="ctx"><h2>Verarbeitung</h2><span class="cap">${ART[m.art]}</span></div><div class="sec" style="display:flex;flex-direction:column;gap:6px">${
+          m.art==='platten' ? `<div class="kv"><span>Plattenformat</span><span>${nv(m.l)} × ${nv(m.b)} cm</span></div><div class="kv"><span>Verband als Vorschlag</span><span>${{kreuz:'Kreuzfuge',halb:'Halbverband',drittel:'Drittelverband'}[m.verband]}</span></div><div class="kv"><span>Fugenbreite</span><span>${nv(m.fuge)} mm</span></div><p class="cap">Flächen mit diesem Material bekommen einen Verlegeplan. Dort lassen sich die Vorgaben je Fläche ändern.</p>`
+          : m.art==='lattung' ? `<div class="kv"><span>Lattenquerschnitt</span><span>${nv(m.lh)} × ${nv(m.lb)} cm</span></div><div class="kv"><span>Achsabstand</span><span>${nv(m.achs)} cm</span></div><p class="cap">Der Bedarf wird in laufenden Metern gerechnet: Fläche geteilt durch Achsabstand.</p>`
+          : m.art==='schuettung' ? `<div class="kv"><span>Zuschlag für Verdichtung</span><span>${nv(m.verd)} %</span></div><p class="cap">Der Bedarf wird als Volumen gerechnet: Fläche mal Schichtdicke, plus Zuschlag.</p>`
+          : `<p class="cap">Dieses Material wird nur über die Fläche gerechnet. Einen Verlegeplan gibt es dafür nicht. Stelle rechts die Verlegeart auf Platten, wenn es als Platte verlegt wird.</p>`}</div></div>
+        <div class="card stage"><div class="ctx"><h2>Verwendet in Aufbauten</h2><span class="cap">${u.length} ${u.length===1?'Aufbau':'Aufbauten'}</span></div><div class="scroll sec"><div class="list">${u.map(([k,a])=>`<button class="li" data-act="libauf" data-arg="${k}"><span class="t">${esc(a.name)}</span><span class="n">${a.fl}</span></button>`).join('')||'<p class="cap">Noch in keinem Aufbau verwendet.</p>'}</div></div></div>`;
+    }
+    const a = aufbau[L.sel], st = aufStats(a);
+    return `<div class="card"><div class="ctx"><div><h1>${esc(a.name)}</h1><p class="cap">Aufbau für ${a.fl} · ${a.raw.length} Schichten</p></div></div>
+      <div class="stats"><div><h3>Gesamtdicke</h3><b>${fmt(st.d,1)} <small>mm</small></b></div><div><h3>Flächengewicht</h3><b>${fmt(st.g,1)} <small>kg/m²</small></b></div><div><h3>Wärmedurchlasswiderstand R</h3><b>${fmt(st.R,2)} <small>m²K/W</small></b></div></div></div>
+      <div class="card stage"><div class="ctx"><h2>Schichten</h2><span class="cap">von außen nach innen · R = Dicke / λ je Schicht${st.miss?`, ${st.miss} ohne λ nicht mitgerechnet`:''}</span></div>
+      <div class="scroll"><div class="layers" style="padding-top:12px">${a.raw.map(([k,t],i)=>{const m=MAT[k];return `<button class="layer li${i===a.raw.length-1?' top':''}" style="border-color:var(--line)" data-act="libmat" data-arg="${k}"><span class="t">${esc(m.name)}</span>${m.art==='platten'?`<span class="chip"><span class="dot"></span>Platten ${nv(m.l)} × ${nv(m.b)} cm</span>`:`<span class="chip">${ART[m.art]}</span>`}<span class="n">${m.lambda?'R '+fmt(t/1000/m.lambda,2):'R –'}</span><span class="n">${fmt(t,1)} mm</span></button>`}).join('')}</div>
+      <p class="cap" style="padding:0 14px 14px">Summe ohne Wärmeübergangswiderstände und ohne Anteil der Profile. Kein Nachweis nach Norm.</p></div></div>`;
+  },
+  right(){
+    const L = S.lib, n = v => v==null?'':String(v).replace('.',',');
+    if(L.tab==='mat'){
+      const m = MAT[L.sel];
+      return P('Material',m.name,
+        F('Name',m.name,'',{bind:'lib.name'})+F('Kategorie',m.kat,'',{ro:1})+F('Rohdichte',n(m.rho),'kg/m³',{bind:'lib.rho',num:1})+F('Wärmeleitf. λ',n(m.lambda),'W/(m·K)',{bind:'lib.lambda',num:1})+F('Diffusion μ',n(m.mu),'',{bind:'lib.mu',num:1})+F('Wärmekap. c',n(m.c),'J/(kg·K)',{bind:'lib.c',num:1})+
+        `<h3 style="margin-top:6px">Verarbeitung</h3>`+Sel('Verlegeart',Object.entries(ART),m.art,'lib.art')+
+        (m.art==='platten'?F('Plattenlänge',n(m.l),'cm',{bind:'lib.l',num:1})+F('Plattenbreite',n(m.b),'cm',{bind:'lib.b',num:1})+Sel('Verband',[['kreuz','Kreuzfuge'],['halb','Halbverband'],['drittel','Drittelverband']],m.verband,'lib.verband')+F('Fugenbreite',n(m.fuge),'mm',{bind:'lib.fuge',num:1}):'')+
+        (m.art==='lattung'?F('Lattenbreite',n(m.lb),'cm',{bind:'lib.lb',num:1})+F('Lattenhöhe',n(m.lh),'cm',{bind:'lib.lh',num:1})+F('Achsabstand',n(m.achs),'cm',{bind:'lib.achs',num:1}):'')+
+        (m.art==='schuettung'?F('Verdichtung',n(m.verd),'%',{bind:'lib.verd',num:1}):'')+
+        F('Preis',n(m.preis),'€/'+PU(m),{bind:'lib.preis',num:1})+
+        `<p class="note">Beispielwerte und Beispielpreise. Bitte mit Datenblatt und Angebot abgleichen.</p>`,
+        B('Duplizieren','todo','Duplizieren','full')+B('Löschen','todo','Löschen','full'));
+    }
+    const a = aufbau[L.sel];
+    return P('Aufbau',a.name,F('Name',a.name,'',{bind:'auf.name'})+F('Flächenart',a.fl,'',{ro:1})+`<h3 style="margin-top:6px">Schichtdicken</h3>`+a.raw.map(([k,t],i)=>F(MAT[k].name,n(t),'mm',{bind:'lay.'+i,num:1})).join(''),
+      B('Schicht hinzufügen','todo','Schicht hinzufügen','full')+B('Duplizieren','todo','Duplizieren','full')+B('Löschen','todo','Löschen','full'));
+  }
+};
+
+V.plan = {
+  left(){
+    return `<div class="sec"><h3>Inhalt</h3><div class="list">${[['p-aufbau','Aufbau der App'],['p-bedienung','Bedienprinzip'],['p-daten','Datenmodell'],['p-zeichnen','Zeichenwerkzeuge'],['p-technik','Technik'],['p-etappen','Etappen'],['p-annahmen','Annahmen']].map(([k,t])=>`<button class="li" data-act="scroll" data-arg="${k}"><span class="t">${t}</span></button>`).join('')}</div></div>
+    <div class="sec">${B('Zum Entwurf','go','start','pri')}</div>`;
+  },
+  center(){
+    return `<div class="card scroll" style="flex:1"><div class="doc">
+    <h1>Plan für den Hausplaner</h1><p class="cap">Entwurf, Stand 09.12.2026. Alle Inhalte im Entwurf sind Beispieldaten.</p>
+
+    <h2 id="p-aufbau">Aufbau der App</h2>
+    <ol>
+      <li><b>Startseite.</b> Projekte anlegen, öffnen, duplizieren, löschen, importieren und exportieren. Je Projekt beliebig viele Speicherstände, die sich ebenfalls duplizieren, exportieren und löschen lassen. Nur hier wird verwaltet.</li>
+      <li><b>Einstellungen.</b> Ein Knopf auf der Startseite führt zu allen Einstellungen an einer Stelle: Darstellung mit Schriftgröße, Zeichnen, Einheiten und Standardwerte, Nutzer, Daten und Sicherung. Die Schriftgröße ist einstellbar, der Standard bleibt wie bisher.</li>
+      <li><b>Grundriss.</b> Geschosse, Wände, Türen, Fenster, Treppen, grobe Möbel und Platzhalter für Kamin und Schacht. Räume entstehen aus geschlossenen Wandzügen.</li>
+      <li><b>Installation.</b> Der Grundriss liegt als Unterlage darunter. Elektro, Wasser, Fußbodenheizung und Lüftung sind getrennte Ebenen, die einzeln bearbeitet und ein- oder ausgeblendet werden.</li>
+      <li><b>Räume.</b> Je Raum Boden, Wände und Decke mit Maßen. Jede Fläche bekommt einen Aufbau aus Schichten. Endet der Aufbau mit Platten, führt ein weiterer Schritt in den Verlegeplan.</li>
+      <li><b>Material.</b> Räume ankreuzen, die App summiert das Material aus allen Flächen und Aufbauten.</li>
+      <li><b>3D-Modell.</b> Eigener Reiter für das spätere Gesamtmodell, in dem alles dargestellt und einzeln ein- oder ausgeblendet wird. Im Entwurf nur als Vorschau.</li>
+      <li><b>Bibliothek.</b> Alle Materialien mit physikalischen Kennwerten und alle Aufbauten für Boden, Wand und Decke. Am Material steht, wie es verarbeitet wird. Ist es als Plattenmaterial hinterlegt, bekommt jede Fläche mit diesem Material einen Verlegeplan. Die Bibliothek gilt gemeinsam für alle Projekte und ist auch von der Startseite aus erreichbar.</li>
+    </ol>
+
+    <h2 id="p-bedienung">Bedienprinzip</h2>
+    <ul>
+      <li>Drei feste Spalten in jeder Ansicht: links Auswahl und Struktur, in der Mitte die Ansicht, rechts die Eigenschaften des angeklickten Teils. Das gilt auch für die Startseite.</li>
+      <li>Ein Klick wählt aus, die rechte Spalte zeigt immer die Einstellungen dazu. Es gibt keine schwebenden Fenster.</li>
+      <li>Absteigen bleibt nachvollziehbar: Der Baum links zeigt Raum, Fläche und Verlegeplan, der Pfad über der Ansicht zeigt den Weg zurück.</li>
+      <li>Grundriss, Räume und Installation lassen sich zwischen 2D und 3D umschalten. Diese 3D-Ansichten bleiben bewusst einfach, lassen sich aber drehen, verschieben und zoomen. Auswahl und Eigenschaften bleiben dabei gleich.</li>
+      <li>Farbe nur für Zustand und Auswahl. Die vier Gewerke haben je eine eigene Linienfarbe.</li>
+    </ul>
+
+    <h2 id="p-daten">Datenmodell</h2>
+<pre>Projekt        Name, Beschreibung, Speicherstände[]
+Speicherstand  Name, Notiz, Zeitpunkt, Haus (vollständige Kopie)
+Bibliothek     Materialien[], Aufbauten[] (gemeinsam für alle Projekte)
+Haus           Geschosse[]
+Geschoss       Wände[], Öffnungen[], Objekte[], Räume[], Installation,
+               Skizze (Maße, Hilfslinien, Bedingungen)
+Wand           Start, Ende, Dicke, Höhe, Typ
+Öffnung        Wand, Position, Breite, Höhe, Art (Tür, Fenster)
+Objekt         Art (Treppe, Möbel, Kamin, Schacht), Lage, Maße, Winkel
+Raum           Name, Umriss (Vieleck), Höhe je Ecke, Flächen[]
+Fläche         Art (Boden, Wand, Decke), Umriss (Vieleck), Aussparungen[],
+               Aufbau, Verlegeplan, Skizze (Maße, Hilfslinien, Bedingungen)
+Aufbau         Name, Flächenart, Schichten[] (Material, Dicke)
+Material       Name, Kategorie, Rohdichte, λ, μ, c, Preis, Verschnitt,
+               Verlegeart: Platten (Format, Verband, Fuge),
+               Lattung (Querschnitt, Achsabstand), Schüttung (Verdichtung),
+               Bahnen, Masse, Anstrich, Profile
+Verlegeplan    je Fläche und Plattenschicht: Format, Fuge, Verband,
+               Richtung, Versatz (Vorschlag aus dem Material)
+Installation   je Gewerk: Elemente[] (Punkt oder Leitung, Eigenschaften)</pre>
+    <p>Ein Speicherstand ist eine vollständige Kopie des Hauses, abgelegt in der Datenbank. Der aktuelle Arbeitsstand wird je Bauteil gespeichert. Export und Import schreiben und lesen eine JSON-Datei.</p>
+    <p>Die Bibliothek liegt außerhalb der Projekte. Ein Speicherstand verweist nur auf Materialien und Aufbauten. Entschieden: Speicherstände frieren Materialwerte nicht ein. Eine Änderung am Material wirkt in allen Projekten und auch in alten Speicherständen. Beim Export nimmt die Projektdatei die verwendeten Materialien und Aufbauten mit, damit sie auf einem anderen Gerät vollständig ist.</p>
+
+    <h2 id="p-zeichnen">Zeichenwerkzeuge</h2>
+    <p><b>Grundsatz:</b> Ein gemeinsamer Zeichenkern für Grundriss und Raumflächen. Beide Editoren bedienen sich gleich, nur die Werkzeuge unterscheiden sich.</p>
+    <p><b>Entschieden:</b> Einfach in der Bedienung, aber gezeichnet wird wie in der Skizze eines CAD-Systems: mit Maßen, die die Geometrie steuern, mit Hilfslinien und mit Bedingungen zwischen den Elementen.</p>
+    <p><b>So machen es andere</b></p>
+    <ul>
+      <li><a href="https://www.sweethome3d.com/userGuide.html">Sweet Home 3D</a>: Wand per Klick beginnen, jeder weitere Klick setzt die nächste Wand an, Doppelklick oder Esc beendet. Nach Enter lassen sich Länge und Winkel eintippen. „Magnetismus“ rastet auf 15°-Schritte und lässt sich mit einer Taste aussetzen. Türen und Fenster werden auf die Wand gezogen und passen sich an, die Öffnung rechnet das Programm. Räume entstehen per Doppelklick in eine geschlossene Wandfläche. Ein Hintergrundbild lässt sich maßstäblich hinterlegen und abpausen.</li>
+      <li><a href="https://help.autodesk.com/cloudhelp/2026/ENU/Revit-ArchDesign/files/GUID-05BAFEAA-5186-484E-80F4-8D900C454748.htm">Revit</a>: Vor dem Zeichnen wird festgelegt, welche Wandebene am Cursor liegt (Bezugslinie), ob Wände als Kette gezeichnet werden und mit welchem Versatz. Die Länge wird beim Zeichnen eingetippt. Die Leertaste dreht innen und außen um. Wände verbinden sich an Kreuzungen selbst.</li>
+    </ul>
+    <p><b>Gemeinsamer Kern</b> <span class="tag">Vorschlag</span></p>
+    <ul>
+      <li>Ansicht: Mausrad zoomt, mittlere Taste oder Leertaste + Ziehen verschiebt. Raster 10 cm, einstellbar.</li>
+      <li>Fang: Raster, Endpunkte, Wandkanten, Mitte, rechter Winkel und Fluchtlinien zu vorhandenen Punkten. Winkel rasten auf 15°. Alt setzt den Fang aus.</li>
+      <li>Maße eintippen: Beim Zeichnen steht die Länge am Cursor. Zahl tippen und Enter setzt den Punkt exakt, Tab wechselt zum Winkel.</li>
+      <li>Werkzeug bleibt aktiv, bis Esc gedrückt wird. Ohne Werkzeug gilt immer Auswahl.</li>
+      <li>Auswahl zeigt Griffe zum Ziehen. Exakte Werte stehen rechts in den Eigenschaften.</li>
+      <li>Rückgängig und Wiederholen für jeden Schritt. Tastenkürzel je Werkzeug, zum Beispiel W für Wand.</li>
+      <li>Das Modell rechnet immer in Zentimetern. Zoom und Verschiebung ändern nur die Darstellung.</li>
+    </ul>
+    <p><b>Skizzieren wie im CAD</b></p>
+    <ul>
+      <li>Steuernde Bemaßung: Maß zwischen zwei Elementen ziehen, Wert eintippen, die Geometrie folgt. Arten: Länge, Abstand, Winkel. Ein Maß lässt sich auch als reines Anzeigemaß setzen.</li>
+      <li>Hilfslinien: Konstruktionslinien, die nicht gebaut werden. Sie dienen als Achsen, Fluchten und Bezug für Maße und Bedingungen, zum Beispiel eine Mittelachse für ein Fenster.</li>
+      <li>Bedingungen: waagrecht, senkrecht, parallel, rechtwinklig, deckungsgleich, fluchtend, gleich lang, mittig, symmetrisch, fest. Beim Zeichnen schlägt die App passende Bedingungen vor und setzt sie automatisch, etwa rechtwinklig bei einer Wand im 90°-Winkel.</li>
+      <li>Abhängigkeiten: Wird ein Maß geändert, ziehen alle verbundenen Elemente nach. Türen und Fenster hängen an ihrer Wand, Aussparungen an ihrer Fläche, Flächen am Grundriss.</li>
+      <li>Rückmeldung wie im CAD: Farbe zeigt, ob ein Element frei beweglich, vollständig bestimmt oder überbestimmt ist. Widersprüche werden gemeldet, nicht still aufgelöst.</li>
+      <li>Einfach bleibt es so: Bedingungen entstehen meist von selbst, erscheinen als kleine Symbole am Element und lassen sich rechts in den Eigenschaften ansehen und löschen. Wer nur Wände klickt und Längen tippt, muss sie nie anfassen.</li>
+<li>Optional, nicht Pflicht: Türen, Fenster, Treppen, Möbel und Platzhalter lassen sich einfach absetzen und ziehen. Wer will, setzt zusätzlich Maße und Bedingungen, zum Beispiel Fenster mittig zur Wand, Tür 45 cm von der Ecke, Schacht fluchtend zur Wand darüber.</li>
+      <li>Fertige Bauteile wie Möbel haben einen Winkel. Er wird rechts als Zahl eingegeben oder am Drehgriff gezogen und kann sich auf eine Wand beziehen, zum Beispiel 30° zur Nordwand.</li>
+    </ul>
+    <p><b>Löser: geprüft am 09.12.2026</b></p>
+    <ul>
+      <li><b>Entschieden:</b> <a href="https://github.com/Salusoft89/planegcs">planegcs</a> wird verwendet, der Skizzen-Löser aus FreeCAD als WebAssembly. Version 1.3.0, letzte Veröffentlichung 05.10.2026, Datei rund 0,5 MB.</li>
+      <li><b>Test bestanden:</b> Ein schief gezeichnetes Viereck wird mit zwei Maßen zum Raum 620 × 520. Eine Tür bleibt 45 cm von der Ecke, auch wenn die Raumbreite auf 700 geändert wird. Ein Möbel 240 × 95 steht exakt auf 30° und nach Änderung auf 45°. Rechenzeit unter 10 ms. Ein widersprüchliches Maß wird erkannt und die beteiligten Bedingungen werden benannt.</li>
+      <li><b>Grenze gefunden:</b> Die Rechenzeit wächst stark mit der Größe einer Skizze: 360 Elemente 6 ms, 720 Elemente 25 ms, 1440 Elemente 133 ms, bei 2880 Elementen bricht der Löser mit Speichermangel ab. Folge: Jedes Geschoss und jede Raumfläche ist eine eigene Skizze, nie das ganze Haus auf einmal.</li>
+      <li><b>Bietet er alles Nötige?</b> Vorhanden: waagrecht, senkrecht, parallel, rechtwinklig, deckungsgleich, Punkt auf Linie, gleich lang, mittig, symmetrisch, Abstand, Winkel, fest, dazu Anzeigemaße. Selbst zu bauen: Bedingungen beim Zeichnen vorschlagen, Symbole und Farben, Prüfung auf Überschneidungen. Der Löser verhindert nicht, dass ein Möbel in einer Wand steht.</li>
+      <li><b>Lizenz</b> <span class="tag">bitte prüfen</span> LGPL 2.1 oder neuer. Für die eigene Nutzung im Heimnetz sehe ich kein Hindernis. Bei Weitergabe der App müsste die Bibliothek austauschbar bleiben und ihr Quelltext zugänglich sein. Das ist keine Rechtsberatung.</li>
+    </ul>
+    <p><b>Werkzeuge im Grundriss</b></p>
+    <ul>
+      <li>Wand: als Kette zeichnen, Doppelklick oder Esc beendet. Entschieden: Maße gelten standardmäßig als Innenmaß des Raums. Die Bezugslinie lässt sich je Wand auf Achse oder außen umstellen. Dicke und Höhe rechts. Leertaste dreht die Seite um. Wände verbinden sich an Ecken und Kreuzungen selbst.</li>
+      <li>Tür und Fenster: nur auf einer Wand setzbar, gleiten an der Wand entlang. Abstand zur Ecke eintippbar. Die Öffnung entsteht automatisch.</li>
+      <li>Raum: wird aus geschlossenen Wandzügen erkannt und benannt. Fläche und Umfang rechnet die App.</li>
+      <li>Treppe, Möbel, Kamin, Schacht: mit Standardmaß absetzen, dann über Griffe oder Eigenschaften anpassen. Drehen in 15°-Schritten.</li>
+      <li>Bemaßung (steuernd oder nur Anzeige), Hilfslinie, Messen.</li>
+      <li>Hintergrundbild: vorhandenen Plan hinterlegen, über eine bekannte Länge skalieren, abpausen.</li>
+      <li>Bearbeiten: Endpunkt ziehen, angeschlossene Wände gehen mit. Wand teilen. Wand parallel verschieben.</li>
+    </ul>
+    <p><b>Werkzeuge an der Raumfläche</b> (Detail für den Verlegeplan)</p>
+    <ul>
+      <li>Die Fläche kommt aus dem Grundriss. Türen und Fenster erscheinen automatisch als Aussparung und bleiben mit dem Grundriss verknüpft.</li>
+      <li>Aussparung: Rechteck oder Vieleck, zum Beispiel für Kamin, Schacht, Nische oder Podest.</li>
+      <li>Kontur: Jede Fläche ist ein Vieleck. Eckpunkte versetzen oder einfügen, mit Maßen und Bedingungen wie im Grundriss. Flächeninhalt, Plattenzuschnitt und Material rechnen mit der echten Kontur.</li>
+      <li>Startpunkt und Richtung: Ecke oder Linie anklicken, von der aus verlegt wird. Richtung über einen Pfeil drehen.</li>
+      <li>Raster verschieben: das ganze Plattenbild ziehen, bis die Randstücke passen. Zu schmale Randstücke werden markiert.</li>
+      <li>Hilfslinie und Messen. Randabstand und Dehnungsfuge als Wert in den Eigenschaften.</li>
+      <li>Platte anklicken: Zuschnittmaße rechts. Später: Reststücke weiterverwenden, Schnittliste.</li>
+    </ul>
+    <p><b>Decken und Dachschrägen</b> <span class="tag">entschieden</span></p>
+    <ul>
+      <li>Entschieden: Es gibt Räume mit einer Schräge, mit First in der Mitte (zwei Schrägen) und mit waagrechtem Deckenstück oben. Gegenüberliegende Wände sind nicht immer parallel.</li>
+      <li>Die Decke eines Raums besteht aus einer oder mehreren ebenen Deckenflächen. Jede bekommt ihren eigenen Aufbau und Verlegeplan.</li>
+      <li>Eingabe über ein Deckenprofil, also den Querschnitt durch den Raum: Höhe an der ersten Wand, Höhe an der zweiten Wand, dazwischen beliebig viele Knickpunkte mit Abstand und Höhe. Ein Knick ergibt einen First, zwei Knicke ein waagrechtes Stück.</li>
+      <li>Die Richtung der Schräge kommt von einer Bezugslinie im Grundriss, in der Regel der Traufwand, nicht von den Raumwänden. Die Traufwand (Kniestock) ist über ihre Länge gleich hoch. So bleibt jede Deckenfläche eben, auch wenn die Wände schief stehen.</li>
+      <li>Folge bei schiefen Wänden: Eine Wand, die nicht parallel zur Bezugslinie steht, hat an ihren beiden Enden verschiedene Höhen. Die App rechnet das aus und zeigt die Höhe an jeder Raumecke.</li>
+      <li>Kontrolle wie gewünscht: Dachneigung je Deckenfläche, schräge Länge, Höhe an jeder Ecke, Rauminhalt.</li>
+      <li>Der Entwurf zeigt bisher nur den einfachen Fall: eine Schräge von Nord nach Süd.</li>
+    </ul>
+    <p><b>Reihenfolge beim Bauen:</b> 1. Kern mit Ansicht, Fang und Rückgängig. 2. Wand und Auswahl. 3. Löser mit Bemaßung, Hilfslinien und Bedingungen. 4. Türen und Fenster. 5. Räume erkennen. 6. Objekte, Hintergrundbild. 7. Flächen-Editor mit Aussparungen, gleiche Bemaßung und Bedingungen. 8. Startpunkt, Richtung und Raster im Verlegeplan.</p>
+    <p><b>Technik</b> <span class="tag">Vorschlag</span> Zeichnen in 2D mit SVG. Jedes Bauteil ist ein eigenes Element und direkt anklickbar. Falls der Verlegeplan bei sehr vielen Platten träge wird, lässt sich nur diese Ansicht auf Canvas umstellen.</p>
+
+    <h2 id="p-technik">Technik</h2>
+    <ul>
+      <li><b>Entschieden:</b> Die App läuft auf einem eigenen Server in einem LXC-Container. Projekte, Speicherstände und Bibliothek liegen dort, der Browser ist nur die Oberfläche.</li>
+      <li><b>Entschieden:</b> Gespeichert wird in SQLite. Ein einzelner Dienst im Container liefert die Oberfläche aus und schreibt in eine Datenbankdatei. Sicherung: diese eine Datei kopieren.</li>
+      <li><b>Entschieden:</b> Bis zu drei Personen können gleichzeitig arbeiten, auch am selben Projekt.</li>
+      <li><b>Entschieden:</b> Änderungen der anderen kommen live an. Jedes Bauteil wird einzeln gespeichert, der Server schickt jede Änderung sofort an die anderen offenen Browser (WebSocket).</li>
+      <li><b>Entschieden:</b> Bearbeiten zwei Personen dasselbe Bauteil, gilt die letzte Änderung. Die App zeigt an, wer ein Bauteil gerade ausgewählt hat, damit das selten passiert. Kein gleichzeitiges Tippen im selben Feld wie in Google Docs.</li>
+      <li>Verworfen: nur JSON-Dateien wie beim kaalatool. Eine Datei wird immer als Ganzes geschrieben, bei drei Nutzern überschreibt der letzte die anderen.</li>
+      <li><b>Vorschlag</b> <span class="tag">bitte prüfen</span> 3D im Browser mit three.js, aus denselben Daten wie die 2D-Ansicht erzeugt. Im Entwurf ist 3D nur eine einfache Schrägansicht.</li>
+      <li>Import und Export als Datei bleiben, als Sicherung und zum Weitergeben.</li>
+    </ul>
+
+    <h2 id="p-etappen">Etappen</h2>
+    <ol>
+      <li>Entwurf abstimmen (dieser Stand).</li>
+      <li>Grundgerüst: Server im LXC mit SQLite, Live-Abgleich zwischen den Browsern, Namenswahl, drei Spalten, Startseite, Speichern, Duplizieren, Import und Export.</li>
+      <li>Grundriss: Wände, Öffnungen, Räume erkennen, Objekte, Rückgängig.</li>
+      <li>Bibliothek: Materialien mit Kennwerten, Preis und Verlegeart, Aufbauten aus Schichten.</li>
+      <li>Räume: Flächen aus dem Grundriss ableiten, Aufbau aus der Bibliothek zuweisen.</li>
+      <li>Verlegeplan: Platten, Verbände, Aussparungen, Reststücke.</li>
+      <li>Material: Mengen und Kosten je Raumauswahl, Liste exportieren.</li>
+      <li>Installation: vier Gewerke gleichrangig, mit eigenen Symbolen und Listen.</li>
+      <li>Einfache 3D-Ansicht für Grundriss, Räume und Installation, umschaltbar.</li>
+      <li>Später: 3D-Modell mit allem, frei drehbar, Teile ein- und ausblendbar.</li>
+      <li>Feinschliff: Druck und PDF, Bemaßung, Tastaturkürzel.</li>
+    </ol>
+
+    <h2 id="p-annahmen">Annahmen <span class="tag">bitte prüfen</span></h2>
+    <ul>
+      <li>Entschieden: Zugriff nur im Heimnetz, bis zu drei Personen gleichzeitig. Entschieden: keine Anmeldung mit Passwort, jeder wählt nur seinen Namen, damit sichtbar ist, wer was geändert hat.</li>
+      <li>Entschieden: Schräge Geometrie ist von Anfang an dabei. Wände in jedem Winkel, Räume als beliebiges Vieleck, Boden, Decke und Wandflächen als Vieleck. Beispiel im Entwurf: Dachgeschoss mit schräger Innenwand und Dachschräge.</li>
+      <li>Entschieden: Eine Dachschräge wird über die Wandhöhe an zwei gegenüberliegenden Seiten eingegeben. Die App zeigt zur Kontrolle Dachneigung, schräge Deckenlänge und Rauminhalt.</li>
+      <li>Entschieden: Zeichnen zuerst nur mit Maus und Tastatur, Tablet später.</li>
+      <li>Maße in Zentimetern, Schichtdicken in Millimetern.</li>
+      <li>Preise je Material in der Bibliothek, je m², bei Lattung je Meter, bei Schüttung je m³. Entschieden: nur Materialpreise, keine Lohnkosten.</li>
+      <li>Kennwerte und Preise im Entwurf sind Beispielwerte, keine Herstellerangaben.</li>
+      <li>Mengen und Kosten sind Planungshilfe und ersetzen keine Fachplanung, vor allem bei Elektro, Wasser, Heizung und Lüftung.</li>
+    </ul>
+    </div></div>`;
+  },
+  right(){
+    return P('Entwurf','Offene Fragen',`<p>Zurzeit keine. Der nächste Schritt ist offen: Deckenprofil im Entwurf zeigen oder mit dem Bauen beginnen.</p>`,B('Zum Entwurf','go','start','full'));
+  }
+};
+
+function render(part){
+  const v = ((!rooms.length || (S.view==='installation'&&S.floor!=='EG')) && TABNAME[S.view]) ? emptyFloor : V[S.view];
+  const side = (k,name,html) => `<button class="tgl" data-act="side" data-arg="${k}" aria-label="${name} ${S.ui[k]?'einklappen':'ausklappen'}" title="${name} ${S.ui[k]?'einklappen':'ausklappen'}">${(k==='l')===!!S.ui[k]?'‹':'›'}</button>`+(S.ui[k]?`<div class="rz" data-rz="${k}" title="Ziehen ändert die Breite, Doppelklick setzt zurück"></div>`+html():`<span class="vlabel">${name}</span>`);
+  for(const [k,pr] of [['l','--lw'],['r','--rw']]) S.ui[k]&&S.wd[k] ? $('#app').style.setProperty(pr,S.wd[k]+'px') : $('#app').style.removeProperty(pr);
+  $('#app').className = (S.ui.l?'':'nl ')+(S.ui.r?'':'nr');
+  if(!part){ renderTop(); $('#right').innerHTML = side('r','Eigenschaften',v.right); }
+  if(!part||part==='left') $('#left').innerHTML = side('l','Auswahl',v.left);
+  $('#center').innerHTML = v.center();
+}
+function go(v){
+  if(!VIEWS.includes(v)) v = 'start';
+  S.view = v;
+  try{ if(location.hash.slice(1)!==v) history.replaceState(null,'','#'+v); }catch(e){}
+  render();
+}
+
+/* ---------- Bedienung ---------- */
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2,'0'); return `${p(d.getDate())}.${p(d.getMonth()+1)}.${d.getFullYear()}, ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const A = {
+  go, todo,
+  proj(i){ S.proj=+i; S.save=0; S.startSel='p'; render(); },
+  savesel(i){ S.save=+i; S.startSel='s'; render(); },
+  open(){ if(S.startSel!=='s') S.save=0; go('grundriss'); },
+  opensave(i){ S.save=+i; go('grundriss'); },
+  newproj(){ projects.push({name:'Neues Projekt',info:'',saves:[]}); S.proj=projects.length-1; S.startSel='p'; render(); toast('Projekt angelegt'); },
+  dupproj(){ const p=projects[S.proj]; projects.splice(S.proj+1,0,{...p,name:p.name+' (Kopie)',saves:p.saves.map(s=>({...s}))}); S.proj++; render(); toast('Projekt dupliziert'); },
+  delproj(){ projects.splice(S.proj,1); S.proj=Math.max(0,S.proj-1); S.startSel='p'; render(); toast('Projekt gelöscht'); },
+  dupsave(){ const p=projects[S.proj], s=p.saves[S.save]; p.saves.splice(S.save,0,{...s,name:s.name+' (Kopie)',date:stamp()}); render(); toast('Speicherstand dupliziert'); },
+  delsave(){ const p=projects[S.proj]; p.saves.splice(S.save,1); S.save=0; S.startSel='p'; render(); toast('Speicherstand gelöscht'); },
+  save(){ const p=projects[S.proj]; p.saves.unshift({name:'Stand '+(p.saves.length+1),date:stamp(),note:''}); S.save=0; renderTop(); toast('Speicherstand angelegt'); },
+  floor(f){ setFloor(f); render(); },
+  tool(t){ S.tool=t; render(); if(t!=='Auswahl') todo('Werkzeug '+t); },
+  g(id){ S.g=id; S.tool='Auswahl'; render(); },
+  openroom(id){ S.room=id; S.surf='boden'; go('raum'); },
+  gew(k){ S.gew=k; S.vis[k]=1; S.inst=GEW[k].items[0].id; render(); },
+  inst(id){ S.inst=id; render(); },
+  room(id){ S.room=id; S.surf='boden'; S.view==='verlegeplan'&&!plateOf(aufOf(room(id),surfs(room(id))[0])) ? go('raum') : render(); },
+  surf(id){ S.surf=id; go('raum'); },
+  dim(d){ S.dim=d; render('center'); },
+  side(k){ S.ui[k] = S.ui[k]?0:1; render(); },
+  set(a){ const [k,v] = a.split(':'); S.set[k] = v; applySet(); render('center'); },
+  setcat(c){ S.set.cat = c; render(); },
+  setsides(){ S.ui = {l:1,r:1}; S.wd = {l:0,r:0}; saveWd(); render(); toast('Seitenleisten zurückgesetzt'); },
+  camreset(){ Object.assign(CAM,CAM0); render('center'); },
+  vplayer(k){ S.vpLayer=k; go('verlegeplan'); },
+  libtab(t){ S.lib={tab:t,sel:Object.keys(t==='mat'?MAT:aufbau)[0]}; render(); },
+  libmat(k){ S.lib={tab:'mat',sel:k}; go('bibliothek'); },
+  libauf(k){ S.lib={tab:'auf',sel:k}; go('bibliothek'); },
+  matsel(n){ S.matSel=n; render(); },
+  matall(v){ S.mat = new Set(+v?rooms.map(r=>r.id):[]); render(); },
+  scroll(id){ const e=document.getElementById(id); e&&e.scrollIntoView({behavior:'smooth',block:'start'}); }
+};
+document.addEventListener('click',e=>{
+  if(swallow) return;
+  if(e.target.closest('input,select')) return;
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  const inner = e.target.closest('button'); if(inner && inner!==b && inner.dataset.act){ e.stopPropagation(); }
+  const t = (inner&&inner.dataset.act)?inner:b;
+  A[t.dataset.act] && A[t.dataset.act](t.dataset.arg);
+});
+/* Breite der Seitenleisten ziehen, Doppelklick setzt zurück. Die Breite merkt sich der Browser. */
+try{ Object.assign(S.wd,JSON.parse(localStorage.getItem('hausplaner-breiten')||'{}')); }catch(e){}
+const saveWd = () => { try{ localStorage.setItem('hausplaner-breiten',JSON.stringify(S.wd)); }catch(e){} };
+let rz = null;
+document.addEventListener('pointerdown',e=>{
+  const h = e.target.closest && e.target.closest('.rz'); if(!h) return;
+  const k = h.dataset.rz; rz = {k,x:e.clientX,w:$(k==='l'?'#left':'#right').getBoundingClientRect().width}; h.classList.add('on'); document.body.classList.add('rzing'); e.preventDefault();
+});
+document.addEventListener('pointermove',e=>{
+  if(!rz) return;
+  const d = (e.clientX-rz.x)*(rz.k==='l'?1:-1);
+  S.wd[rz.k] = Math.round(Math.min(Math.max(rz.w+d,150),Math.min(520,innerWidth*0.4)));
+  $('#app').style.setProperty(rz.k==='l'?'--lw':'--rw',S.wd[rz.k]+'px');
+});
+document.addEventListener('pointerup',()=>{ if(!rz) return; rz = null; document.body.classList.remove('rzing'); document.querySelectorAll('.rz.on').forEach(x=>x.classList.remove('on')); saveWd(); });
+document.addEventListener('dblclick',e=>{ const h = e.target.closest && e.target.closest('.rz'); if(!h) return; S.wd[h.dataset.rz] = 0; saveWd(); render(); });
+/* 3D: Ziehen dreht, Umschalt + Ziehen (oder mittlere Taste) verschiebt, Mausrad zoomt */
+let drag = null, swallow = false;
+document.addEventListener('pointerdown',e=>{
+  const sv = e.target.closest && e.target.closest('svg[data-3d]'); if(!sv || e.button>1) return;
+  const r = sv.getBoundingClientRect(), vb = sv.viewBox.baseVal;
+  drag = {x:e.clientX,y:e.clientY,pan:e.shiftKey||e.button===1,k:Math.max(vb.width/r.width,vb.height/r.height),moved:false,raf:0};
+});
+document.addEventListener('pointermove',e=>{
+  if(!drag) return;
+  const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
+  if(!drag.moved && Math.hypot(dx,dy)<4) return;
+  drag.moved = true; drag.x = e.clientX; drag.y = e.clientY;
+  if(drag.pan){ CAM.px -= dx*drag.k; CAM.py -= dy*drag.k; }
+  else { CAM.yaw = (CAM.yaw-dx*0.4)%360; CAM.pitch = Math.min(85,Math.max(10,CAM.pitch+dy*0.3)); }
+  if(!drag.raf) drag.raf = requestAnimationFrame(()=>{ if(drag) drag.raf = 0; render('center'); });
+});
+const dragEnd = () => { if(drag && drag.moved){ swallow = true; setTimeout(()=>swallow=false,0); } drag = null; };
+document.addEventListener('pointerup',dragEnd); document.addEventListener('pointercancel',dragEnd);
+document.addEventListener('wheel',e=>{
+  if(!(e.target.closest && e.target.closest('svg[data-3d]'))) return;
+  e.preventDefault(); CAM.zoom = Math.min(5,Math.max(0.4,CAM.zoom*(e.deltaY<0?1.1:1/1.1))); render('center');
+},{passive:false});
+document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches('div[data-act]')){ e.preventDefault(); A[e.target.dataset.act](e.target.dataset.arg); } });
+document.addEventListener('input',e=>{
+  const k = e.target.dataset.bind; if(!k) return;
+  const val = e.target.value, num = parseFloat(val.replace(',','.'));
+  if(k.startsWith('vp.')){ const r=room(S.room), s=surfs(r).find(x=>x.id===S.surf), v=vpOf(r,s); if(v&&isFinite(num)){ v[k.slice(3)]=num; render('center'); } }
+  else if(k.startsWith('lib.')){ const f=k.slice(4), m=MAT[S.lib.sel];
+    if(f==='name'){ m.name=val; render('left'); } else if(val.trim()===''){ m[f]=null; render('center'); } else if(isFinite(num)&&num>=0){ m[f]=num; render('center'); } }
+  else if(k==='auf.name'){ aufbau[S.lib.sel].name=val; render('left'); }
+  else if(k.startsWith('lay.')){ if(isFinite(num)&&num>=0){ aufbau[S.lib.sel].raw[+k.slice(4)][1]=num; render('center'); } }
+  else if(k.startsWith('rh.')){ const rr = S.view==='grundriss' ? room(G[S.g].room) : room(S.room);
+    if(isFinite(num)&&num>0){ rr[k.slice(3)] = num; render(S.view==='grundriss'?'center':'left'); const el = document.getElementById('f-dachneigung'); if(el) el.value = fmt(slope(rr),1); } }
+  else if(k==='waste'){ if(isFinite(num)&&num>=0){ waste[S.matSel]=num; render('center'); } }
+  else if(k.startsWith('proj.')){ projects[S.proj][k.slice(5)]=val; render('left'); }
+  else if(k.startsWith('save.')){ projects[S.proj].saves[S.save][k.slice(5)]=val; render('center'); }
+});
+document.addEventListener('change',e=>{
+  const k = e.target.dataset.change; if(!k) return;
+  if(k.startsWith('vis.')){ S.vis[k.slice(4)] = e.target.checked?1:0; render('center'); }
+  else if(k.startsWith('m3.')){ S.m3[k.slice(3)] = e.target.checked?1:0; render(); }
+  else if(k.startsWith('mat.')){ e.target.checked ? S.mat.add(k.slice(4)) : S.mat.delete(k.slice(4)); render(); }
+  else if(k.startsWith('lib.')){ const m=MAT[S.lib.sel]; m[k.slice(4)]=e.target.value;
+    if(m.art==='platten'){ m.l??=100; m.b??=50; m.verband??='halb'; m.fuge??=0; }
+    if(m.art==='lattung'){ m.lb??=5; m.lh??=3; m.achs??=40; } if(m.art==='schuettung'){ m.verd??=10; } render(); }
+  else if(k==='aufbau'){ ov[S.room+'.'+S.surf] = e.target.value; render(); }
+  else if(k.startsWith('vp.')){ const r=room(S.room), s=surfs(r).find(x=>x.id===S.surf); vpOf(r,s)[k.slice(3)] = e.target.value; render('center'); }
+});
+try{ Object.assign(S.set,JSON.parse(localStorage.getItem('hausplaner-einstellungen')||'{}')); }catch(e){}
+applySet();
+addEventListener('hashchange',()=>{ const v=location.hash.slice(1); if(VIEWS.includes(v)&&v!==S.view){ S.view=v; render(); } });
+go(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'start');
+</script>
+</body>
+</html>
