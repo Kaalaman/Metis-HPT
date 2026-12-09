@@ -22,6 +22,7 @@ import {
   setzeDeckenprofil,
   setzeRaumHoehe,
   setzeRaumName,
+  setzeVerfahren,
   speicherePlan,
   startpunktModus,
   waehleFlaeche,
@@ -39,6 +40,8 @@ import {
   stueckliste,
   z,
 } from "./logik.ts";
+
+import { SystemEinstellungen, SystemErgebnisAnzeige } from "./system.tsx";
 
 /** Rechte Spalte: Eigenschaften des Raums, der Fläche oder des Verlegeplans. */
 
@@ -577,6 +580,44 @@ function PlanEigenschaften(p: { r: RaumInfo; f: FlaecheInfo; s: SchichtInfo }) {
     </>
   );
 
+  // Platten: Wahl des Verfahrens. Standard ist die System-Verlegung (Reihen mit Versatz, Reste, Leisten).
+  const verfahrenWahl =
+    s.plan.art === "platten" ? (
+      <>
+        <h3 class="rm-h">Verfahren</h3>
+        <Segment
+          label="Verlegeverfahren"
+          optionen={[
+            ["system", "Reihen mit Versatz"],
+            ["raster", "Einfaches Raster"],
+          ]}
+          wert={s.plan.verfahren === "system" ? "system" : "raster"}
+          onChange={(w) => setzeVerfahren(w)}
+        />
+        <Klein>
+          {s.plan.verfahren === "system"
+            ? "Reihen mit Mindestversatz zur Vorreihe, Reststücke beginnen die nächste Reihe, Stoßlagen werden optimiert; je nach System mit Leisten zwischen den Reihen. Verlegt wird längs oder quer zur Fläche."
+            : "Festes Raster mit freiem Winkel, Startpunkt, Fuge und festem Verband (z. B. für Beläge mit Fuge). Ohne Mindestversatz, Optimierung und Leisten."}
+        </Klein>
+      </>
+    ) : null;
+
+  if (re.art === "system" && s.plan.art === "platten") {
+    return (
+      <P art={art} titel={titel} aktionen={aktionen}>
+        <Klein>
+          Schicht {s.index + 1}, {z(s.schicht.dicke_mm, 1, "mm")} · {f.name}
+        </Klein>
+        {verfahrenWahl}
+        <SystemEinstellungen re={re} voreinstellung={s.plan.system?.voreinstellung ?? null} flaechenArt={f.art} />
+        {m?.hinweis ? <Hinweis>Hinweis am Material: {m.hinweis}</Hinweis> : null}
+
+        <h3 class="rm-h">Ergebnis</h3>
+        <SystemErgebnisAnzeige re={re} />
+      </P>
+    );
+  }
+
   if (re.art === "platten" && s.plan.art === "platten") {
     const e = re.einstellungen;
     const vorschlag = s.plan.formatQuelle === "vorschlag";
@@ -585,6 +626,7 @@ function PlanEigenschaften(p: { r: RaumInfo; f: FlaecheInfo; s: SchichtInfo }) {
         <Klein>
           Schicht {s.index + 1}, {z(s.schicht.dicke_mm, 1, "mm")} · {f.name}
         </Klein>
+        {verfahrenWahl}
         <h3 class="rm-h">Format</h3>
         <Segment
           label="Herkunft des Formats"

@@ -1,5 +1,6 @@
 /**
- * Reststück-Weiterverwendung, Stückliste und Schnittliste.
+ * Reststück-Weiterverwendung, Stückliste und Schnittliste – zum EINFACHEN RASTER (layout.ts).
+ * Die System-Verlegung (`./system/`) zählt ihr Stückgut selbst (system/stueckliste.ts).
  *
  * Verfahren (bewusst einfach und nachvollziehbar):
  *  - Jede ganze Platte ist eine Platte.

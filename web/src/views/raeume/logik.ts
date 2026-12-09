@@ -68,15 +68,19 @@ export interface NeuerPlan {
 }
 
 /**
- * Neuer Plattenplan. Hat das Material ein Format, gilt es als Vorschlag; sonst beginnt der Plan
- * mit eigener Eingabe und leerem Format (es wird keines angenommen).
+ * Neuer Plattenplan. Neue Pläne beginnen im Verfahren "system" (Reihen mit Versatz, Reste,
+ * Leisten) ohne Voreinstellung und ohne eigene Werte: Die Werte kommen aus der Verlegeregel bzw.
+ * dem Format des Materials, was fehlt, bleibt leer und wird im Plan gemeldet.
+ * Die Einstellungen des einfachen Rasters werden wie bisher mit angelegt (zum Umschalten):
+ * Hat das Material ein Format, gilt es dort als Vorschlag; sonst eigene Eingabe mit leerem Format.
  */
 export function neuerPlattenPlan(m: Material): NeuerPlan {
   const v = vorschlagAusMaterial(m);
+  const system = { verfahren: "system" as const, system: { voreinstellung: null, eigene: {} } };
   if (v.status === "ok") {
-    return { plan: { art: "platten", materialId: m.id, formatQuelle: "vorschlag", einstellungen: v.einstellungen }, hinweise: v.hinweise };
+    return { plan: { art: "platten", materialId: m.id, formatQuelle: "vorschlag", einstellungen: v.einstellungen, ...system }, hinweise: v.hinweise };
   }
-  return { plan: { art: "platten", materialId: m.id, formatQuelle: "eigen", einstellungen: einstellungenMitFormat(0, 0) }, hinweise: [v.grund] };
+  return { plan: { art: "platten", materialId: m.id, formatQuelle: "eigen", einstellungen: einstellungenMitFormat(0, 0), ...system }, hinweise: [v.grund] };
 }
 
 /** Neuer Lattungsplan; der Achsabstand kommt nur aus dem Material, wenn er dort hinterlegt ist. */

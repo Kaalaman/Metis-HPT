@@ -76,6 +76,8 @@ import { berechneLattung, type LattungEinstellungen, type LattungErgebnis } from
 import { berechneLayout, type VerlegeLayout } from "../../../shared/verlegeplan/layout.ts";
 import { vorschlagAusMaterial, type VerlegeEinstellungen } from "../../../shared/verlegeplan/model.ts";
 import { berechneResteAusLayout, type ResteErgebnis } from "../../../shared/verlegeplan/reste.ts";
+import { berechneSystemVerlegung, type SystemVerlegung } from "../../../shared/verlegeplan/system/index.ts";
+import { vorgabenAusRegel, type RegelEingang, type SystemVorgaben, type SystemWahl } from "../../../shared/verlegeplan/system/vorgaben.ts";
 import * as sync from "../sync.ts";
 
 type Pkt = { x: number; y: number };
@@ -460,9 +462,26 @@ export function berechneRaeume(elemente: readonly ElementEingang[], geschosse?: 
  *   "vorschlag" = Format bzw. Achsabstand folgen dem Material der Bibliothek (auch späteren
  *                 Änderungen dort); die gespeicherten Zahlen sind dann nur der letzte Stand.
  *   "eigen"     = der Nutzer hat den Wert für diese Schicht selbst eingegeben.
+ *
+ * Platten – `verfahren`:
+ *   "system" = Reihen mit Mindestversatz, Reststück-Nutzung, Optimierung und – je nach System –
+ *              Leisten (shared/verlegeplan/system, übernommen aus docs/referenz/planer.html).
+ *              Standard für neue Pläne. Gespeichert wird in `system` nur die gewählte
+ *              Voreinstellung und was der Nutzer selbst eingegeben hat; alles andere folgt der
+ *              Verlegeregel bzw. dem Material (auch späteren Änderungen dort).
+ *   "raster" oder fehlend = einfaches Raster (`einstellungen`; freier Winkel, Fuge, fester Verband).
+ *              Ältere Pläne haben kein `verfahren` und bleiben beim Raster.
+ * `einstellungen` bleibt beim Wechsel erhalten, damit man ohne Verlust zurückschalten kann.
  */
 export type VerlegeplanGespeichert =
-  | { art: "platten"; materialId: string; formatQuelle: "vorschlag" | "eigen"; einstellungen: VerlegeEinstellungen }
+  | {
+      art: "platten";
+      materialId: string;
+      formatQuelle: "vorschlag" | "eigen";
+      einstellungen: VerlegeEinstellungen;
+      verfahren?: "raster" | "system";
+      system?: SystemWahl;
+    }
   | { art: "lattung"; materialId: string; achsQuelle: "vorschlag" | "eigen"; einstellungen: LattungEinstellungen };
 
 /** Welche Art Verlegeplan eine Schicht bekommt; null = keiner (Menge nur über die Fläche). */
@@ -496,7 +515,38 @@ export type VerlegeRechnung =
       grund: string | null;
       hinweise: string[];
     }
+  | {
+      /** Platten im Verfahren "system". */
+      art: "system";
+      /** Die gespeicherten Raster-Einstellungen (unbenutzt, nur für das Zurückschalten). */
+      einstellungen: VerlegeEinstellungen;
+      /** Wirksame Parameter mit Herkunft je Wert, Belegen und Hinweisen zu fehlenden Werten. */
+      vorgaben: SystemVorgaben;
+      /** Gezeichnete Stücke (Platten, Leisten), Kennzahlen und Stücklisten. */
+      verlegung: SystemVerlegung;
+      grund: string | null;
+      /** Hinweise und Verstöße der Rechnung (ohne die Hinweise zu den Vorgaben). */
+      hinweise: string[];
+    }
   | { art: "lattung"; einstellungen: LattungEinstellungen; ergebnis: LattungErgebnis; grund: string | null; hinweise: string[] };
+
+/** Zusätzliche Angaben für `rechneVerlegeplan` (nur das Verfahren "system" benutzt sie). */
+export interface VerlegeZusatz {
+  /** Regelsatz der Verlegeregeln für dieses Material und diese Fläche; null/fehlend = keiner. */
+  regel?: RegelEingang | null;
+  /** Dicke der Schicht (wählt ein Deckmaß je Dicke). */
+  dicke_mm?: number | null;
+  /** Optimierung nicht neu rechnen (nur gemerkte Ergebnisse). */
+  schnell?: boolean;
+}
+
+/** Liefert den Regelsatz zu einem Material auf einer Fläche (boden, wand, decke) oder null. */
+export type RegelVon = (materialId: string, flaechenart: FlaecheInfo["art"]) => RegelEingang | null | undefined;
+
+/** Wirksame Parameter eines System-Plans (Regel + Voreinstellung + eigene Eingaben). */
+export function systemVorgaben(plan: Extract<VerlegeplanGespeichert, { art: "platten" }>, material: Material | undefined, zusatz: VerlegeZusatz = {}): SystemVorgaben {
+  return vorgabenAusRegel(zusatz.regel ?? null, plan.system ?? null, { format: material?.format ?? null, dicke_mm: zusatz.dicke_mm ?? null });
+}
 
 /**
  * Einen gespeicherten Verlegeplan für eine Fläche rechnen.
@@ -507,8 +557,21 @@ export function rechneVerlegeplan(
   flaeche: Pick<FlaecheInfo, "polygon" | "aussparungen">,
   plan: VerlegeplanGespeichert,
   material: Material | undefined,
+  zusatz: VerlegeZusatz = {},
 ): VerlegeRechnung {
   const f = { punkte: flaeche.polygon, aussparungen: flaeche.aussparungen };
+  if (plan.art === "platten" && plan.verfahren === "system") {
+    const vorgaben = systemVorgaben(plan, material, zusatz);
+    const verlegung = berechneSystemVerlegung(f, vorgaben.parameter, vorgaben.grenzen, { schnell: zusatz.schnell });
+    return {
+      art: "system",
+      einstellungen: plan.einstellungen,
+      vorgaben,
+      verlegung,
+      grund: verlegung.status === "ok" ? null : (verlegung.grund ?? "Verlegeplan nicht berechenbar"),
+      hinweise: verlegung.hinweise,
+    };
+  }
   if (plan.art === "platten") {
     let e = plan.einstellungen;
     if (plan.formatQuelle === "vorschlag") {
@@ -546,11 +609,21 @@ export function rechneVerlegeplan(
  * es nicht mehr gibt) bekommen `aufbau: null`. Für Schichten mit gespeichertem, berechenbarem
  * Verlegeplan kommt das Ergebnis mit: Platten als Stück einschließlich angeschnittener Platten
  * (Reststück-Rechnung), Lattung als Länge und – mit Lieferlänge – Stück.
+ *
+ * Verfahren "system": Platten zählen mit der Bestellmenge des Plans (Stückgut einschließlich
+ * Verschnittzuschlag des Plans). LEISTEN zählen nur, wenn das Zubehör der Verlegeregel einem
+ * Material zugeordnet ist (`material_id`): Dann bekommt die Fläche eine zusätzliche Schicht
+ * dieses Materials mit Dicke 0 und dem Leistenbedarf als Lattungs-Ergebnis (Länge und Stück) –
+ * so zählt die Material-Ansicht sie ohne eigene Sonderregel (das Leisten-Material braucht dafür
+ * die Verlegeart "Lattung" oder "Profile"). Ohne Zuordnung erscheinen die Leisten nur in der
+ * Stückliste des Plans ("Leisten (ohne Material)") und nicht in Mengen und Kosten.
+ * `regelVon` liefert die Verlegeregel je Material; fehlt es, wird ohne Regel gerechnet.
  */
 export function mengenFlaechen(
   flaechen: readonly FlaecheInfo[],
   aufbauVon: (id: string) => Aufbau | undefined,
   materialVon: (id: string) => Material | undefined,
+  regelVon?: RegelVon,
 ): MengenFlaeche[] {
   return flaechen.map((f) => {
     const aufbau = f.aufbauId ? aufbauVon(f.aufbauId) : undefined;
@@ -565,13 +638,23 @@ export function mengenFlaechen(
     if (!aufbau || !f.element) return m;
     const ergebnisse: Record<number, VerlegeErgebnis | undefined> = {};
     let hat = false;
+    const leisten: { materialId: string; laenge_m: number; stueck: number }[] = [];
     aufbau.schichten.forEach((s, i) => {
       const plan = leseVerlegeplan(f.element?.data, i, s.materialId);
       if (!plan) return;
       const material = materialVon(s.materialId);
       if (!material || schichtArt(material.verlegeart) !== plan.art) return;
-      const r = rechneVerlegeplan(f, plan, material);
+      const r = rechneVerlegeplan(f, plan, material, { regel: regelVon?.(s.materialId, f.art) ?? null, dicke_mm: s.dicke_mm });
       if (r.grund != null) return;
+      if (r.art === "system") {
+        const e = r.verlegung.ergebnis;
+        if (!e) return;
+        ergebnisse[i] = { art: "platten", platten_stueck: e.plattenBestellung };
+        hat = true;
+        const lm = r.vorgaben.leiste?.materialId;
+        if (lm && e.leistenAnzahl > 0) leisten.push({ materialId: lm, laenge_m: e.leistenMeter, stueck: e.leistenBestellung });
+        return;
+      }
       if (r.art === "platten" && r.reste) {
         ergebnisse[i] = { art: "platten", platten_stueck: r.reste.platten_stueck };
         hat = true;
@@ -580,6 +663,15 @@ export function mengenFlaechen(
         hat = true;
       }
     });
+    if (leisten.length > 0) {
+      // Leisten als zusätzliche Schichten (Dicke 0) mit Lattungs-Ergebnis, siehe Kopfkommentar.
+      const schichten = [...aufbau.schichten];
+      for (const l of leisten) {
+        ergebnisse[schichten.length] = { art: "lattung", laenge_m: l.laenge_m, lieferlaengen_stueck: l.stueck };
+        schichten.push({ materialId: l.materialId, dicke_mm: 0 });
+      }
+      m.aufbau = schichten;
+    }
     if (hat) m.verlegeErgebnisse = ergebnisse;
     return m;
   });

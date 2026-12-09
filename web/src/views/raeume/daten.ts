@@ -13,6 +13,9 @@ import {
   type VerlegeRechnung,
   type VerlegeplanGespeichert,
 } from "../../modell/raumdaten.ts";
+import { verlegeregelnFuer } from "../../modell/verlegeregeln.ts";
+import type { SystemParameter } from "../../../../shared/verlegeplan/system/parameter.ts";
+import type { VerlegeregelRecord } from "../../../../shared/verlegeregeln.ts";
 import { geschossId } from "../../state.ts";
 import * as sync from "../../sync.ts";
 import { aufbauVon, materialVon } from "../bibliothek/index.tsx";
@@ -79,12 +82,28 @@ export const schicht = computed<SchichtInfo | null>(() => {
   return s && s.planArt ? s : null;
 });
 
+/**
+ * Verlegeregel (recherchierte Herstellerregel) zu einem Material auf einer Fläche: der erste
+ * Regelsatz für diese Anwendung, sonst ein allgemeiner; null, wenn keiner zugeordnet ist.
+ * Liest das Signal der Verlegeregeln.
+ */
+export function regelVon(materialId: string, flaechenart: "boden" | "wand" | "decke"): VerlegeregelRecord | null {
+  return verlegeregelnFuer(materialId, flaechenart)[0] ?? null;
+}
+
+/** Die Verlegeregel zur gewählten Schicht (null: keine Schicht oder kein Regelsatz). */
+export const regel = computed<VerlegeregelRecord | null>(() => {
+  const f = flaeche.value;
+  const s = schicht.value;
+  return f && s?.material ? regelVon(s.material.id, f.art) : null;
+});
+
 /** Der gerechnete Verlegeplan der gewählten Schicht (null: keine Schicht gewählt oder noch kein Plan angelegt). */
 export const rechnung = computed<VerlegeRechnung | null>(() => {
   const f = flaeche.value;
   const s = schicht.value;
   if (!f || !s?.plan) return null;
-  return rechneVerlegeplan(f, s.plan, s.material);
+  return rechneVerlegeplan(f, s.plan, s.material, { regel: regel.value, dicke_mm: s.schicht.dicke_mm });
 });
 
 // ---------- Auswahl ----------
@@ -170,6 +189,42 @@ export function aendereEinstellungen(teil: Record<string, unknown>, mehr: Record
   if (!f || !s?.plan) return;
   const plan = { ...s.plan, ...mehr, einstellungen: { ...s.plan.einstellungen, ...teil } } as VerlegeplanGespeichert;
   speicherePlan(f, s.index, plan);
+}
+
+// ---------- System-Verlegung (Reihen mit Versatz, Leisten) ----------
+
+function aendereSystemPlan(aendern: (wahl: { voreinstellung: string | null; eigene: Partial<SystemParameter> }) => { voreinstellung: string | null; eigene: Partial<SystemParameter> }, verfahren: "raster" | "system" = "system"): void {
+  const f = flaeche.peek();
+  const s = schicht.peek();
+  if (!f || !s?.plan || s.plan.art !== "platten") return;
+  const alt = { voreinstellung: s.plan.system?.voreinstellung ?? null, eigene: { ...(s.plan.system?.eigene ?? {}) } };
+  speicherePlan(f, s.index, { ...s.plan, verfahren, system: aendern(alt) });
+}
+
+/** Verfahren des Plattenplans umschalten; die Einstellungen des anderen Verfahrens bleiben gespeichert. */
+export function setzeVerfahren(verfahren: "raster" | "system"): void {
+  aendereSystemPlan((w) => w, verfahren);
+  startpunktModus.value = false;
+}
+
+/** Voreinstellung wählen (null = keine). Eigene Eingaben bleiben bestehen und gehen weiter vor. */
+export function setzeVoreinstellung(id: string | null): void {
+  aendereSystemPlan((w) => ({ ...w, voreinstellung: id }));
+}
+
+/** Einen Wert selbst eingeben; `null` nimmt die eigene Eingabe zurück (der Wert folgt wieder Voreinstellung bzw. Regel). */
+export function setzeEigenenWert<K extends keyof SystemParameter>(k: K, wert: SystemParameter[K] | null): void {
+  aendereSystemPlan((w) => {
+    const eigene = { ...w.eigene };
+    if (wert === null) delete eigene[k];
+    else eigene[k] = wert;
+    return { ...w, eigene };
+  });
+}
+
+/** Alle eigenen Eingaben zurücknehmen. */
+export function verwerfeEigeneWerte(): void {
+  aendereSystemPlan((w) => ({ ...w, eigene: {} }));
 }
 
 /** Startpunkt des gewählten Verlegeplans setzen (Klick in die Fläche). */

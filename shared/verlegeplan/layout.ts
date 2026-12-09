@@ -1,5 +1,11 @@
 /**
- * Platten einer Fläche berechnen.
+ * Platten einer Fläche berechnen – EINFACHES RASTER.
+ *
+ * Dieses Verfahren legt ein festes Raster (freier Winkel, Startpunkt, Fuge, fester Verband) und
+ * schneidet jede Platte exakt an der Kontur. Es kennt keinen Mindestversatz, keine Optimierung
+ * und keine Leisten. Das Standardverfahren für Platten ist die System-Verlegung in
+ * `./system/` (übernommen aus docs/referenz/planer.html). Das einfache Raster bleibt für Beläge
+ * mit Fuge, schräge Verlegung und bestehende Pläne.
  *
  * Raster: Die u-Achse läuft entlang der Verlegerichtung (`winkel_grad` gegen
  * die x-Achse der Fläche), v quer dazu. Die Platte Reihe j, Spalte i liegt bei

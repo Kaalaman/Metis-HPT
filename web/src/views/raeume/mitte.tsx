@@ -21,6 +21,7 @@ import {
 } from "./daten.ts";
 import { baueGeschossSzene, baueRaumSzene, hatHoehe } from "./drei.ts";
 import { abwicklung, pfadText, punkteText, z } from "./logik.ts";
+import { SystemBild } from "./system.tsx";
 
 /**
  * Mittlere Spalte: Raumübersicht mit Abwicklung oder die gewählte Fläche mit Verlegeplan (2D),
@@ -133,6 +134,7 @@ function Raumuebersicht(p: { r: RaumInfo }) {
 
 function PlanBild(p: { rechnung: VerlegeRechnung }) {
   const r = p.rechnung;
+  if (r.art === "system") return <SystemBild re={r} />;
   if (r.art === "platten") {
     return (
       <g>
@@ -165,7 +167,7 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
   const d = f.detail;
   const s = schicht.value;
   const re = rechnung.value;
-  const klickbar = startpunktModus.value && !!s?.plan;
+  const klickbar = startpunktModus.value && !!s?.plan && re?.art !== "system";
   const b = d.breite_cm;
   const h = d.hoehe_cm;
   const rand = Math.max(b, h) * 0.05 + 8;
@@ -239,6 +241,20 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
             <Wert name="Verschnitt">{z(re.reste?.verschnitt_prozent, 1, "%")}</Wert>
           </>
         ) : null}
+        {re?.art === "system" && !re.grund && re.verlegung.ergebnis ? (
+          <>
+            <Wert name="Platten">{z(re.verlegung.ergebnis.plattenBestellung, 0)}</Wert>
+            <Wert name="ganze">{z(re.verlegung.ergebnis.plattenGanz, 0)}</Wert>
+            <Wert name="Zuschnitte">{z(re.verlegung.ergebnis.plattenZuschnitte, 0)}</Wert>
+            <Wert name="Verschnitt">{z(re.verlegung.ergebnis.plattenVerschnitt_prozent, 1, "%")}</Wert>
+            {!re.verlegung.ergebnis.ohneLeisten ? (
+              <>
+                <Wert name="Leisten">{z(re.verlegung.ergebnis.leistenBestellung, 0)}</Wert>
+                <Wert name="Leisten Länge">{z(re.verlegung.ergebnis.leistenMeter, 2, "m")}</Wert>
+              </>
+            ) : null}
+          </>
+        ) : null}
         {re?.art === "lattung" && !re.grund ? (
           <>
             <Wert name="Latten">{z(re.ergebnis.anzahl, 0)}</Wert>
@@ -269,7 +285,7 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
             </polygon>
           ))}
           <polygon class="rm-umriss" points={punkteText(f.polygon)} />
-          {start && re && !re.grund ? (
+          {start && re && !re.grund && re.art !== "system" ? (
             <g class="rm-start">
               <line x1={start.x} y1={start.y} x2={start.x + Math.cos(winkel) * pfeil} y2={start.y + Math.sin(winkel) * pfeil} />
               <circle cx={start.x} cy={start.y} r={pfeil * 0.14} />
@@ -293,6 +309,9 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
               : "Boden in Draufsicht wie im Grundriss. "}
           Gestrichelt: Öffnungen und Aussparungen.
           {re?.art === "platten" && !re.grund ? " Weiß: ganze Platten. Getönt: Zuschnitte. Rot umrandet: kleiner als das Mindest-Reststück." : ""}
+          {re?.art === "system" && !re.grund
+            ? " Weiß: ganze Platten. Getönt: Zuschnitte; gestrichelt umrandet: aus einem Reststück. Dunkel: Leisten. Rot umrandet: kürzer als die Mindestlänge. Die Nummern nennen die Platte, aus der ein Stück kommt (7a, 7b = zwei Stücke aus Platte 7)."
+            : ""}
           {re?.art === "lattung" && !re.grund ? " Linien: Achsen der Latten." : ""}
         </Klein>
       </Sec>
