@@ -1,22 +1,41 @@
 import type { JSX } from "preact";
-import { useEffect, useMemo, useRef } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { waehle } from "./auswahl.ts";
 import { berechneBild, bereiteVor, rasterLinien } from "./bild.ts";
 import type { BildTeil, Vorbereitet } from "./bild.ts";
 import "./drei.css";
+import { Farben } from "./farben.ts";
+import { GlBild } from "./gl.ts";
 import { drehe, passeEin, radFaktor, START_HOEHE_GRAD, STANDARD_KAMERA3, verschiebe, zoome } from "./kamera.ts";
 import type { Groesse, Kamera3 } from "./kamera.ts";
 import { gemerkteKamera, merkeKamera } from "./merken.ts";
-import { sichtVon } from "./projektion.ts";
+import { baueNetz, verdeckt } from "./netz.ts";
+import type { Netz } from "./netz.ts";
+import { projiziere, sichtVon } from "./projektion.ts";
+import type { Sicht } from "./projektion.ts";
 import { vorderstes } from "./treffer.ts";
-import type { Szene } from "./typen.ts";
+import type { Marke3, Szene } from "./typen.ts";
 
 /**
  * Einfache 3D-Ansicht einer Szene: nur ansehen und auswählen, kein Bearbeiten.
  *
- * Gezeichnet wird auf ein Canvas (2D-Kontext), nicht als SVG: Beim Drehen ändert sich in jedem
- * Bild die Reihenfolge aller Flächen. Als SVG müssten dafür tausende Knoten umsortiert und neu
- * gesetzt werden; das Canvas zeichnet dieselbe Menge in wenigen Millisekunden. Den Treffertest,
- * den SVG mitbrächte, macht `treffer.ts` auf den ohnehin berechneten Bildvielecken.
+ * DARSTELLUNG
+ *  - Flächen, Kanten und Linien zeichnet WebGL mit Tiefenpuffer (gl.ts): Was vorn liegt,
+ *    verdeckt je Bildpunkt, was dahinter liegt.
+ *  - Marken (Kreise in Bildschirmgröße) liegen auf einer zweiten, durchsichtigen Zeichenfläche
+ *    (Canvas 2D) darüber, Beschriftungen als HTML-Elemente. Gewählt, weil Schrift als HTML
+ *    scharf bleibt, der Schriftgröße der Oberfläche folgt und nie beschnitten wird. Ob eine
+ *    Marke oder Beschriftung zu sehen ist, entscheidet ein Sehstrahl vom Auge zu ihrem Ort
+ *    gegen die Dreiecke der deckenden Flächen (netz.ts): ganz sichtbar oder ganz verdeckt.
+ *    Verdeckte Marken (mit ihrem Text) entfallen; reine Beschriftungen ohne Kreis (Raumnamen)
+ *    bekommen die Klasse `verdeckt` und stehen blass da – sonst wären bei flachem Blick alle
+ *    Raumnamen hinter den Wänden verschwunden. Ganz ausblenden: eine Zeile in drei.css.
+ *    Beschriftungen stehen mittig auf ihrem Ort (bzw. rechts neben dem Kreis), werden am
+ *    Bildrand nach innen geschoben und nie gekürzt.
+ *  - Auswahl: Sehstrahl durch den Zeiger gegen dieselben Dreiecke (auswahl.ts).
+ *  - Liefert der Browser kein WebGL oder geht der Kontext verloren, erscheint ein Hinweis und
+ *    die Szene wird mit dem früheren Verfahren gezeichnet (Canvas 2D, Flächen nach Entfernung
+ *    geordnet: bild.ts, sortierung.ts, treffer.ts) – dort können Verdeckungen falsch sein.
  *
  * Bedienung: Ziehen dreht, Umschalt + Ziehen oder rechte/mittlere Taste verschiebt, das Rad zoomt
  * auf den Zeiger, Doppelklick setzt zurück. Tastatur (Fläche im Fokus): Pfeile drehen,
@@ -25,8 +44,6 @@ import type { Szene } from "./typen.ts";
  * ersten Anzeigen auf die Szene eingepasst. Ändert sich die Szene, bleibt die Kamera stehen.
  * Nicht enthalten: Zwei-Finger-Gesten auf Berührbildschirmen (ein Finger dreht).
  */
-
-type RGBA = readonly [number, number, number, number];
 
 const HINWEIS = "Ziehen dreht, Umschalt + Ziehen verschiebt, Mausrad zoomt, Doppelklick setzt zurück";
 /** Ab so vielen Pixeln Bewegung gilt ein Druck als Ziehen, nicht als Klick. */
@@ -37,111 +54,11 @@ const SCHRAEG: readonly (readonly [zeichen: string, name: string, azimut: number
   ["↗", "Schräg von hinten rechts", 300],
   ["↖", "Schräg von hinten links", 240],
 ];
-
-/** Löst CSS-Farben (auch `var(--…)`) über ein unsichtbares Element zu Zahlen auf und merkt sie sich. */
-class Farben {
-  private readonly merk = new Map<string, RGBA>();
-  private readonly fertig = new Map<string, string>();
-  private hilfe: CanvasRenderingContext2D | null = null;
-  dunkel = false;
-  schrift = "12px sans-serif";
-  private readonly probe: HTMLElement;
-
-  constructor(probe: HTMLElement) {
-    this.probe = probe;
-    this.erneuere();
-  }
-
-  /** Nach einem Wechsel hell/dunkel oder der Schriftgröße: alles neu auflösen. */
-  erneuere(): void {
-    this.merk.clear();
-    this.fertig.clear();
-    const [r, g, b] = this.loese("var(--surface)");
-    this.dunkel = 0.2126 * r + 0.7152 * g + 0.0722 * b < 110;
-    const stil = getComputedStyle(this.probe);
-    const px = parseFloat(stil.fontSize) || 14;
-    this.schrift = `${Math.round(px * 0.86 * 10) / 10}px ${stil.fontFamily || "sans-serif"}`;
-  }
-
-  loese(farbe: string): RGBA {
-    const bekannt = this.merk.get(farbe);
-    if (bekannt) return bekannt;
-    this.probe.style.color = "";
-    this.probe.style.color = farbe;
-    const text = getComputedStyle(this.probe).color;
-    let wert: RGBA | null = null;
-    const rgb = /^rgba?\(([^)]+)\)$/.exec(text);
-    if (rgb) {
-      const z = rgb[1]!.split(/[\s,/]+/).filter(Boolean).map(Number);
-      if (z.length >= 3 && z.every(Number.isFinite)) wert = [z[0]!, z[1]!, z[2]!, z[3] ?? 1];
-    }
-    if (!wert) {
-      // Andere Schreibweisen (z. B. color-mix → color(srgb …)): ein Pixel malen und ablesen.
-      this.hilfe ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-      const h = this.hilfe;
-      if (h) {
-        h.canvas.width = h.canvas.height = 1;
-        h.clearRect(0, 0, 1, 1);
-        h.fillStyle = text;
-        h.fillRect(0, 0, 1, 1);
-        const d = h.getImageData(0, 0, 1, 1).data;
-        const a = d[3]! / 255;
-        wert = a > 0 ? [d[0]!, d[1]!, d[2]!, a] : [0, 0, 0, 0];
-      }
-    }
-    wert ??= [128, 128, 128, 1];
-    this.merk.set(farbe, wert);
-    return wert;
-  }
-
-  /** Farbe als Zeichenkette fürs Canvas, mit zusätzlicher Deckkraft. */
-  css(farbe: string, deckkraft = 1): string {
-    const schluessel = farbe + "|" + deckkraft;
-    let s = this.fertig.get(schluessel);
-    if (!s) {
-      const [r, g, b, a] = this.loese(farbe);
-      s = `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${Math.round(a * deckkraft * 1000) / 1000})`;
-      this.fertig.set(schluessel, s);
-    }
-    return s;
-  }
-
-  /**
-   * Füllfarbe einer Fläche: zurückhaltend nach der Helligkeit (0…1) schattiert – im hellen
-   * Schema werden abgewandte Flächen etwas dunkler, im dunklen beleuchtete etwas heller.
-   * Ausgewählte Flächen werden zur Auswahlfarbe hin getönt.
-   */
-  flaeche(farbe: string, licht: number, gewaehlt: boolean): string {
-    const stufe = Math.round(licht * 24);
-    const schluessel = farbe + "#" + stufe + (gewaehlt ? "s" : "");
-    let s = this.fertig.get(schluessel);
-    if (!s) {
-      let [r, g, b] = this.loese(farbe);
-      const a = this.loese(farbe)[3];
-      if (gewaehlt) {
-        const t = this.loese("var(--accent-soft)");
-        r += (t[0] - r) * 0.7;
-        g += (t[1] - g) * 0.7;
-        b += (t[2] - b) * 0.7;
-      }
-      const l = stufe / 24;
-      if (this.dunkel) {
-        const k = 0.11 * l;
-        r += (255 - r) * k;
-        g += (255 - g) * k;
-        b += (255 - b) * k;
-      } else {
-        const k = 1 - 0.17 * (1 - l);
-        r *= k;
-        g *= k;
-        b *= k;
-      }
-      s = `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`;
-      this.fertig.set(schluessel, s);
-    }
-    return s;
-  }
-}
+const MELDUNG = {
+  fehlt: "Dieser Browser stellt kein WebGL bereit. Die 3D-Ansicht wird vereinfacht gezeichnet; Verdeckungen können falsch sein.",
+  verloren: "Die 3D-Beschleunigung (WebGL) ist ausgefallen. Bis sie zurück ist, wird vereinfacht gezeichnet; Verdeckungen können falsch sein.",
+} as const;
+type Rueckfall = keyof typeof MELDUNG;
 
 function ring(ctx: CanvasRenderingContext2D, p: readonly number[]): void {
   ctx.moveTo(p[0]!, p[1]!);
@@ -149,6 +66,29 @@ function ring(ctx: CanvasRenderingContext2D, p: readonly number[]): void {
   ctx.closePath();
 }
 
+/** Kreis einer Marke in Bildschirmgröße (ohne Text). */
+function maleKreis(ctx: CanvasRenderingContext2D, m: Marke3, x: number, y: number, gewaehlt: boolean, farben: Farben): void {
+  const r = Math.max(0, m.radius_px ?? 5);
+  if (r <= 0) return;
+  const grund = farben.css("var(--surface)");
+  ctx.globalAlpha = 1;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = m.hohl ? grund : farben.css(m.farbe);
+  ctx.fill();
+  ctx.lineWidth = m.hohl ? 2 : 1;
+  ctx.strokeStyle = m.hohl ? farben.css(m.farbe) : grund;
+  ctx.stroke();
+  if (gewaehlt) {
+    ctx.beginPath();
+    ctx.arc(x, y, r + 4, 0, Math.PI * 2);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = farben.css("var(--accent-strong)");
+    ctx.stroke();
+  }
+}
+
+/** Rückfall ohne WebGL: das ganze Bild auf Canvas 2D, Teile in der Reihenfolge von `bild` (hinten zuerst). */
 function male(ctx: CanvasRenderingContext2D, bild: readonly BildTeil[], raster: readonly number[], farben: Farben, wahl: ReadonlySet<string>): void {
   ctx.lineJoin = "round";
   if (raster.length) {
@@ -163,9 +103,6 @@ function male(ctx: CanvasRenderingContext2D, bild: readonly BildTeil[], raster: 
   }
   const akzent = farben.css("var(--accent-strong)");
   const rand = farben.css("var(--muted)", 0.55);
-  const grund = farben.css("var(--surface)");
-  ctx.font = farben.schrift;
-  ctx.textBaseline = "middle";
 
   for (const t of bild) {
     const teil = t.teil;
@@ -214,37 +151,8 @@ function male(ctx: CanvasRenderingContext2D, bild: readonly BildTeil[], raster: 
         ctx.setLineDash([]);
       } else ctx.stroke();
     } else if (teil.m) {
-      const m = teil.m;
-      const x = t.pfad[0]!;
-      const y = t.pfad[1]!;
-      const r = Math.max(0, m.radius_px ?? 5);
-      ctx.globalAlpha = 1;
-      if (r > 0) {
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fillStyle = m.hohl ? grund : farben.css(m.farbe);
-        ctx.fill();
-        ctx.lineWidth = m.hohl ? 2 : 1;
-        ctx.strokeStyle = m.hohl ? farben.css(m.farbe) : grund;
-        ctx.stroke();
-        if (gewaehlt) {
-          ctx.beginPath();
-          ctx.arc(x, y, r + 4, 0, Math.PI * 2);
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = akzent;
-          ctx.stroke();
-        }
-      }
-      if (m.text) {
-        // Ohne Kreis (Radius 0) steht der Text mittig auf dem Ort, sonst rechts daneben.
-        ctx.textAlign = r > 0 ? "left" : "center";
-        const tx = r > 0 ? x + r + 5 : x;
-        ctx.lineWidth = 3.5;
-        ctx.strokeStyle = grund;
-        ctx.strokeText(m.text, tx, y);
-        ctx.fillStyle = gewaehlt && r === 0 ? akzent : farben.css(r > 0 ? "var(--ink)" : m.farbe);
-        ctx.fillText(m.text, tx, y);
-      }
+      // Der Text kommt auch hier als HTML darüber (nie beschnitten oder übermalt).
+      maleKreis(ctx, teil.m, t.pfad[0]!, t.pfad[1]!, gewaehlt, farben);
     }
   }
   ctx.globalAlpha = 1;
@@ -256,19 +164,39 @@ interface Zustand {
   /** false = noch nicht auf die Szene eingepasst. */
   eingepasst: boolean;
   groesse: Groesse;
-  szene: Vorbereitet;
+  netz: Netz;
+  quelle: Szene;
   wahl: ReadonlySet<string>;
-  bild: readonly BildTeil[];
   farben: Farben | null;
+  /** Zählt Farbwechsel (hell/dunkel), damit die Puffer neu gefüllt werden. */
+  farbStand: number;
   bildWunsch: number;
-  /** Dauer des letzten sorgfältig gezeichneten Bildes in ms; `eilig` = zuletzt mit gröberer Ordnung gezeichnet. */
-  bildDauer: number;
-  eilig: boolean;
   merkUhr: number;
   /** Laufendes Ziehen. */
   zug: { zeiger: number; x: number; y: number; startX: number; startY: number; schieben: boolean; gezogen: boolean; taste: number } | null;
   anklickbar: boolean;
   onWahl: ((id: string | null, ev: { umschalt: boolean }) => void) | undefined;
+
+  // ---- WebGL
+  gl: GlBild | null;
+  /** null = WebGL zeichnet; sonst der Grund für den Rückfall. */
+  rueckfall: Rueckfall | null;
+  /** Wofür die Puffer zuletzt gefüllt wurden. */
+  glNetz: Netz | null;
+  glWahl: ReadonlySet<string> | null;
+  glFarbStand: number;
+  /** Sicht des letzten Bildes (für die Auswahl). */
+  sicht: Sicht | null;
+  /** Elemente der Beschriftungen und gemessene Größen je Text. */
+  textEls: HTMLDivElement[];
+  textMass: Map<string, { b: number; h: number }>;
+
+  // ---- Rückfall (Canvas 2D)
+  vorbereitet: { quelle: Szene; v: Vorbereitet } | null;
+  bild: readonly BildTeil[];
+  /** Dauer des letzten sorgfältig gezeichneten Bildes in ms; `eilig` = zuletzt mit gröberer Ordnung gezeichnet. */
+  bildDauer: number;
+  eilig: boolean;
 }
 
 export function Ansicht3D(props: {
@@ -279,9 +207,13 @@ export function Ansicht3D(props: {
   leerText?: string;
 }): JSX.Element {
   const huelle = useRef<HTMLDivElement>(null);
-  const leinwand = useRef<HTMLCanvasElement>(null);
+  const glLeinwand = useRef<HTMLCanvasElement>(null);
+  const leinwand2d = useRef<HTMLCanvasElement>(null);
+  const markenLeinwand = useRef<HTMLCanvasElement>(null);
+  const texte = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLSpanElement>(null);
-  const szene = useMemo(() => bereiteVor(props.szene), [props.szene]);
+  const [rueckfall, setzeRueckfall] = useState<Rueckfall | null>(null);
+  const netz = useMemo(() => baueNetz(props.szene), [props.szene]);
   const wahlSchluessel = (props.auswahl ?? []).join("\u0000");
   const wahl = useMemo(() => new Set(props.auswahl ?? []), [wahlSchluessel]);
 
@@ -294,21 +226,33 @@ export function Ansicht3D(props: {
       kamera: gemerkt ?? STANDARD_KAMERA3,
       eingepasst: gemerkt != null,
       groesse: alt?.groesse ?? { b: 0, h: 0 },
-      szene,
+      netz,
+      quelle: props.szene,
       wahl,
-      bild: [],
       farben: alt?.farben ?? null,
+      farbStand: alt?.farbStand ?? 0,
       bildWunsch: alt?.bildWunsch ?? 0,
-      bildDauer: 0,
-      eilig: false,
       merkUhr: 0,
       zug: null,
       anklickbar: false,
       onWahl: props.onWahl,
+      gl: alt?.gl ?? null,
+      rueckfall: alt?.rueckfall ?? null,
+      glNetz: null,
+      glWahl: null,
+      glFarbStand: -1,
+      sicht: null,
+      textEls: alt?.textEls ?? [],
+      textMass: alt?.textMass ?? new Map(),
+      vorbereitet: null,
+      bild: [],
+      bildDauer: 0,
+      eilig: false,
     };
   }
   const z = zustand.current;
-  z.szene = szene;
+  z.netz = netz;
+  z.quelle = props.szene;
   z.wahl = wahl;
   z.onWahl = props.onWahl;
 
@@ -316,40 +260,173 @@ export function Ansicht3D(props: {
   const werk = useMemo(() => {
     const st = () => zustand.current!;
 
-    const zeichne = () => {
+    /** Auf den Rückfall umschalten (oder zurück zu WebGL mit null). */
+    const falleZurueck = (grund: Rueckfall | null) => {
       const s = st();
-      s.bildWunsch = 0;
-      const c = leinwand.current;
+      if (s.rueckfall === grund) return;
+      s.rueckfall = grund;
+      s.glNetz = null;
+      setzeRueckfall(grund);
+    };
+
+    /** Beschriftungen als HTML: mittig auf dem Ort bzw. rechts neben dem Kreis, im Bild gehalten, nie gekürzt. */
+    const setzeTexte = (eintraege: readonly { m: Marke3; x: number; y: number; gewaehlt: boolean; verdeckt: boolean }[]) => {
+      const s = st();
+      const kasten = texte.current;
+      if (!kasten) return;
       const g = s.groesse;
-      if (!c || !s.farben || g.b <= 0 || g.h <= 0) return;
-      const dpr = Math.min(3, window.devicePixelRatio || 1);
-      const bp = Math.max(1, Math.round(g.b * dpr));
-      const hp = Math.max(1, Math.round(g.h * dpr));
+      let k = 0;
+      for (const e of eintraege) {
+        const text = e.m.text!;
+        let el = s.textEls[k];
+        if (!el) {
+          el = document.createElement("div");
+          el.className = "drei-text";
+          kasten.appendChild(el);
+          s.textEls[k] = el;
+        }
+        k++;
+        if (el.textContent !== text) el.textContent = text;
+        const r = Math.max(0, e.m.radius_px ?? 5);
+        const farbe = e.gewaehlt && r === 0 ? "var(--accent-strong)" : r > 0 ? "var(--ink)" : e.m.farbe;
+        if (el.dataset.farbe !== farbe) {
+          el.dataset.farbe = farbe;
+          el.style.color = farbe;
+        }
+        el.style.display = "";
+        el.classList.toggle("verdeckt", e.verdeckt);
+        let mass = s.textMass.get(text);
+        if (!mass) {
+          mass = { b: el.offsetWidth, h: el.offsetHeight };
+          if (mass.b > 0) s.textMass.set(text, mass);
+        }
+        // Passt die Beschriftung nicht ganz ins Bild, wird sie ausgeblendet statt beschnitten.
+        if (mass.b > g.b - 4 || mass.h > g.h - 4) {
+          el.style.display = "none";
+          continue;
+        }
+        const x = Math.min(g.b - mass.b - 2, Math.max(2, r > 0 ? e.x + r + 5 : e.x - mass.b / 2));
+        const y = Math.min(g.h - mass.h - 2, Math.max(2, e.y - mass.h / 2));
+        el.style.transform = `translate(${Math.round(x * 10) / 10}px,${Math.round(y * 10) / 10}px)`;
+      }
+      for (; k < s.textEls.length; k++) s.textEls[k]!.style.display = "none";
+    };
+
+    /** Marken und Beschriftungen über dem WebGL-Bild. */
+    const zeichneMarken = (sicht: Sicht, dpr: number, bp: number, hp: number) => {
+      const s = st();
+      const c = markenLeinwand.current;
+      const ctx = c?.getContext("2d");
+      if (!c || !ctx || !s.farben) return;
       if (c.width !== bp || c.height !== hp) {
         c.width = bp;
         c.height = hp;
       }
-      const ctx = c.getContext("2d");
-      if (!ctx) return;
-      if (!s.eingepasst && s.szene.box) {
-        s.kamera = passeEin(s.szene.box, g);
-        s.eingepasst = true;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, s.groesse.b, s.groesse.h);
+      const sichtbar: { m: Marke3; x: number; y: number; tiefe: number; gewaehlt: boolean; verdeckt: boolean }[] = [];
+      for (const nm of s.netz.marken) {
+        const p = projiziere(sicht, nm.m.ort);
+        // Liegt der Ort außerhalb des Bildes, entfällt die Marke samt Beschriftung.
+        if (!p || p.x < 0 || p.x > sicht.b || p.y < 0 || p.y > sicht.h) continue;
+        const zu = verdeckt(s.netz, sicht.auge, nm.m.ort);
+        // Verdeckte Marken entfallen samt Text. Reine Beschriftungen (ohne Kreis, z. B. Raumnamen)
+        // bleiben als „verdeckt“ gekennzeichnet stehen; wie sie dann aussehen, regelt drei.css.
+        if (zu && !(nm.m.text && (nm.m.radius_px ?? 5) <= 0)) continue;
+        sichtbar.push({ m: nm.m, x: p.x, y: p.y, tiefe: p.tiefe, gewaehlt: nm.id !== undefined && s.wahl.has(nm.id), verdeckt: zu });
+      }
+      sichtbar.sort((p, q) => q.tiefe - p.tiefe);
+      for (const e of sichtbar) maleKreis(ctx, e.m, e.x, e.y, e.gewaehlt, s.farben);
+      setzeTexte(sichtbar.filter((e) => e.m.text));
+    };
+
+    const raeumeUeberlagerung = () => {
+      const s = st();
+      const c = markenLeinwand.current;
+      if (c && (c.width > 1 || c.height > 1)) c.width = c.height = 1;
+      for (const el of s.textEls) el.style.display = "none";
+    };
+
+    const zeichneGl = (dpr: number, bp: number, hp: number) => {
+      const s = st();
+      const gl = s.gl!;
+      const farben = s.farben!;
+      if (s.glNetz !== s.netz || s.glWahl !== s.wahl || s.glFarbStand !== s.farbStand) {
+        gl.setzeSzene(s.netz, farben, s.wahl);
+        s.glNetz = s.netz;
+        s.glWahl = s.wahl;
+        s.glFarbStand = s.farbStand;
+      }
+      const sicht = sichtVon(s.kamera, s.groesse);
+      s.sicht = sicht;
+      gl.zeichne(s.netz, sicht, bp, hp, farben.dunkel);
+      if (s.netz.leer || !s.netz.box) raeumeUeberlagerung();
+      else zeichneMarken(sicht, dpr, bp, hp);
+    };
+
+    const zeichne2d = (dpr: number, bp: number, hp: number) => {
+      const s = st();
+      raeumeUeberlagerung();
+      const c = leinwand2d.current;
+      const g = s.groesse;
+      const ctx = c?.getContext("2d");
+      if (!c || !ctx || !s.farben) return;
+      if (c.width !== bp || c.height !== hp) {
+        c.width = bp;
+        c.height = hp;
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, g.b, g.h);
-      if (s.szene.leer || !s.szene.box) {
+      if (s.vorbereitet?.quelle !== s.quelle) s.vorbereitet = { quelle: s.quelle, v: bereiteVor(s.quelle) };
+      const v = s.vorbereitet.v;
+      if (v.leer || !v.box) {
         s.bild = [];
         return;
       }
       const sicht = sichtVon(s.kamera, g);
+      s.sicht = sicht;
       // Während des Ziehens darf die Ordnung gröber sein, wenn das letzte Bild zu lange gebraucht hat;
       // nach dem Loslassen wird einmal sorgfältig gezeichnet.
       const eilig = s.zug?.gezogen === true && s.bildDauer > 28;
       const t0 = performance.now();
-      s.bild = berechneBild(s.szene, sicht, true, eilig ? 15_000 : undefined);
-      male(ctx, s.bild, rasterLinien(s.szene.box, sicht), s.farben, s.wahl);
+      s.bild = berechneBild(v, sicht, true, eilig ? 15_000 : undefined);
+      male(ctx, s.bild, rasterLinien(v.box, sicht), s.farben, s.wahl);
+      const mitText: { m: Marke3; x: number; y: number; gewaehlt: boolean; verdeckt: boolean }[] = [];
+      for (const t of s.bild) {
+        const m = t.teil.m;
+        if (m?.text && t.pfad[0]! >= 0 && t.pfad[0]! <= g.b && t.pfad[1]! >= 0 && t.pfad[1]! <= g.h) {
+          mitText.push({ m, x: t.pfad[0]!, y: t.pfad[1]!, gewaehlt: t.teil.id !== undefined && s.wahl.has(t.teil.id), verdeckt: false });
+        }
+      }
+      setzeTexte(mitText);
       if (!eilig) s.bildDauer = performance.now() - t0;
       s.eilig = eilig;
+    };
+
+    const zeichne = () => {
+      const s = st();
+      s.bildWunsch = 0;
+      const g = s.groesse;
+      if (!s.farben || g.b <= 0 || g.h <= 0) return;
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      const bp = Math.max(1, Math.round(g.b * dpr));
+      const hp = Math.max(1, Math.round(g.h * dpr));
+      if (!s.eingepasst && s.netz.box) {
+        s.kamera = passeEin(s.netz.box, g);
+        s.eingepasst = true;
+      }
+      if (s.gl && !s.rueckfall && !s.gl.verloren) {
+        try {
+          zeichneGl(dpr, bp, hp);
+          return;
+        } catch (fehler) {
+          console.warn("3D-Ansicht: WebGL-Fehler, weiter mit Canvas 2D.", fehler);
+          falleZurueck("fehlt");
+          // Das 2D-Canvas erscheint erst mit dem nächsten Aufbau der Oberfläche; danach wird neu gezeichnet.
+          return;
+        }
+      }
+      zeichne2d(dpr, bp, hp);
     };
 
     /** Neues Bild anfordern; gezeichnet wird höchstens einmal je Bildwechsel des Browsers. */
@@ -372,7 +449,7 @@ export function Ansicht3D(props: {
     /** Aus einer festen Richtung auf die ganze Szene einpassen. */
     const blick = (azimut: number, hoehe: number) => {
       const s = st();
-      stelle(passeEin(s.szene.box, s.groesse, azimut, hoehe));
+      stelle(passeEin(s.netz.box, s.groesse, azimut, hoehe));
     };
 
     /** Zurück zur Startansicht; die gemerkte Kamera wird vergessen. */
@@ -380,26 +457,35 @@ export function Ansicht3D(props: {
       const s = st();
       clearTimeout(s.merkUhr);
       merkeKamera(s.merkKey, null);
-      s.kamera = passeEin(s.szene.box, s.groesse);
-      s.eingepasst = s.szene.box != null && s.groesse.b > 0;
+      s.kamera = passeEin(s.netz.box, s.groesse);
+      s.eingepasst = s.netz.box != null && s.groesse.b > 0;
       fordere();
     };
 
     const ort = (ev: MouseEvent) => {
-      const r = leinwand.current!.getBoundingClientRect();
+      const r = huelle.current!.getBoundingClientRect();
       return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+    };
+
+    /** id unter dem Zeiger: `undefined` = nichts getroffen, `null` = Teil ohne id. */
+    const unterZeiger = (ev: MouseEvent): string | null | undefined => {
+      const s = st();
+      const p = ort(ev);
+      if (s.rueckfall || !s.gl) {
+        const t = vorderstes(s.bild, p.x, p.y);
+        return t ? (t.teil.id ?? null) : undefined;
+      }
+      if (!s.sicht) return undefined;
+      const t = waehle(s.netz, s.sicht, p.x, p.y);
+      return t ? (t.id ?? null) : undefined;
     };
 
     const zeigeCursor = (ev: PointerEvent) => {
       const s = st();
-      const c = leinwand.current;
+      const c = ev.currentTarget as HTMLElement | null;
       if (!c) return;
-      let an = false;
-      if (s.onWahl) {
-        const p = ort(ev);
-        an = vorderstes(s.bild, p.x, p.y)?.teil.id !== undefined;
-      }
-      if (an !== s.anklickbar) {
+      const an = s.onWahl != null && typeof unterZeiger(ev) === "string";
+      if (an !== s.anklickbar || (c.style.cursor === "pointer") !== an) {
         s.anklickbar = an;
         c.style.cursor = an ? "pointer" : "";
       }
@@ -407,7 +493,7 @@ export function Ansicht3D(props: {
 
     const ab = (ev: PointerEvent) => {
       const s = st();
-      const c = leinwand.current;
+      const c = ev.currentTarget as HTMLElement | null;
       if (!c || s.zug || ev.button > 2) return;
       if (ev.button !== 0) ev.preventDefault();
       c.focus({ preventScroll: true });
@@ -440,13 +526,12 @@ export function Ansicht3D(props: {
       const zug = s.zug;
       if (!zug || zug.zeiger !== ev.pointerId) return;
       s.zug = null;
-      const c = leinwand.current;
+      const c = ev.currentTarget as HTMLElement | null;
       if (c?.hasPointerCapture(ev.pointerId)) c.releasePointerCapture(ev.pointerId);
       huelle.current?.classList.remove("zieht");
       if (s.eilig) fordere();
       if (ev.type === "pointerup" && !zug.gezogen && zug.taste === 0 && s.onWahl) {
-        const p = ort(ev);
-        s.onWahl(vorderstes(s.bild, p.x, p.y)?.teil.id ?? null, { umschalt: ev.shiftKey });
+        s.onWahl(unterZeiger(ev) ?? null, { umschalt: ev.shiftKey });
       }
     };
 
@@ -474,16 +559,44 @@ export function Ansicht3D(props: {
       ev.preventDefault();
     };
 
-    return { zeichne, fordere, blick, zurueck, ab, bewegt, auf, rad, taste };
+    return { zeichne, fordere, blick, zurueck, ab, bewegt, auf, rad, taste, falleZurueck };
   }, []);
 
-  // Einmal: Größe verfolgen, Rad (nicht passiv), Wechsel hell/dunkel und Schriftgröße.
+  // Einmal: WebGL einrichten, Größe verfolgen, Wechsel hell/dunkel und Schriftgröße.
   useEffect(() => {
     const el = huelle.current;
-    const c = leinwand.current;
+    const c = glLeinwand.current;
     if (!el || !c || !probe.current) return;
     const st = () => zustand.current!;
     st().farben = new Farben(probe.current);
+
+    try {
+      st().gl = new GlBild(c);
+    } catch (fehler) {
+      console.warn("3D-Ansicht: kein WebGL, weiter mit Canvas 2D.", fehler);
+      st().gl = null;
+      werk.falleZurueck("fehlt");
+    }
+    const verloren = (ev: Event) => {
+      // Ohne preventDefault stellt der Browser den Kontext nicht wieder her.
+      ev.preventDefault();
+      werk.falleZurueck("verloren");
+      werk.fordere();
+    };
+    const wieder = () => {
+      const s = st();
+      try {
+        s.gl?.richteEin();
+        s.glNetz = null;
+        werk.falleZurueck(null);
+      } catch (fehler) {
+        console.warn("3D-Ansicht: WebGL ließ sich nicht wiederherstellen.", fehler);
+      }
+      werk.fordere();
+    };
+    c.addEventListener("webglcontextlost", verloren);
+    c.addEventListener("webglcontextrestored", wieder);
+
     const messe = () => {
       const r = el.getBoundingClientRect();
       const g = st().groesse;
@@ -494,10 +607,12 @@ export function Ansicht3D(props: {
     const beobachter = new ResizeObserver(messe);
     beobachter.observe(el);
     addEventListener("resize", messe);
-    c.addEventListener("wheel", werk.rad, { passive: false });
 
     const farbwechsel = () => {
-      st().farben?.erneuere();
+      const s = st();
+      s.farben?.erneuere();
+      s.farbStand++;
+      s.textMass.clear();
       werk.fordere();
     };
     const wurzel = new MutationObserver(farbwechsel);
@@ -508,7 +623,8 @@ export function Ansicht3D(props: {
     return () => {
       beobachter.disconnect();
       removeEventListener("resize", messe);
-      c.removeEventListener("wheel", werk.rad);
+      c.removeEventListener("webglcontextlost", verloren);
+      c.removeEventListener("webglcontextrestored", wieder);
       wurzel.disconnect();
       schema.removeEventListener("change", farbwechsel);
       const s = st();
@@ -517,29 +633,47 @@ export function Ansicht3D(props: {
     };
   }, []);
 
-  // Szene, Auswahl oder Schlüssel geändert: neu zeichnen (die Kamera bleibt stehen).
+  // Das Rad darf die Seite nicht rollen: nicht passiv, an der gerade gezeigten Zeichenfläche.
+  useEffect(() => {
+    const c = rueckfall ? leinwand2d.current : glLeinwand.current;
+    if (!c) return;
+    c.addEventListener("wheel", werk.rad, { passive: false });
+    return () => c.removeEventListener("wheel", werk.rad);
+  }, [rueckfall]);
+
+  // Szene, Auswahl, Schlüssel oder Darstellungsweg geändert: neu zeichnen (die Kamera bleibt stehen).
   useEffect(() => {
     werk.fordere();
-  }, [szene, wahl, props.merkKey]);
+  }, [netz, wahl, props.merkKey, rueckfall]);
+
+  const griffe = {
+    role: "img",
+    "aria-label": "3D-Ansicht. Pfeiltasten drehen, Umschalt und Pfeiltasten verschieben, Plus und Minus zoomen, 0 setzt zurück.",
+    tabIndex: 0,
+    onPointerDown: werk.ab,
+    onPointerMove: werk.bewegt,
+    onPointerUp: werk.auf,
+    onPointerCancel: werk.auf,
+    onDblClick: werk.zurueck,
+    onKeyDown: werk.taste,
+    onContextMenu: (ev: Event) => ev.preventDefault(),
+    onAuxClick: (ev: Event) => ev.preventDefault(),
+  } as const;
 
   return (
     <div class="drei" ref={huelle}>
       <span class="drei-probe" ref={probe} aria-hidden="true" />
-      <canvas
-        ref={leinwand}
-        role="img"
-        aria-label="3D-Ansicht. Pfeiltasten drehen, Umschalt und Pfeiltasten verschieben, Plus und Minus zoomen, 0 setzt zurück."
-        tabIndex={0}
-        onPointerDown={werk.ab}
-        onPointerMove={werk.bewegt}
-        onPointerUp={werk.auf}
-        onPointerCancel={werk.auf}
-        onDblClick={werk.zurueck}
-        onKeyDown={werk.taste}
-        onContextMenu={(ev) => ev.preventDefault()}
-        onAuxClick={(ev) => ev.preventDefault()}
-      />
-      {szene.leer ? (
+      {/* Das WebGL-Canvas bleibt auch im Rückfall bestehen: An ihm meldet der Browser, wenn der Kontext zurück ist. */}
+      {rueckfall ? <canvas ref={glLeinwand} hidden aria-hidden="true" /> : <canvas ref={glLeinwand} {...griffe} />}
+      {rueckfall ? <canvas ref={leinwand2d} {...griffe} /> : null}
+      <canvas class="drei-marken" ref={markenLeinwand} aria-hidden="true" />
+      <div class="drei-texte" ref={texte} aria-hidden="true" />
+      {rueckfall ? (
+        <div class="drei-hinweis cap" role="status">
+          {MELDUNG[rueckfall]}
+        </div>
+      ) : null}
+      {netz.leer ? (
         props.leerText ? (
           <div class="drei-leer cap">{props.leerText}</div>
         ) : null

@@ -5,12 +5,16 @@
  * - typen.ts       Vertrag: Szene aus Flächen, Linien und Marken
  * - bau.ts         Geometriehelfer (Prisma, Quader, Wandfläche, Ebene)
  * - kamera.ts      Umlaufkamera: drehen, verschieben, zoomen, einpassen
- * - projektion.ts  Welt ↔ Bildschirm, Kappen an der Nahebene, Licht
- * - sortierung.ts  Zeichenreihenfolge (Maler-Verfahren mit Ebenenprüfung)
- * - bild.ts        Szene vorbereiten und ein Bild berechnen
- * - treffer.ts     Was liegt unter dem Zeiger?
+ * - projektion.ts  Welt ↔ Bildschirm, Sehstrahl, Licht
+ * - dreiecke.ts    Flächen (nicht-konvex, mit Löchern) in Dreiecke zerlegen
+ * - netz.ts        Dreiecksnetz der Szene, Sehstrahl gegen Dreiecke, Verdeckungstest
+ * - auswahl.ts     Was liegt unter dem Zeiger? (Sehstrahl)
+ * - gl.ts          WebGL-Darstellung mit Tiefenpuffer (Flächen, Kanten, Linien)
+ * - farben.ts      CSS-Farben zu Zahlen auflösen
  * - merken.ts      2D/3D und Kamera je Schlüssel im Browser
- * - Ansicht3D.tsx  Zeichenfläche (Canvas) mit Bedienung
+ * - Ansicht3D.tsx  Zeichenfläche mit Bedienung; Marken und Beschriftungen als Überlagerung
+ * Nur für den Rückfall ohne WebGL (Canvas 2D, Flächen nach Entfernung geordnet):
+ * - bild.ts, sortierung.ts, treffer.ts
  */
 export * from "./typen.ts";
 export { ebene, flaecheninhalt, prisma, quader, wandflaeche, type P2, type Stil } from "./bau.ts";

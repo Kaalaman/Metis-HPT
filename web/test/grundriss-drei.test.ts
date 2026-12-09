@@ -236,11 +236,13 @@ test("Fenster: Laibung und Scheibe an der richtigen Stelle und Höhe", () => {
   assert.deepEqual(seiten.map((f) => Math.round(f.punkte[0]!.y)).sort((p, q) => p - q), [-20, 0]);
 });
 
-test("Tür: Aussparung ab Boden, ohne Schwelle und ohne Scheibe", () => {
+test("Tür: Aussparung ab Boden, Schwelle auf z = 0, ohne Scheibe", () => {
   const s = szeneAus([...viereck(RECHTECK), tuer()]);
   const fs = von(s, "t1");
-  // zwei Laibungen seitlich + Sturz
-  assert.equal(fs.length, 3);
+  // zwei Laibungen seitlich, Schwelle (schließt den Boden in der Öffnung) und Sturz
+  assert.equal(fs.length, 4);
+  assert.equal(fs.filter((f) => f.punkte.every((p) => p.z === 0)).length, 1);
+  assert.equal(fs.filter((f) => f.punkte.every((p) => p.z === 200)).length, 1);
   const alle = punkte(fs);
   // w2 läuft von (400,0) nach (400,300): Tür von y = 100 bis 190, durch die Wanddicke x 400 … 420, z 0 … 200.
   istBereich(alle, "y", 100, 190);

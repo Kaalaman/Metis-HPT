@@ -16,8 +16,10 @@
  *      3. sonst die Höhe des Geschosses;
  *      4. fehlt alles: `ANGEDEUTETE_WANDHOEHE_CM` (reine Darstellung) und `hoeheFehlt = true`.
  *  - Türen und Fenster mit Höhe (Fenster zusätzlich mit Brüstung): Aussparung in beiden
- *    Wandseiten, vier Laibungsflächen (Fenster) bzw. drei (Tür, ohne Schwelle), Fenster
- *    mit halbtransparenter Scheibe in Wandmitte. Türblatt und Aufschlag werden nicht gezeigt.
+ *    Wandseiten, vier Flächen in der Öffnung (zwei Laibungen, Sturz, Brüstung bzw. bei Türen
+ *    die Schwelle in Bodenfarbe auf z = 0), Fenster mit halbtransparenter Scheibe in Wandmitte.
+ *    Türblatt und Aufschlag werden nicht gezeigt. Am Wandende wird die Öffnung auf den Bereich
+ *    begrenzt, den beide Wandseiten haben (Gehrung) – nichts steht über den Wandkörper hinaus.
  *  - Öffnungen ohne Höhe, Fenster ohne Brüstung und Öffnungen, die nicht unter die
  *    Oberkante passen: farbig markierter Streifen auf beiden Wandseiten über die ganze
  *    Wandhöhe plus hohle Marke mit Text; ihre ids stehen in `oeffnungenOhneHoehe`.
@@ -247,6 +249,7 @@ export function baueGrundrissSzene(eingang: GrundrissEingang, opt?: GrundrissSze
     for (const p of [g.a, g.b]) endenJeKnoten.set(knotenSchluessel(p), (endenJeKnoten.get(knotenSchluessel(p)) ?? 0) + 1);
   }
   const frei = (p: Vec): boolean => (endenJeKnoten.get(knotenSchluessel(p)) ?? 0) <= 1;
+  const mehrere = (p: Vec): boolean => (endenJeKnoten.get(knotenSchluessel(p)) ?? 0) >= 3;
 
   for (const w of waende(s)) {
     const g = koerper.get(w.id);
@@ -269,35 +272,50 @@ export function baueGrundrissSzene(eingang: GrundrissEingang, opt?: GrundrissSze
     const poly = g.polygon;
     const M0 = poly[0]!;
     const M1 = poly[1]!;
-    let knotenA = false;
-    let knotenB = false;
-    if (poly.length >= 6) knotenA = knotenB = true;
-    else if (poly.length === 5) {
-      if (gleich(poly[4]!, A)) knotenA = true;
-      else knotenB = true;
+    // Der Knotenpunkt steht im Umlauf, wenn sich dort drei oder mehr Wände treffen (wie in walls.ts).
+    // Nicht an den Koordinaten ablesen: Bei Bezug „innen“ fällt X0 mit A bzw. X1 mit B zusammen.
+    let knotenA = mehrere(A);
+    let knotenB = mehrere(B);
+    if (poly.length !== 4 + (knotenA ? 1 : 0) + (knotenB ? 1 : 0)) {
+      knotenA = poly.length >= 6 || (poly.length === 5 && !gleich(poly[2]!, B));
+      knotenB = poly.length >= 6 || (poly.length === 5 && !knotenA);
     }
     const X1 = poly[knotenB ? 3 : 2]!;
     const X0 = poly[knotenB ? 4 : 3]!;
 
     // Öffnungen: Aussparungen sammeln, Laibungen/Scheiben/Markierungen gleich erzeugen.
+    // Beide Wandseiten reichen in einer Gehrung verschieden weit. Eine Öffnung am Wandende wird
+    // auf den Bereich begrenzt, in dem es beide Seitenflächen gibt – sonst stünden Laibung und
+    // Sturz über den Wandkörper hinaus frei im Raum bzw. in der Nachbarwand.
+    const tMin = Math.max(0, lage(M0), lage(X0));
+    const tMax = Math.min(lang, lage(M1), lage(X1));
+    const aufMin = (t: number): Vec => add(add(A, mul(d, t)), mul(n, min));
+    const aufMax = (t: number): Vec => add(add(A, mul(d, t)), mul(n, max));
     const loecher: WandLoch[] = [];
     for (const o of oeffnungenVonWand(s, w.id)) {
       const geo = oeffnungGeometrie(A, B, wand, o.data);
-      const von = geo.abstand_cm;
-      const bis = von + Math.min(o.data.breite_cm, lang);
+      const von = Math.min(tMax, Math.max(tMin, geo.abstand_cm));
+      const bis = Math.min(tMax, Math.max(tMin, geo.abstand_cm + Math.min(o.data.breite_cm, lang)));
+      if (bis - von < 1) continue; // liegt ganz in der Ecke: nichts darstellbar
       const oben = Math.min(h(von), h(bis), ...innen.filter((t) => t > von && t < bis).map(h));
       const hoehe = positiv(o.data.hoehe_cm);
       const roh = o.data.bruestung_cm;
       const bruestung = typeof roh === "number" && Number.isFinite(roh) && roh >= 0 ? roh : o.data.art === "tuer" ? 0 : null;
-      const [p0, p1, p2, p3] = geo.polygon as [Vec, Vec, Vec, Vec];
+      // Ausschnitt durch die ganze Wanddicke: Anfang/min, Ende/min, Ende/max, Anfang/max.
+      const p0 = aufMin(von);
+      const p1 = aufMin(bis);
+      const p2 = aufMax(bis);
+      const p3 = aufMax(von);
+      const ausschnitt = [p0, p1, p2, p3];
       const z0 = bruestung ?? 0;
       const z1 = Math.min(z0 + (hoehe ?? 0), oben);
       if (hoehe != null && bruestung != null && z1 - z0 > 0.5) {
         loecher.push({ id: o.id, von_cm: von, bis_cm: bis, z0, z1 });
         const lai = stil(o.id, FARBE_LAIBUNG);
         flaechen.push(wandflaeche(p0, p3, z0, z1, z1, lai), wandflaeche(p1, p2, z0, z1, z1, lai));
-        if (z0 > 0.01) flaechen.push(ebene(geo.polygon, z0, lai));
-        if (z1 < oben - 0.01) flaechen.push(ebene(geo.polygon, z1, lai));
+        // Unten: Brüstung bzw. bei Türen die Schwelle (schließt den Boden zwischen den Räumen).
+        flaechen.push(ebene(ausschnitt, z0, z0 > 0.01 ? lai : stil(o.id, FARBE_BODEN)));
+        if (z1 < oben - 0.01) flaechen.push(ebene(ausschnitt, z1, lai));
         if (o.data.art === "fenster") {
           const mitteA = mul(add(p0, p3), 0.5);
           const mitteB = mul(add(p1, p2), 0.5);
@@ -315,7 +333,7 @@ export function baueGrundrissSzene(eingang: GrundrissEingang, opt?: GrundrissSze
         if (!blass) {
           const name = o.data.name?.trim() || (o.data.art === "tuer" ? "Tür" : "Fenster");
           const grund = hoehe == null ? "Höhe fehlt" : bruestung == null ? "Brüstung fehlt" : "passt nicht unter die Oberkante";
-          const m: Marke3 = { id: o.id, ort: v3(geo.mitte, oben / 2), farbe: FARBE_MARKE_RAND, hohl: true, text: `${name}: ${grund}` };
+          const m: Marke3 = { id: o.id, ort: v3(add(A, mul(d, (von + bis) / 2)), oben / 2), farbe: FARBE_MARKE_RAND, hohl: true, text: `${name}: ${grund}` };
           if (stumm) m.stumm = true;
           marken.push(m);
         }
