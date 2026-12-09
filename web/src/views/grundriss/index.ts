@@ -22,6 +22,20 @@ import { Rechts } from "./rechts.tsx";
  */
 export const grundrissAnsicht: AnsichtTyp = { id: "grundriss", titel: "Grundriss", Links, Mitte, Rechts };
 
+/**
+ * 3D (Etappe 9): `grundrissSzene(geschossId, { blass, stumm })` liefert den Grundriss eines
+ * Geschosses als Szene für `Ansicht3D` (liest Signale); `baueGrundrissSzene` ist die reine
+ * Funktion dahinter (drei.ts, getestet).
+ */
+export {
+  ANGEDEUTETE_WANDHOEHE_CM,
+  baueGrundrissSzene,
+  OBJEKT_DARSTELLHOEHE_CM,
+  type GrundrissEingang,
+  type GrundrissSzene,
+  type GrundrissSzenenOptionen,
+} from "./drei.ts";
+export { grundrissSzene, grundrissSzeneMitGeschossen } from "./szene.ts";
 export { erzeugeAnsicht, Fest, tipptInFeld, Zeichenflaeche, zeigeAlles, type Ansicht, type ZeichenflaecheProps, type ZeigerInfo } from "./Zeichenflaeche.tsx";
 export {
   boxAus,

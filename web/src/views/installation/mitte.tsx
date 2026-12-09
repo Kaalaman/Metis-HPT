@@ -1,10 +1,12 @@
+import { computed } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 import type { Punkt } from "../../../../shared/installation/geo.ts";
 import { artVon, GEWERKE } from "../../../../shared/installation/katalog.ts";
 import { GEWERK_REIHENFOLGE, INST_PUNKT, type Gewerk, type InstElement } from "../../../../shared/installation/model.ts";
 import { fange, type FangKontext } from "../../../../shared/sketch/snap.ts";
+import { Ansicht3D, ist3D, Umschalter3D, vereine } from "../../drei/index.ts";
 import { aktuellesGeschoss, geschossName } from "../../geschosse.ts";
-import { auswahl, geschossId, zeichnen } from "../../state.ts";
+import { auswahl, geschossId, setzeAuswahl, zeichnen } from "../../state.ts";
 import * as sync from "../../sync.ts";
 import { Karte, Klein, Knopf, Sec } from "../../ui/index.ts";
 import {
@@ -22,10 +24,14 @@ import {
   wiederholen,
   wz,
 } from "./daten.ts";
+import { baueInstallationSzene } from "./drei.ts";
 import { fmtLaengeCm, stuetzpunkte, svgPunkte, symbolTransform, treffe, type Treffer } from "./logik.ts";
-import { boxAus, fangGeometrie, grundrissBox, GrundrissUnterlage, tipptInFeld, Zeichenflaeche, zeigeAlles, zuBildschirm, type ZeigerInfo } from "./unterlage.tsx";
+import { boxAus, fangGeometrie, grundrissBox, grundrissSzene, GrundrissUnterlage, tipptInFeld, Zeichenflaeche, zeigeAlles, zuBildschirm, type ZeigerInfo } from "./unterlage.tsx";
 import { istKettenWerkzeug, kettenLaenge, kettenStart, zugZiel, type Werkzeug } from "./werkzeug.ts";
 import { ElementBild, Griffe, SymbolBild } from "./zeichnung.tsx";
+
+/** Schlüssel, unter dem der Umschalter 2D/3D dieser Ansicht gemerkt wird. */
+export const MERK_3D = "installation";
 
 /** Fangweite und Ziehschwelle in Pixeln (Bedienung, kein Maß im Modell). */
 const FANG_PX = 10;
@@ -119,6 +125,11 @@ function zeigerBewegt(z: ZeigerInfo): void {
 
 function taste(ev: KeyboardEvent): void {
   if (tipptInFeld()) return;
+  if (ist3D(MERK_3D)) {
+    // In 3D wird nicht bearbeitet: nur Esc (Auswahl aufheben) bleibt.
+    if (ev.key === "Escape") setzeAuswahl([]);
+    return;
+  }
   const strg = ev.ctrlKey || ev.metaKey;
   const k = ev.key.toLowerCase();
   if (strg && k === "z") {
@@ -172,6 +183,48 @@ function hinweis(w: Werkzeug, kette: number): string {
   }
 }
 
+/** Die Installationselemente des Geschosses als 3D-Szene (ohne Unterlage). */
+const instSzene = computed(() =>
+  baueInstallationSzene({ elemente: instImGeschoss.value, sichtbar: sichtbar.value, aktiv: gewerk.value, auswahl: new Set(auswahl.value) }),
+);
+
+/** Klick in der 3D-Ansicht: wählt das Element (Umschalt nimmt hinzu bzw. heraus). */
+function wahl3D(id: string | null, ev: { umschalt: boolean }): void {
+  const alt = auswahl.peek();
+  if (id === null) {
+    if (!ev.umschalt) setzeAuswahl([]);
+  } else if (!ev.umschalt) setzeAuswahl([id]);
+  else setzeAuswahl(alt.includes(id) ? alt.filter((x) => x !== id) : [...alt, id]);
+}
+
+/** Installation räumlich: Grundriss blass und stumm als Unterlage, darüber die sichtbaren Gewerke. */
+function Raumbild(p: { geschossId: string }) {
+  const inst = instSzene.value;
+  const szene = vereine(grundrissSzene(p.geschossId, { blass: true, stumm: true }), inst);
+  return (
+    <>
+      <div class="canvas inst-canvas inst-drei">
+        <Ansicht3D
+          szene={szene}
+          merkKey={MERK_3D}
+          auswahl={auswahl.value}
+          onWahl={wahl3D}
+          leerText="In diesem Geschoss ist noch nichts gezeichnet. Gezeichnet wird in 2D."
+        />
+      </div>
+      <p class="cap inst-hinweis">
+        <span class="inst-legende">
+          <i /> Symbol auf Montagehöhe, mit Lot zum Boden
+        </span>
+        <span class="inst-legende">
+          <i class="hohl" /> ohne Höhe{inst.symboleOhneHoehe > 0 ? ` (${inst.symboleOhneHoehe})` : ""}: liegt auf dem Boden
+        </span>
+        Leitungen ohne Höhenangabe liegen auf dem Boden. Bearbeiten in 2D.
+      </p>
+    </>
+  );
+}
+
 export function Mitte() {
   const g = geschossId.value;
   const gw = gewerk.value;
@@ -183,6 +236,7 @@ export function Mitte() {
   const groesse = ansicht.groesse.value;
   const hatFlaeche = groesse.b > 0 && groesse.h > 0;
   const info = verlaufInfo();
+  const drei = ist3D(MERK_3D);
 
   useEffect(() => {
     addEventListener("keydown", taste);
@@ -192,6 +246,10 @@ export function Mitte() {
   useEffect(() => {
     if (g && hatFlaeche) alleZeigen();
   }, [g, hatFlaeche]);
+  // Beim Wechsel nach 3D das Zeichnen beenden: dort gibt es nur die Auswahl.
+  useEffect(() => {
+    if (drei) melde({ art: "werkzeug", werkzeug: { art: "auswahl" } });
+  }, [drei]);
 
   const pfad = ["Installation", geschossName(aktuellesGeschoss.value), GEWERKE[gw].name];
   if (!g) {
@@ -201,6 +259,21 @@ export function Mitte() {
           <p>In diesem Speicherstand gibt es noch kein Geschoss.</p>
           <Klein style="margin-top:4px">Lege links ein Geschoss an und zeichne im Grundriss die Wände.</Klein>
         </Sec>
+      </Karte>
+    );
+  }
+
+  if (drei) {
+    return (
+      <Karte
+        pfad={pfad}
+        rechts={
+          <span class="inst-kopf">
+            <Umschalter3D merkKey={MERK_3D} />
+          </span>
+        }
+      >
+        <Raumbild geschossId={g} />
       </Karte>
     );
   }
@@ -229,6 +302,7 @@ export function Mitte() {
           <Knopf klein onClick={alleZeigen} title="Ansicht auf den ganzen Grundriss stellen">
             Alles zeigen
           </Knopf>
+          <Umschalter3D merkKey={MERK_3D} />
         </span>
       }
     >

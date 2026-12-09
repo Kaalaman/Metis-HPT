@@ -5,7 +5,8 @@
  *
  * Aus dem Grundriss-Editor kommen: die Zeichenfläche (SVG mit Zoom/Verschieben,
  * Bildschirm ↔ Modell), der Grundriss blass als Unterlage (`GrundrissEbene` mit
- * `unterlage`), die Skizze und die erkannten Räume eines Geschosses.
+ * `unterlage`), die Skizze und die erkannten Räume eines Geschosses, für 3D der
+ * Grundriss als Szene (`grundrissSzene`).
  * Eigenes hier: die Räume in der Form, die die Installation braucht, und
  * Wandkanten/-ecken für den Fang.
  */
@@ -16,6 +17,7 @@ import {
   boxAus,
   erzeugeAnsicht,
   GrundrissEbene,
+  grundrissSzene,
   raeumeFuerGeschoss as editorRaeume,
   skizzeFuerGeschoss,
   skizzenBox,
@@ -28,7 +30,7 @@ import {
   type ZeigerInfo,
 } from "../grundriss/index.ts";
 
-export { boxAus, erzeugeAnsicht, tipptInFeld, Zeichenflaeche, zeigeAlles, zuBildschirm };
+export { boxAus, erzeugeAnsicht, grundrissSzene, tipptInFeld, Zeichenflaeche, zeigeAlles, zuBildschirm };
 export type { Ansicht, Box, ZeigerInfo };
 
 /** Erkannter Raum, wie ihn die Installation braucht. */

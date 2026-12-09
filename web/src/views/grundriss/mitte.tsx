@@ -1,8 +1,9 @@
 import { effect } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 import { wandPolygonEinfach, type FangArt, type Vec } from "../../../../shared/sketch/index.ts";
+import { Ansicht3D, ist3D, Umschalter3D } from "../../drei/index.ts";
 import { aktuellesGeschoss, geschossName } from "../../geschosse.ts";
-import { geschossId, zeichnen } from "../../state.ts";
+import { auswahl, geschossId, zeichnen } from "../../state.ts";
 import * as sync from "../../sync.ts";
 import { Chip, Karte, Klein, Knopf, Sec } from "../../ui/index.ts";
 import { fmtEingabe } from "../../ui/zahl.ts";
@@ -20,9 +21,12 @@ import {
   massAnfang,
   objektZiel,
   oeffnungZiel,
+  setzeWerkzeug,
   taste,
   tasteAuf,
   vorgaben,
+  waehle,
+  waehleRaum,
   wandBezug,
   wandZiel,
   werkzeug,
@@ -38,8 +42,12 @@ import {
 } from "./editor.ts";
 import { eingabeLeer } from "./eingabe.ts";
 import { GrundrissEbene, ObjektBild, OeffnungBild, trefferVon, type FremdeAuswahl } from "./GrundrissEbene.tsx";
+import { andereGeschosseZeigen, grundrissSzene, grundrissSzeneMitGeschossen } from "./szene.ts";
 import { ketteAktiv } from "./wandwerkzeug.ts";
-import { Fest, Zeichenflaeche } from "./Zeichenflaeche.tsx";
+import { Fest, tipptInFeld, Zeichenflaeche } from "./Zeichenflaeche.tsx";
+
+/** Schlüssel, unter dem der Umschalter 2D/3D dieser Ansicht gemerkt wird. */
+export const MERK_3D = "grundriss";
 
 const pts = (poly: readonly Vec[]): string => poly.map((p) => `${p.x},${p.y}`).join(" ");
 
@@ -242,6 +250,61 @@ function StatusChip() {
   }
 }
 
+/** Tastatur: in 3D wird nicht bearbeitet – nur Esc (Auswahl aufheben) bleibt, Werkzeug-Kürzel lösen nichts aus. */
+function tasteMitte(ev: KeyboardEvent): void {
+  if (!ist3D(MERK_3D)) {
+    taste(ev);
+    return;
+  }
+  if (ev.key === "Escape" && !tipptInFeld()) waehle([]);
+}
+
+/** Klick in der 3D-Ansicht: wählt dasselbe wie in 2D (Umschalt nimmt hinzu bzw. heraus). */
+function wahl3D(id: string | null, ev: { umschalt: boolean }): void {
+  if (id === null) {
+    if (!ev.umschalt) waehle([]);
+    return;
+  }
+  if (raeume.peek().some((r) => r.id === id)) {
+    waehleRaum(id);
+    return;
+  }
+  if (!ev.umschalt) {
+    waehle([id]);
+    return;
+  }
+  const alt = auswahl.peek();
+  waehle(alt.includes(id) ? alt.filter((x) => x !== id) : [...alt, id]);
+}
+
+/** Der Grundriss räumlich: nur Ansicht und Auswahl. */
+function Raumbild(p: { geschossId: string }) {
+  const szene = andereGeschosseZeigen.value ? grundrissSzeneMitGeschossen(p.geschossId) : grundrissSzene(p.geschossId);
+  return (
+    <div class="canvas gr-canvas gr-drei">
+      <Ansicht3D
+        szene={szene}
+        merkKey={MERK_3D}
+        auswahl={[...auswahlMenge.value]}
+        onWahl={wahl3D}
+        leerText="Dieses Geschoss ist noch leer. Gezeichnet wird in 2D."
+      />
+    </div>
+  );
+}
+
+function Kopf3D(p: { geschossId: string }) {
+  const fehlt = grundrissSzene(p.geschossId).hoeheFehlt;
+  return (
+    <>
+      <span class="cap gr-kopf-info" title={fehlt ? "Weder Geschoss noch Raum noch Wand haben eine Höhe. Die Wände sind mit einer festen Darstellungshöhe gezeichnet." : undefined}>
+        {fehlt ? "Höhe fehlt – Wände nur angedeutet" : "Ansicht · Bearbeiten in 2D"}
+      </span>
+      <Umschalter3D merkKey={MERK_3D} />
+    </>
+  );
+}
+
 function Kopf() {
   const w = WERKZEUGE.find((x) => x.id === werkzeug.value);
   const v = verlaufInfo();
@@ -258,6 +321,7 @@ function Kopf() {
       <Knopf klein disabled={v.redo === null} onClick={macheWiederholen} title={v.redo === null ? "Nichts zu wiederholen (Strg+Y)" : `Wiederholen: ${v.redo} (Strg+Y)`}>
         ↷ {v.redo || "Wiederholen"}
       </Knopf>
+      <Umschalter3D merkKey={MERK_3D} />
     </>
   );
 }
@@ -303,8 +367,13 @@ function Meldung() {
 let eingepasst = "";
 
 export function Mitte() {
+  const drei = ist3D(MERK_3D);
+  // Beim Wechsel nach 3D das Zeichnen beenden: dort gibt es nur die Auswahl.
   useEffect(() => {
-    addEventListener("keydown", taste);
+    if (drei) setzeWerkzeug("auswahl");
+  }, [drei]);
+  useEffect(() => {
+    addEventListener("keydown", tasteMitte);
     addEventListener("keyup", tasteAuf);
     // Beim ersten Anzeigen eines Geschosses alles zeigen.
     const stop1 = effect(() => {
@@ -320,7 +389,7 @@ export function Mitte() {
       if (solverStand.value === "nein" && brauchtLoeser(skizze.value)) void ladeSolver().catch(() => undefined);
     });
     return () => {
-      removeEventListener("keydown", taste);
+      removeEventListener("keydown", tasteMitte);
       removeEventListener("keyup", tasteAuf);
       stop1();
       stop2();
@@ -335,6 +404,13 @@ export function Mitte() {
           <p>In diesem Speicherstand gibt es noch kein Geschoss.</p>
           <Klein style="margin-top:4px">Lege links ein Geschoss an. Danach zeichnest du hier seinen Grundriss.</Klein>
         </Sec>
+      </Karte>
+    );
+  }
+  if (drei) {
+    return (
+      <Karte pfad={["Grundriss", geschossName(g)]} rechts={<Kopf3D geschossId={g.id} />}>
+        <Raumbild geschossId={g.id} />
       </Karte>
     );
   }

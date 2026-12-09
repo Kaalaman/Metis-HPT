@@ -1,4 +1,6 @@
 import type { ObjektArt, WandBezug } from "../../../../shared/sketch/index.ts";
+import { ist3D } from "../../drei/index.ts";
+import { geschosse } from "../../geschosse.ts";
 import { auswahl, geschossId, setzeZeichnen, zeichnen } from "../../state.ts";
 import { GeschossWahl, Klein, Knopf, Li, Liste, Reihe, Sec, Sel, ZahlFeld, F } from "../../ui/index.ts";
 import { fmt } from "../../ui/zahl.ts";
@@ -17,6 +19,8 @@ import {
   werkzeug,
   WERKZEUGE,
 } from "./editor.ts";
+import { MERK_3D } from "./mitte.tsx";
+import { andereGeschosseZeigen } from "./szene.ts";
 
 const BEZUG: readonly (readonly [WandBezug, string])[] = [
   ["innen", "Innenkante"],
@@ -97,20 +101,23 @@ export function Links() {
   const rs = raeume.value;
   const objekte = [...skizze.value.objekte.values()];
   const gewaehlt = auswahlMenge.value;
+  // In 3D wird nur angesehen und ausgewählt: die Zeichenwerkzeuge sind ausgegraut.
+  const drei = ist3D(MERK_3D);
   return (
     <>
       <GeschossWahl />
       {hatGeschoss ? (
         <>
           <Sec titel="Werkzeug">
-            <div class="tools" role="group" aria-label="Werkzeug">
+            <div class={"tools" + (drei ? " gr-tools-aus" : "")} role="group" aria-label="Werkzeug">
               {WERKZEUGE.map((t) => (
                 <button
                   key={t.id}
                   type="button"
-                  class={"li" + (w === t.id ? " on" : "")}
-                  aria-pressed={w === t.id}
-                  title={`${t.name} (${t.taste}): ${t.hinweis}`}
+                  class={"li" + (w === t.id && !drei ? " on" : "")}
+                  aria-pressed={w === t.id && !drei}
+                  disabled={drei}
+                  title={drei ? "Bearbeiten in 2D" : `${t.name} (${t.taste}): ${t.hinweis}`}
                   onClick={(ev) => {
                     setzeWerkzeug(t.id);
                     // Fokus abgeben, damit Tasten (Leertaste, Enter) danach dem Zeichnen gehören.
@@ -122,13 +129,31 @@ export function Links() {
                 </button>
               ))}
             </div>
-            <Reihe style="margin-top:8px">
-              <Knopf klein onClick={allesZeigen} title="Zoom und Ausschnitt so stellen, dass der ganze Grundriss sichtbar ist">
-                Alles zeigen
-              </Knopf>
-            </Reihe>
+            {drei ? (
+              <Klein style="margin-top:8px">Bearbeiten in 2D. In 3D wählt ein Klick ein Bauteil aus; rechts stehen seine Eigenschaften.</Klein>
+            ) : (
+              <Reihe style="margin-top:8px">
+                <Knopf klein onClick={allesZeigen} title="Zoom und Ausschnitt so stellen, dass der ganze Grundriss sichtbar ist">
+                  Alles zeigen
+                </Knopf>
+              </Reihe>
+            )}
           </Sec>
-          <WerkzeugVorgaben />
+          {drei ? (
+            <Sec titel="3D-Ansicht">
+              <label class="gr-haken" title="Die übrigen Geschosse blass darüber und darunter zeigen, versetzt um die Geschosshöhen">
+                <input
+                  type="checkbox"
+                  checked={andereGeschosseZeigen.value}
+                  disabled={geschosse.value.length < 2}
+                  onChange={(e) => (andereGeschosseZeigen.value = e.currentTarget.checked)}
+                />
+                Andere Geschosse blass zeigen
+              </label>
+            </Sec>
+          ) : (
+            <WerkzeugVorgaben />
+          )}
           <Sec titel="Räume">
             {rs.length === 0 ? <Klein>Ein Raum entsteht, sobald Wände eine Fläche schließen.</Klein> : null}
             <Liste>

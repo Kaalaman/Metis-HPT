@@ -116,3 +116,9 @@
 .gr-abh-zeile{display:flex;align-items:center;gap:4px}
 .gr-abh .li{padding:3px 6px;font-size:calc(13px*var(--fs))}
 .gr-abh-zeile .btn{padding:1px 8px}
+
+/* ---------- 3D (Etappe 9): nur Ansicht und Auswahl ---------- */
+.canvas.gr-drei{display:flex;flex-direction:column}
+.canvas.gr-drei > *{flex:1;min-height:0}
+.tools.gr-tools-aus .li{opacity:.45;cursor:not-allowed}
+.gr-haken{display:flex;align-items:center;gap:8px;font-size:calc(13px*var(--fs));cursor:pointer}

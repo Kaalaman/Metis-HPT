@@ -1,9 +1,11 @@
 import { artenVon, GEWERKE, type KatalogArt } from "../../../../shared/installation/katalog.ts";
 import { GEWERK_REIHENFOLGE, type Gewerk } from "../../../../shared/installation/model.ts";
+import { ist3D } from "../../drei/index.ts";
 import { auswahl, geschossId, setzeAuswahl } from "../../state.ts";
 import { GeschossWahl, Klein, Li, Liste, Sec } from "../../ui/index.ts";
 import { anzahlJeGewerk, gewerk, instDerEbene, setzeGewerk, setzeSichtbar, setzeWerkzeug, sichtbar, wz } from "./daten.ts";
 import { artName, elementName } from "./logik.ts";
+import { MERK_3D } from "./mitte.tsx";
 import type { Werkzeug } from "./werkzeug.ts";
 import { SymbolIcon } from "./zeichnung.tsx";
 
@@ -57,9 +59,18 @@ function gleich(a: Werkzeug, b: Werkzeug): boolean {
 }
 
 function WzKnopf(p: { werkzeug: Werkzeug; name: string; symbol?: string; farbe: string }) {
-  const an = gleich(wz.value.werkzeug, p.werkzeug);
+  // In 3D wird nur angesehen und ausgewählt: die Werkzeuge sind ausgegraut.
+  const drei = ist3D(MERK_3D);
+  const an = !drei && gleich(wz.value.werkzeug, p.werkzeug);
   return (
-    <button type="button" class={"li inst-wz" + (an ? " on" : "")} aria-pressed={an} onClick={() => setzeWerkzeug(p.werkzeug)}>
+    <button
+      type="button"
+      class={"li inst-wz" + (an ? " on" : "")}
+      aria-pressed={an}
+      disabled={drei}
+      title={drei ? "Bearbeiten in 2D" : undefined}
+      onClick={() => setzeWerkzeug(p.werkzeug)}
+    >
       {p.symbol ? <SymbolIcon symbol={p.symbol} farbe={p.farbe} /> : <span class="inst-ico leer" aria-hidden="true" />}
       <span class="t">{p.name}</span>
     </button>
@@ -73,8 +84,10 @@ function Werkzeuge() {
   const leitungen = artenVon(g, "leitung");
   const heizkreis = artenVon(g, "heizkreis")[0];
   const knopf = (a: KatalogArt, art: "punkt" | "leitung") => <WzKnopf key={a.kennung} werkzeug={{ art, kennung: a.kennung }} name={a.name} symbol={a.symbol} farbe={farbe} />;
+  const drei = ist3D(MERK_3D);
   return (
-    <Sec titel={`Werkzeuge ${GEWERKE[g].name}`}>
+    <Sec titel={`Werkzeuge ${GEWERKE[g].name}`} class={drei ? "inst-wz-aus" : ""}>
+      {drei ? <Klein style="margin-bottom:6px">Bearbeiten in 2D. In 3D wählt ein Klick ein Element der markierten Ebene aus.</Klein> : null}
       <Liste>
         <WzKnopf werkzeug={{ art: "auswahl" }} name="Auswahl" farbe={farbe} />
       </Liste>

@@ -56,3 +56,11 @@
 .inst-zeile .n{white-space:nowrap;font-size:calc(13px*var(--fs))}
 .inst-zeile.summe{border-top-color:var(--line);border-radius:0;font-weight:500}
 .cap.inst-details{display:block}
+
+/* ---------- 3D (Etappe 9): nur Ansicht und Auswahl ---------- */
+.canvas.inst-drei{display:flex;flex-direction:column}
+.canvas.inst-drei > *{flex:1;min-height:0}
+.inst-wz-aus .li.inst-wz{opacity:.45;cursor:not-allowed}
+.inst-legende{display:inline-flex;align-items:center;gap:5px;margin-right:12px;white-space:nowrap}
+.inst-legende i{width:9px;height:9px;border-radius:50%;background:var(--muted);border:1.5px solid var(--muted);flex:none}
+.inst-legende i.hohl{background:none}
