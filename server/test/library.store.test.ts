@@ -55,7 +55,8 @@ function fehler(status: number, teil?: RegExp): (error: unknown) => boolean {
   };
 }
 
-const LEER: Omit<Material, "id" | "name" | "kategorie"> = {
+const LEER = {
+  bereich: null,
   hersteller: null,
   rohdichte_kg_m3: null,
   lambda_w_mk: null,
@@ -71,7 +72,7 @@ const LEER: Omit<Material, "id" | "name" | "kategorie"> = {
   quellen: [],
   hinweis: null,
   verarbeitung: null,
-};
+} satisfies Omit<Material, "id" | "name" | "kategorie">;
 
 function testMaterial(id: string, name: string): Material {
   return {
@@ -88,6 +89,11 @@ function testMaterial(id: string, name: string): Material {
     format: { l_mm: 10, b_mm: 20, dicken_mm: [1, 2] },
     quellen: [{ felder: ["lambda_w_mk"], url: "https://example.invalid/test", titel: "Testquelle" }],
   };
+}
+
+function ohneVerw(record: Record<string, unknown>): Record<string, unknown> {
+  const { herkunft: _h, geaendert: _g, version: _v, geaendertVon: _von, geaendertAm: _am, ...rest } = record;
+  return rest;
 }
 
 function testAufbau(id: string, name: string, materialIds: string[]): Aufbau {
@@ -109,7 +115,7 @@ test("parseMaterial: fehlende Werte bleiben null, nichts wird aufgefüllt", () =
   assert.deepEqual(m, { ...LEER, id: "t-a", name: "Testmaterial A", kategorie: "Sonstiges" });
 });
 
-test("parseMaterial: null bleibt null, Teilobjekte werden vervollständigt, Zusatzfelder fallen weg", () => {
+test("parseMaterial: null bleibt null, Teilobjekte werden vervollständigt, Verwaltungsfelder fallen weg", () => {
   const m = parseMaterial({
     id: "t-a",
     name: "Testmaterial A",
@@ -125,9 +131,11 @@ test("parseMaterial: null bleibt null, Teilobjekte werden vervollständigt, Zusa
     preis: { wert: 1 },
     quellen: [{ url: "https://example.invalid/x" }],
     hinweis: "   ",
-    unbekannt: "weg damit",
     herkunft: "seed",
+    geaendert: true,
     version: 99,
+    geaendertVon: "jemand",
+    geaendertAm: "irgendwann",
   });
   assert.equal(m.kategorie, "Sonstiges");
   assert.equal(m.hersteller, null);
@@ -140,7 +148,118 @@ test("parseMaterial: null bleibt null, Teilobjekte werden vervollständigt, Zusa
   assert.deepEqual(m.preis, { wert: 1, einheit: null, stand: null, quelle_url: null });
   assert.deepEqual(m.quellen, [{ felder: [], url: "https://example.invalid/x", titel: "" }]);
   assert.equal(m.hinweis, null);
-  assert.ok(!("unbekannt" in m) && !("herkunft" in m) && !("version" in m));
+  for (const feld of ["herkunft", "geaendert", "version", "geaendertVon", "geaendertAm"]) {
+    assert.ok(!(feld in m), feld);
+  }
+});
+
+/** Zusatzfelder mit künstlichen Werten: bekannte (geprüft) und frei erfundene (beliebiges JSON). */
+const ZUSATZ = {
+  bereich: "testbereich",
+  rohdichte_min_kg_m3: 1,
+  rohdichte_max_kg_m3: 2,
+  lambda_min_w_mk: 0,
+  lambda_nennwert_w_mk: null,
+  dampfdicht: true,
+  r_m2k_w: 3,
+  schuetthoehe_max_mm: 4,
+  test_freitext: "  bleibt genau so  ",
+  test_liste: [1, "zwei", null, { tief: [true] }],
+  test_objekt: { a: { b: null }, c: -5 },
+  test_null: null,
+};
+
+test("parseMaterial: Zusatzfelder bleiben verlustfrei erhalten, nichts wird daraus abgeleitet", () => {
+  const m = parseMaterial({
+    id: "t-z",
+    name: "Testmaterial Z",
+    ...ZUSATZ,
+    ergiebigkeit: { wert: null, einheit: "Testeinheit", min: 1, max: null },
+  });
+  assert.deepEqual(m, {
+    ...LEER,
+    id: "t-z",
+    name: "Testmaterial Z",
+    kategorie: "Sonstiges",
+    ...ZUSATZ,
+    ergiebigkeit: { wert: null, einheit: "Testeinheit", min: 1, max: null },
+  });
+  assert.equal(m.rohdichte_kg_m3, null, "aus von/bis wird kein Hauptwert geschätzt");
+  assert.equal(m.lambda_w_mk, null);
+
+  // min/max der Ergiebigkeit nur, wenn vorhanden.
+  const ohne = parseMaterial({ id: "t-z", name: "Testmaterial Z", ergiebigkeit: { wert: 1 } });
+  assert.deepEqual(ohne.ergiebigkeit, { wert: 1, einheit: null });
+
+  // Gefährliche Schlüssel werden nicht übernommen.
+  const boese = parseMaterial(
+    JSON.parse('{"id":"t-z","name":"Testmaterial Z","__proto__":{"x":1},"constructor":1,"prototype":2}'),
+  );
+  assert.deepEqual(boese, { ...LEER, id: "t-z", name: "Testmaterial Z", kategorie: "Sonstiges" });
+  assert.equal(Object.getPrototypeOf(boese), Object.prototype);
+});
+
+test("parseMaterial: ungültige bekannte Zusatzfelder werden mit Feldname abgelehnt", () => {
+  const basis = { id: "t-z", name: "Testmaterial Z" };
+  const faelle: [Record<string, unknown>, RegExp][] = [
+    [{ rohdichte_min_kg_m3: -1 }, /rohdichte_min_kg_m3/],
+    [{ lambda_max_w_mk: "2" }, /lambda_max_w_mk/],
+    [{ rse_m2k_w: Number.NaN }, /rse_m2k_w/],
+    [{ dyn_steifigkeit_mn_m3: [1] }, /dyn_steifigkeit_mn_m3/],
+    [{ dampfdicht: "ja" }, /dampfdicht/],
+    [{ dampfdicht: 1 }, /dampfdicht/],
+    [{ bereich: 5 }, /bereich/],
+    [{ ergiebigkeit: { min: -1 } }, /ergiebigkeit\.min/],
+    [{ ergiebigkeit: { max: "viel" } }, /ergiebigkeit\.max/],
+  ];
+  for (const [zusatz, teil] of faelle) {
+    assert.throws(() => parseMaterial({ ...basis, ...zusatz }), fehler(400, teil), JSON.stringify(zusatz));
+  }
+  assert.equal(parseMaterial({ ...basis, dampfdicht: null })["dampfdicht"], null);
+  assert.equal(parseMaterial({ ...basis, dampfdicht: false })["dampfdicht"], false);
+});
+
+test("Zusatzfelder überleben speichern → lesen → ändern → duplizieren → Export → Import → Seed", (t) => {
+  const { db, seedDir } = setup(t);
+  const eingang = { ...testMaterial("t-z", "Testmaterial Z"), ...ZUSATZ };
+  const erwartet = { ...eingang };
+
+  const angelegt = createMaterial(db, eingang, "Anna");
+  assert.deepEqual(ohneVerw(angelegt), erwartet);
+  assert.deepEqual(ohneVerw(getMaterial(db, "t-z")), erwartet);
+
+  const geaendert = updateMaterial(db, "t-z", { ...eingang, test_freitext: "neu", dampfdicht: false }, "Ben");
+  assert.equal(geaendert["test_freitext"], "neu");
+  assert.equal(geaendert["dampfdicht"], false);
+  assert.deepEqual(geaendert["test_liste"], ZUSATZ.test_liste);
+  updateMaterial(db, "t-z", eingang, "Ben");
+
+  const kopie = duplicateMaterial(db, "t-z", "Anna");
+  assert.deepEqual(ohneVerw(kopie), { ...erwartet, id: kopie.id, name: "Testmaterial Z (Kopie)" });
+  deleteMaterial(db, kopie.id);
+
+  const datei = JSON.parse(JSON.stringify(exportLibrary(db))) as LibraryExport;
+  assert.deepEqual(datei.materialien, [erwartet]);
+
+  const ziel = setup(t);
+  importLibrary(ziel.db, datei, "neu", "Cem");
+  assert.deepEqual(ohneVerw(getMaterial(ziel.db, "t-z")), erwartet);
+  importLibrary(ziel.db, datei, "alle", "Cem");
+  assert.deepEqual(exportLibrary(ziel.db).materialien, [erwartet]);
+  assert.throws(
+    () => importLibrary(ziel.db, { ...datei, materialien: [{ ...erwartet, r_m2k_w: "3" }] }, "alle", "Cem"),
+    fehler(400, /r_m2k_w/),
+  );
+
+  seedDatei(seedDir, "materialien.json", [
+    { ...eingang, id: "s-z" },
+    { id: "s-kaputt", name: "Testmaterial kaputt", lambda_at_w_mk: -1 },
+  ]);
+  const seed = importSeed(db, seedDir);
+  assert.equal(seed.materialien, 1);
+  assert.equal(seed.fehler.length, 1);
+  assert.match(seed.fehler[0]!, /lambda_at_w_mk/);
+  assert.deepEqual(ohneVerw(getMaterial(db, "s-z")), { ...erwartet, id: "s-z" });
 });
 
 test("parseMaterial: ungültige Werte werden mit Feldname abgelehnt", () => {

@@ -197,6 +197,37 @@ test("Stammdaten werden beim Start eingelesen und beim Ändern gekennzeichnet", 
   assert.equal(a.version, 2);
 });
 
+test("Zusatzfelder gehen über HTTP nicht verloren, ungültige werden abgelehnt", async (t) => {
+  const app = await setup(t);
+  const zusatz = {
+    bereich: "testbereich",
+    rohdichte_min_kg_m3: 1,
+    rohdichte_max_kg_m3: 2,
+    dampfdicht: false,
+    test_objekt: { a: [1, null, "x"] },
+  };
+  const angelegt = await app.inject({
+    method: "POST",
+    url: "/api/materials",
+    payload: { ...material("t-z", "Testmaterial Z"), ...zusatz },
+  });
+  assert.equal(angelegt.statusCode, 201);
+  const z = angelegt.json() as MaterialRecord;
+  for (const [feld, wert] of Object.entries(zusatz)) assert.deepEqual(z[feld], wert, feld);
+  assert.equal(z.rohdichte_kg_m3, null, "aus von/bis wird kein Hauptwert geschätzt");
+
+  const datei = (await app.inject({ method: "GET", url: "/api/library/export" })).json() as LibraryExport;
+  for (const [feld, wert] of Object.entries(zusatz)) assert.deepEqual(datei.materialien[0]![feld], wert, feld);
+
+  const ungueltig = await app.inject({
+    method: "PUT",
+    url: "/api/materials/t-z",
+    payload: { ...material("t-z", "Testmaterial Z"), lambda_max_w_mk: "viel" },
+  });
+  assert.equal(ungueltig.statusCode, 400);
+  assert.match((ungueltig.json() as ApiError).error.message, /lambda_max_w_mk/);
+});
+
 test("Export als Download und Import in beiden Modi", async (t) => {
   const app = await setup(t);
   await app.inject({ method: "POST", url: "/api/materials", payload: material("t-a", "Testmaterial A") });

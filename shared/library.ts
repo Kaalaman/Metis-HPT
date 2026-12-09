@@ -74,7 +74,12 @@ export interface Material {
   c_j_kgk: number | null;
   verlegeart: Verlegeart | null;
   format: MaterialFormat | null;
-  ergiebigkeit: { wert: number | null; einheit: string | null } | null;
+  ergiebigkeit: {
+    wert: number | null;
+    einheit: string | null;
+    min?: number | null;
+    max?: number | null;
+  } | null;
   /** Nur Materialpreis, keine Lohnkosten. */
   preis: {
     wert: number | null;
@@ -83,9 +88,63 @@ export interface Material {
     quelle_url: string | null;
   } | null;
   quellen: MaterialQuelle[];
+  /** Enthält auch Unsicherheiten und Widersprüche der Quellen – gut sichtbar anzeigen. */
   hinweis: string | null;
   verarbeitung?: MaterialVerarbeitung | null;
+  /** Gruppe der Stammdaten: massiv, daemmung, holz-platten, belaege-bahnen. */
+  bereich?: string | null;
+  /**
+   * Weitere Werte aus den Stammdaten (siehe ZUSATZFELDER) und alles, was eine
+   * Datei sonst noch mitbringt. Wird verlustfrei gespeichert und angezeigt.
+   * Liegt für einen Hauptwert nur ein Bereich vor (z. B. rohdichte_min/max ohne
+   * rohdichte_kg_m3), wird in Berechnungen KEIN Wert angenommen.
+   */
+  [zusatz: string]: unknown;
 }
+
+/** Bekannte Zusatzfelder mit Beschriftung und Einheit, in der Reihenfolge der Anzeige. */
+export const ZUSATZFELDER: readonly { feld: string; name: string; einheit: string }[] = [
+  { feld: "rohdichte_min_kg_m3", name: "Rohdichte von", einheit: "kg/m³" },
+  { feld: "rohdichte_max_kg_m3", name: "Rohdichte bis", einheit: "kg/m³" },
+  { feld: "lambda_min_w_mk", name: "λ von", einheit: "W/(m·K)" },
+  { feld: "lambda_max_w_mk", name: "λ bis", einheit: "W/(m·K)" },
+  { feld: "lambda_nennwert_w_mk", name: "λ Nennwert", einheit: "W/(m·K)" },
+  { feld: "lambda_at_w_mk", name: "λ Österreich", einheit: "W/(m·K)" },
+  { feld: "lambda_trocken_w_mk", name: "λ trocken", einheit: "W/(m·K)" },
+  { feld: "lambda_belueftet_w_mk", name: "λ belüftet", einheit: "W/(m·K)" },
+  { feld: "dampfdicht", name: "Dampfdicht", einheit: "" },
+  { feld: "r_m2k_w", name: "Wärmedurchlasswiderstand R", einheit: "m²K/W" },
+  { feld: "r_aufwaerts_m2k_w", name: "R aufwärts", einheit: "m²K/W" },
+  { feld: "r_abwaerts_m2k_w", name: "R abwärts", einheit: "m²K/W" },
+  { feld: "rsi_m2k_w", name: "Rsi", einheit: "m²K/W" },
+  { feld: "rse_m2k_w", name: "Rse", einheit: "m²K/W" },
+  { feld: "dyn_steifigkeit_mn_m3", name: "Dynamische Steifigkeit", einheit: "MN/m³" },
+  { feld: "schuetthoehe_min_mm", name: "Schütthöhe von", einheit: "mm" },
+  { feld: "schuetthoehe_max_mm", name: "Schütthöhe bis", einheit: "mm" },
+];
+
+/** Die festen Felder eines Materials; alles andere gilt als Zusatzfeld. */
+export const MATERIAL_HAUPTFELDER: readonly string[] = [
+  "id",
+  "name",
+  "kategorie",
+  "bereich",
+  "hersteller",
+  "rohdichte_kg_m3",
+  "lambda_w_mk",
+  "mu_min",
+  "mu_max",
+  "sd_m",
+  "sd_max_m",
+  "c_j_kgk",
+  "verlegeart",
+  "format",
+  "ergiebigkeit",
+  "preis",
+  "quellen",
+  "hinweis",
+  "verarbeitung",
+];
 
 /** Zahlenfelder eines Materials, in der Reihenfolge der Anzeige. */
 export const MATERIAL_ZAHLENFELDER = [

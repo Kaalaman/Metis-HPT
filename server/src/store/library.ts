@@ -2,7 +2,9 @@ import type { LibraryImportResult } from "../../../shared/api.ts";
 import { newId } from "../../../shared/id.ts";
 import {
   FLAECHENARTEN,
+  MATERIAL_HAUPTFELDER,
   VERLEGEARTEN,
+  ZUSATZFELDER,
   type Aufbau,
   type AufbauRecord,
   type Flaechenart,
@@ -34,6 +36,20 @@ const MAX_NAME = 200;
 const MAX_TEXT = 4000;
 const MAX_URL = 2000;
 const VERBAENDE = ["kreuz", "halb", "drittel"] as const;
+
+const HAUPTFELDER: ReadonlySet<string> = new Set(MATERIAL_HAUPTFELDER);
+const BEKANNTE_ZUSATZFELDER: ReadonlySet<string> = new Set(ZUSATZFELDER.map((z) => z.feld));
+/** Schlüssel, die nie als Zusatzfeld übernommen werden. */
+const GESPERRTE_FELDER: ReadonlySet<string> = new Set([
+  "__proto__",
+  "constructor",
+  "prototype",
+  "herkunft",
+  "geaendert",
+  "version",
+  "geaendertVon",
+  "geaendertAm",
+]);
 
 // ---------------------------------------------------------------------------
 // Prüfung und Normalisierung
@@ -168,8 +184,12 @@ function parseId(o: Obj, opts: ParseOptions | undefined): string {
 
 /**
  * Prüft ein Material und bringt es in die feste Form von `Material`.
- * Fehlende Felder werden null (quellen = [], format.dicken_mm = []), unbekannte
- * Zusatzfelder fallen weg. Ungültige Werte führen zu einem Fehler (400) mit Feldname.
+ * Fehlende Felder werden null (quellen = [], format.dicken_mm = []). Ungültige Werte
+ * führen zu einem Fehler (400) mit Feldname.
+ * Alles, was nicht zu den Hauptfeldern gehört, wird als Zusatzfeld verlustfrei
+ * übernommen; die bekannten Zusatzfelder (ZUSATZFELDER) werden dabei geprüft.
+ * Es wird nichts abgeleitet: Liegt z. B. nur rohdichte_min/max vor, bleibt
+ * rohdichte_kg_m3 null.
  */
 export function parseMaterial(input: unknown, opts?: ParseOptions): Material {
   if (!isObj(input)) throw badRequest("Material muss ein Objekt sein.");
@@ -195,10 +215,22 @@ export function parseMaterial(input: unknown, opts?: ParseOptions): Material {
   const erg = objekt(input["ergiebigkeit"], "ergiebigkeit");
   const preis = objekt(input["preis"], "preis");
 
-  return {
+  let ergiebigkeit: Material["ergiebigkeit"] = null;
+  if (erg) {
+    ergiebigkeit = {
+      wert: zahl(erg["wert"], "ergiebigkeit.wert"),
+      einheit: text(erg["einheit"], "ergiebigkeit.einheit", MAX_NAME),
+    };
+    // min/max nur, wenn die Datei sie mitbringt.
+    if (erg["min"] !== undefined) ergiebigkeit.min = zahl(erg["min"], "ergiebigkeit.min");
+    if (erg["max"] !== undefined) ergiebigkeit.max = zahl(erg["max"], "ergiebigkeit.max");
+  }
+
+  const material: Material = {
     id,
     name,
     kategorie,
+    bereich: text(input["bereich"], "bereich", MAX_NAME),
     hersteller: text(input["hersteller"], "hersteller", MAX_NAME),
     rohdichte_kg_m3: zahl(input["rohdichte_kg_m3"], "rohdichte_kg_m3"),
     lambda_w_mk: zahl(input["lambda_w_mk"], "lambda_w_mk"),
@@ -209,12 +241,7 @@ export function parseMaterial(input: unknown, opts?: ParseOptions): Material {
     c_j_kgk: zahl(input["c_j_kgk"], "c_j_kgk"),
     verlegeart,
     format: parseFormat(input["format"]),
-    ergiebigkeit: erg
-      ? {
-          wert: zahl(erg["wert"], "ergiebigkeit.wert"),
-          einheit: text(erg["einheit"], "ergiebigkeit.einheit", MAX_NAME),
-        }
-      : null,
+    ergiebigkeit,
     preis: preis
       ? {
           wert: zahl(preis["wert"], "preis.wert"),
@@ -227,6 +254,22 @@ export function parseMaterial(input: unknown, opts?: ParseOptions): Material {
     hinweis: text(input["hinweis"], "hinweis", MAX_TEXT),
     verarbeitung: parseVerarbeitung(input["verarbeitung"]),
   };
+
+  // Zusatzfelder: unverändert übernehmen, bekannte dabei prüfen.
+  for (const [feld, wert] of Object.entries(input)) {
+    if (HAUPTFELDER.has(feld) || GESPERRTE_FELDER.has(feld) || wert === undefined) continue;
+    if (feld === "dampfdicht") {
+      if (wert !== null && typeof wert !== "boolean") {
+        throw badRequest('Feld "dampfdicht" muss ja/nein (true/false) oder leer sein.');
+      }
+      material[feld] = wert;
+    } else if (BEKANNTE_ZUSATZFELDER.has(feld)) {
+      material[feld] = zahl(wert, feld);
+    } else {
+      material[feld] = wert;
+    }
+  }
+  return material;
 }
 
 /**
@@ -291,11 +334,11 @@ function toAufbauRecord(row: Record<string, unknown>): AufbauRecord {
   return { ...a, id: row["id"] as string, ...verwaltung(row) };
 }
 
-function ohneVerwaltung<T extends Verwaltung>(
-  record: T,
-): Omit<T, keyof Verwaltung> {
+function ohneVerwaltung(record: MaterialRecord): Material;
+function ohneVerwaltung(record: AufbauRecord): Aufbau;
+function ohneVerwaltung(record: MaterialRecord | AufbauRecord): Material | Aufbau {
   const { herkunft: _h, geaendert: _g, version: _v, geaendertVon: _von, geaendertAm: _am, ...rest } = record;
-  return rest;
+  return rest as Material | Aufbau;
 }
 
 // ---------------------------------------------------------------------------
