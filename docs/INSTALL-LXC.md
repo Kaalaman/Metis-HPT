@@ -42,6 +42,22 @@ der verlinkten Dokumentation stammt.
   übergibt die Suchmuster in doppelten Anführungszeichen an `node --test`; so empfiehlt es die
   [Node-Doku zum Testlauf](https://nodejs.org/api/test.html). Unter einer Linux-Shell nicht ausgeführt.
 
+### Skripte in `scripts/` (nur unter Windows mit Git-Bash geprüft)
+
+| Was | Ergebnis |
+| --- | --- |
+| Syntaxprüfung `bash -n` für `install.sh`, `update.sh`, `backup.sh` (Git-Bash, GNU bash 5.3.15) | alle drei ohne Meldung |
+| Zeilenenden und Kodierung | LF, UTF-8 ohne BOM |
+| Erkennen von SSH- und HTTPS-Adressen, Herauslesen des Servernamens | an vier Beispieladressen richtig |
+| Auswahl des Node.js-Archivs aus der echten Liste `https://nodejs.org/dist/latest-v26.x/SHASUMS256.txt` | findet `node-v26.15.0-linux-x64.tar.xz` |
+| Hostschlüssel von github.com per `ssh-keyscan`, Vergleich mit dem im Skript hinterlegten Fingerabdruck | stimmt überein (`SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU`) |
+| Herauslesen der IP-Adresse aus einer Beispielausgabe von `ip -4 route get` und `hostname -I` | richtig |
+
+**Kein einziges der drei Skripte ist als Ganzes gelaufen**, weder im LXC noch sonst unter Linux.
+`shellcheck` war nicht vorhanden. Ungetestet sind insbesondere: `apt`, das Entpacken von Node.js,
+`useradd`, `runuser`, das Klonen mit Deploy-Key, `npm ci` und Build als Benutzer `metis`, die
+systemd-Unit, der Health-Check, `sqlite3 .backup` und das Aufräumen alter Sicherungen.
+
 ### Nicht getestet
 
 - Anlegen des Containers (`pct create`, Proxmox-Oberfläche), Vorlagen-Download
@@ -56,6 +72,105 @@ der verlinkten Dokumentation stammt.
 - Betrieb hinter einem Reverse-Proxy
 
 Wer die Anleitung zum ersten Mal durchspielt, sollte Abweichungen hier nachtragen.
+
+## Schnellweg mit Skript
+
+Für einen **schon angelegten** Debian-Container. `scripts/install.sh` erledigt die Abschnitte 2 bis 5
+dieser Anleitung in einem Lauf; einen Container legt es nicht an. Das Skript ist ungetestet (siehe
+oben). Wer lieber jeden Schritt selbst sieht, nimmt die Handschritte ab Abschnitt 1.
+
+### Skript in den Container bringen
+
+Das Repository ist privat. Ein direkter Download der Datei im Container (`curl` oder `wget` auf die
+Raw-Adresse) geht deshalb ohne Anmeldung nicht. Stattdessen einer dieser Wege:
+
+- **Einfügen:** Auf GitHub `scripts/install.sh` öffnen, den ganzen Inhalt kopieren. Im Container
+  `nano install.sh`, einfügen, mit Strg+O und Enter speichern, mit Strg+X schließen.
+- **Vom Proxmox-Host:** Datei auf den Host legen, dann `pct push 185 install.sh /root/install.sh`
+  (185 = Nummer des Containers; [pct(1)](https://pve.proxmox.com/pve-docs/pct.1.html)).
+- **Per `scp`**, falls im Container ein SSH-Server läuft: `scp install.sh root@<IP des Containers>:/root/`.
+
+### Ausführen
+
+Im Container als `root`:
+
+```sh
+bash install.sh
+```
+
+Was das Skript tut, mit einer Statuszeile je Schritt:
+
+1. Prüft Debian, `root`, systemd und Namensauflösung.
+2. Installiert `git`, `curl`, `ca-certificates`, `sqlite3`, `openssh-client`, `xz-utils`, `iproute2`.
+3. Installiert Node.js 26 als offizielles Binär-Archiv von
+   [nodejs.org](https://nodejs.org/dist/latest-v26.x/) nach `/opt/nodejs`, prüft die SHA-256-Summe
+   und verlinkt `node`, `npm`, `npx` nach `/usr/local/bin`. Die Signatur der Prüfsummendatei wird
+   nicht geprüft. Ist schon ein Node.js ab Version 26 mit `node:sqlite` da, bleibt es unverändert.
+4. Legt den Systembenutzer `metis` an (Heimatordner `/home/metis`, keine Anmeldung).
+5. Erzeugt für `metis` einen Deploy-Key (ed25519, ohne Passphrase), zeigt den öffentlichen Schlüssel
+   an und wartet auf Enter. In der Zwischenzeit den Schlüssel bei GitHub eintragen: Repository →
+   Settings → Deploy keys → Add deploy key, „Allow write access“ **nicht** anhaken
+   ([GitHub-Doku](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys)).
+   Danach prüft es den Zugriff und klont nach `/opt/metis-hpt`.
+6. `npm ci` und `npm run build` als Benutzer `metis`.
+7. Legt `/var/lib/metis-hpt` (Daten) und `/var/backups/metis-hpt` (Sicherungen) an.
+8. Schreibt die systemd-Unit `metis-hpt.service`, schaltet den Autostart ein und startet den Dienst.
+9. Ermittelt die IP-Adresse des Containers, ruft dort `/api/health` ab und nennt am Ende die
+   Adresse `http://<IP des Containers>:8585`.
+
+**Hostschlüssel von GitHub:** Das Skript holt den Schlüssel mit `ssh-keyscan` und nimmt ihn nur in
+`known_hosts` auf, wenn sein Fingerabdruck dem entspricht, den GitHub veröffentlicht. Beide Werte
+zeigt es an; zum Gegenlesen:
+[GitHub-Doku, SSH-Fingerabdrücke](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints).
+Passt er nicht, bricht das Skript ab.
+
+**Zugangsdaten:** Das Skript speichert kein Token und kein Kennwort. Der private Teil des Deploy-Keys
+liegt unter `/home/metis/.ssh/metis_deploy_ed25519` im Container; wer den Container übernimmt, kann
+das Repository lesen.
+
+### Einstellungen
+
+Alles lässt sich als Umgebungsvariable vorgeben; die Vorgaben stehen am Anfang des Skripts.
+
+| Variable | Vorgabe | Bedeutung |
+| --- | --- | --- |
+| `REPO_URL` | `git@github.com:Kaalaman/Metis-HPT.git` | SSH-Adresse = Deploy-Key. Eine `https://`-Adresse (z. B. öffentliches Repo) braucht keinen Schlüssel. |
+| `BRANCH` | `main` | Zweig |
+| `PORT` | `8585` | Port des Dienstes |
+| `HOST` | `0.0.0.0` | Adresse, auf der der Dienst lauscht |
+| `APP_DIR` | `/opt/metis-hpt` | Quelltext |
+| `DATA_DIR` | `/var/lib/metis-hpt` | Datenbank |
+| `BACKUP_DIR` | `/var/backups/metis-hpt` | Sicherungen |
+| `BACKUP_KEEP` | `14` | so viele Sicherungen bleiben liegen |
+| `APP_USER` | `metis` | Dienstbenutzer |
+| `METIS_HARDEN` | `0` | `1` schreibt zusätzlich die Härtung der Stufe 2 aus Abschnitt 5 in die Unit (ungetestet) |
+
+Beispiel: `PORT=8600 bash install.sh`. Die gewählten Werte merkt sich das Skript in
+`/etc/metis-hpt/metis-hpt.conf`; `update.sh` und `backup.sh` lesen sie dort.
+
+### Erneut ausführen, aktualisieren, sichern
+
+- **`bash install.sh` ein zweites Mal** aktualisiert: Sicherung der Datenbank, `git pull --ff-only`,
+  `npm ci`, Build, Neustart. Die Daten bleiben unberührt. Ist der Deploy-Key schon eingetragen oder
+  `REPO_URL` eine `https://`-Adresse, läuft es ohne Rückfrage durch.
+- **`bash /opt/metis-hpt/scripts/update.sh`** macht dasselbe ohne die Einrichtungsschritte und
+  sichert vorher immer die Datenbank.
+- **`bash /opt/metis-hpt/scripts/backup.sh`** schreibt über `sqlite3 .backup` eine geprüfte Kopie
+  nach `/var/backups/metis-hpt/metis-JJJJ-MM-TT_HHMMSS.sqlite` und löscht alles bis auf die
+  neuesten 14 Sicherungen (`BACKUP_KEEP`). Tägliche Sicherung: siehe Abschnitt 7.
+
+### Unterschiede zu den Handschritten
+
+- Der Quelltext in `/opt/metis-hpt` gehört beim Skript dem Benutzer `metis` (er klont und baut
+  selbst), bei den Handschritten `root`. Nach einer Skript-Installation deshalb zum Aktualisieren
+  `update.sh` nehmen, nicht `git pull` als `root`.
+- Der Deploy-Key liegt bei `metis`, nicht bei `root`.
+- Node.js kommt immer als Archiv von nodejs.org (Weg B in Abschnitt 2); der Pfad in der Unit ist
+  dann `/usr/local/bin/node`.
+- Die Unit enthält in der Vorgabe nur `NoNewPrivileges=true`, damit der Dienst auch ohne
+  Namespaces sicher startet.
+- Trifft das Skript auf eine Hand-Installation (`/opt/metis-hpt` gehört `root`), übergibt es den
+  Ordner an `metis`.
 
 ## 1. Container anlegen
 
@@ -432,6 +547,50 @@ runuser -u metis -- sqlite3 /var/lib/metis-hpt/metis.sqlite \
 siehe [SQLite, Online-Backup](https://www.sqlite.org/backup.html)). Der Befehl läuft als `metis`,
 damit keine Dateien mit falschem Besitzer im Datenordner entstehen. Die Sicherung danach aus dem
 Container heraus kopieren; eine Sicherung auf derselben Platte schützt nicht vor deren Ausfall.
+
+Dasselbe mit Prüfung der Kopie, Datum und Uhrzeit im Dateinamen und Aufräumen alter Sicherungen
+(Vorgabe: die neuesten 14 bleiben) macht `scripts/backup.sh`:
+
+```sh
+bash /opt/metis-hpt/scripts/backup.sh
+BACKUP_KEEP=30 BACKUP_DIR=/mnt/sicherung bash /opt/metis-hpt/scripts/backup.sh
+```
+
+### Tägliche Sicherung mit systemd-Timer
+
+`/etc/systemd/system/metis-hpt-backup.service`:
+
+```ini
+[Unit]
+Description=Metis-HPT Datenbank sichern
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/metis-hpt/scripts/backup.sh
+```
+
+`/etc/systemd/system/metis-hpt-backup.timer`:
+
+```ini
+[Unit]
+Description=Metis-HPT Datenbank täglich sichern
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+```sh
+systemctl daemon-reload
+systemctl enable --now metis-hpt-backup.timer
+systemctl list-timers metis-hpt-backup.timer
+```
+
+Wer lieber cron nutzt: eine Zeile `15 3 * * * root /bin/bash /opt/metis-hpt/scripts/backup.sh` in
+`/etc/cron.d/metis-hpt-backup`. Beides ist ungetestet und nicht mit einer Quelle belegt.
 
 ### Sicherung bei gestopptem Dienst
 
