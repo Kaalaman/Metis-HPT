@@ -8,7 +8,7 @@ Die mitgelieferten Materialien stehen in einer Datei: `materialien.json`, eine L
 
 Der Server liest beim Start alle Dateien `*.json` in diesem Ordner in alphabetischer Reihenfolge ein; weitere Dateien sind also möglich. Statt einer Liste darf eine Datei auch ein Objekt `{ "materialien": [ ... ], "aufbauten": [ ... ] }` sein (eines von beiden darf fehlen). Diese Datei hier wird nicht gelesen.
 
-Ausnahme: `verlegeregeln.json` enthält keine Materialien, sondern Verlegeregeln (eigener Datensatz mit `material_ids`). Sie wird getrennt eingelesen; fehlt sie, passiert nichts. Wie bei den Materialien wird ein Regelsatz nur beim ersten Mal angelegt und danach nicht mehr aus der Datei überschrieben.
+Ausnahme: `verlegeregeln.json` enthält keine Materialien, sondern Verlegeregeln (eigener Datensatz mit `material_ids`). Sie wird getrennt eingelesen; fehlt sie, passiert nichts. Für sie gilt dasselbe Verhalten beim Start wie für Materialien (siehe unten, Tabelle `verlegeregeln_seed_log`). Fehlt bei einem Regelsatz die `id`, wird sie aus Hersteller, Produkt und Anwendung gebildet; wer einen dieser Texte ändert, erzeugt deshalb einen neuen Satz, der alte bleibt bestehen.
 
 ## Felder eines Materials
 
@@ -69,9 +69,15 @@ Zahlen müssen echte JSON-Zahlen sein (keine Texte wie `"12"`) und dürfen nicht
 
 ## Verhalten beim Start
 
-- Ein Eintrag wird nur angelegt, wenn seine `id` noch nie eingelesen wurde und es sie in der Bibliothek nicht schon gibt. Danach merkt sich der Server die `id` (Tabelle `seed_log`).
-- Folge: Was Nutzer an einem Stammdaten-Eintrag ändern, bleibt erhalten. Ein gelöschter Eintrag kommt nicht wieder. Eine spätere Änderung an einem schon eingelesenen Eintrag in der Datei wirkt sich auf eine bestehende Datenbank nicht aus.
+- Ein Eintrag wird angelegt, wenn seine `id` noch nie eingelesen wurde und es sie in der Bibliothek nicht schon gibt. Der Server merkt sich die `id` und eine Prüfsumme des eingelesenen Standes (Tabelle `seed_log`; SHA-256 über den geprüften Eintrag, unabhängig von der Reihenfolge der Felder).
+- Eine spätere Korrektur in der Datei wird nachgezogen: Ein schon eingelesener Eintrag wird beim nächsten Start aus der Datei aktualisiert, wenn er noch die Herkunft "seed" trägt und von niemandem geändert wurde UND die Prüfsumme des Dateistandes von der vermerkten abweicht. Die Version des Eintrags steigt dabei um 1; er bleibt ein ungeänderter Stammdaten-Eintrag. Felder, die in der Datei entfallen sind, entfallen auch im Eintrag.
+- Was Nutzer an einem Stammdaten-Eintrag geändert haben (auch über den Bibliotheks-Import mit "alle"), wird nie überschrieben. Ein gelöschter Eintrag kommt nicht wieder. Wer die Fassung der Datei für einen geänderten Eintrag zurückhaben will, muss ihn von Hand angleichen.
+- Einen Eintrag, den es beim ersten Einlesen schon gab (z. B. selbst angelegt oder importiert), fasst der Server nie an.
+- Unveränderte Datei: Es wird nichts geschrieben, keine Version steigt.
+- Datenbanken von vor dieser Regel (ohne Prüfsumme): Beim nächsten Start werden die ungeänderten Stammdaten-Einträge einmal mit der Datei abgeglichen und die Prüfsumme gesetzt. Geschrieben wird nur, wo sich der Inhalt wirklich unterscheidet.
 - Neue Einträge (neue `id`) kommen beim nächsten Start dazu.
+- Ein Eintrag, der aus der Datei entfernt wird, bleibt in der Bibliothek bestehen (er wird nicht gelöscht). Er steht beim Start im Protokoll unter `entfallen`.
 - Kommt eine `id` mehrfach vor, gilt der erste Eintrag (Dateien in alphabetischer Reihenfolge).
-- Ein kaputter Eintrag (z. B. ohne `id`, ohne `name`, mit ungültigem Wert) oder eine kaputte Datei bricht den Start nicht ab. Der Rest wird eingelesen, der Fehler steht mit Dateiname und Grund im Protokoll des Servers. Ein fehlerhafter Eintrag wird nicht vermerkt und nach der Berichtigung beim nächsten Start nachgeholt.
+- Ein kaputter Eintrag (z. B. ohne `id`, ohne `name`, mit ungültigem Wert) oder eine kaputte Datei bricht den Start nicht ab. Der Rest wird eingelesen, der Fehler steht mit Dateiname und Grund im Protokoll des Servers. Ein fehlerhafter neuer Eintrag wird nicht vermerkt und nach der Berichtigung beim nächsten Start nachgeholt; ein schon vorhandener Eintrag bleibt bis dahin, wie er ist.
 - Eingelesene Einträge tragen die Herkunft "seed" und als Bearbeiter "Stammdaten". Sobald jemand einen solchen Eintrag ändert, gilt er als geändert.
+- Im Protokoll des Servers steht beim Start, wie viele Einträge neu angelegt (`materialien`, `aufbauten`, bei Regeln `neu`), nachgezogen (`aktualisiert`) und übergangen (`uebersprungen`) wurden.

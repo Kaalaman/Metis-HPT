@@ -67,12 +67,24 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
   const seedDir = options.seedDir ?? resolve(ROOT_DIR, "server/seed");
   if (seedDir !== false) {
     const seeded = importSeed(db, seedDir);
-    if (seeded.materialien > 0 || seeded.aufbauten > 0 || seeded.fehler.length > 0) {
+    if (
+      seeded.materialien > 0 ||
+      seeded.aufbauten > 0 ||
+      seeded.aktualisiert > 0 ||
+      seeded.entfallen.length > 0 ||
+      seeded.fehler.length > 0
+    ) {
       app.log.info(seeded, "Stammdaten der Bibliothek eingelesen");
     }
     // Nach den Materialien, damit unbekannte Materialzuordnungen richtig gemeldet werden.
     const regeln = importVerlegeregelnSeed(db, resolve(seedDir, VERLEGEREGELN_DATEI));
-    if (regeln.neu > 0 || regeln.fehler.length > 0 || regeln.hinweise.length > 0) {
+    if (
+      regeln.neu > 0 ||
+      regeln.aktualisiert > 0 ||
+      regeln.entfallen.length > 0 ||
+      regeln.fehler.length > 0 ||
+      regeln.hinweise.length > 0
+    ) {
       app.log.info(regeln, "Verlegeregeln eingelesen");
     }
   }

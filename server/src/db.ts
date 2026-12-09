@@ -106,6 +106,13 @@ const MIGRATIONS: readonly string[] = [
      datei       TEXT NOT NULL,
      imported_at TEXT NOT NULL
    ) WITHOUT ROWID;`,
+
+  // 4: Seed-Dateien ziehen nach. pruefsumme = SHA-256 über das kanonische JSON des zuletzt
+  //    eingelesenen Seed-Standes; NULL = noch keine (Altbestand vor Stand 4 oder ein Satz,
+  //    den es beim ersten Einlesen schon gab). Der Abgleich des Altbestands geschieht beim
+  //    nächsten Einlesen (seed.ts, store/verlegeregeln.ts), nicht hier.
+  `ALTER TABLE seed_log ADD COLUMN pruefsumme TEXT;
+   ALTER TABLE verlegeregeln_seed_log ADD COLUMN pruefsumme TEXT;`,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

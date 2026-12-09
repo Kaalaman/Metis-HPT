@@ -409,6 +409,59 @@ function updateMaterialInTx(db: Db, material: Material, user: string, at: string
     .run(material.name, material.kategorie, JSON.stringify(material), user, at, material.id);
 }
 
+/** Rohzustand einer Zeile für den Seed-Abgleich (seed.ts). */
+export interface SeedZeile {
+  data: string;
+  herkunft: Herkunft;
+  geaendert: boolean;
+}
+
+function seedZeile(db: Db, tabelle: "materials" | "assemblies", id: string): SeedZeile | undefined {
+  const row = db.sqlite.prepare(`SELECT data, herkunft, geaendert FROM ${tabelle} WHERE id = ?`).get(id);
+  if (!row) return undefined;
+  return {
+    data: row["data"] as string,
+    herkunft: row["herkunft"] as Herkunft,
+    geaendert: Number(row["geaendert"]) !== 0,
+  };
+}
+
+export function materialSeedZeile(db: Db, id: string): SeedZeile | undefined {
+  return seedZeile(db, "materials", id);
+}
+
+export function aufbauSeedZeile(db: Db, id: string): SeedZeile | undefined {
+  return seedZeile(db, "assemblies", id);
+}
+
+/**
+ * Zieht ein Material aus der Seed-Datei nach: version +1, der Satz bleibt ein ungeänderter
+ * Seed-Eintrag. Wirkt nur auf Zeilen mit herkunft = 'seed' und geaendert = 0; liefert, ob
+ * eine Zeile geschrieben wurde. Ohne eigene Transaktion.
+ */
+export function seedUpdateMaterialInTx(db: Db, material: Material, user: string, at: string): boolean {
+  const r = db.sqlite
+    .prepare(
+      `UPDATE materials SET name = ?, kategorie = ?, data = ?, version = version + 1,
+         updated_by = ?, updated_at = ?
+       WHERE id = ? AND herkunft = 'seed' AND geaendert = 0`,
+    )
+    .run(material.name, material.kategorie, JSON.stringify(material), user, at, material.id);
+  return Number(r.changes) > 0;
+}
+
+/** Wie seedUpdateMaterialInTx, für einen Aufbau. */
+export function seedUpdateAufbauInTx(db: Db, aufbau: Aufbau, user: string, at: string): boolean {
+  const r = db.sqlite
+    .prepare(
+      `UPDATE assemblies SET name = ?, flaechenart = ?, data = ?, version = version + 1,
+         updated_by = ?, updated_at = ?
+       WHERE id = ? AND herkunft = 'seed' AND geaendert = 0`,
+    )
+    .run(aufbau.name, aufbau.flaechenart, JSON.stringify(aufbau), user, at, aufbau.id);
+  return Number(r.changes) > 0;
+}
+
 /** Legt ein Material an. Fehlt die id, wird eine neue vergeben; gibt es sie schon: 409. */
 export function createMaterial(db: Db, input: unknown, user: string): MaterialRecord {
   const material = parseMaterial(input, { neueId: true });

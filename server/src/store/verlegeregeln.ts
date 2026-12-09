@@ -12,6 +12,7 @@ import {
 import { badRequest, conflict, notFound } from "../context.ts";
 import { now, type Db } from "../db.ts";
 import { materialExists } from "./library.ts";
+import { seedSchritt } from "./seedstand.ts";
 
 /**
  * Verlegeregeln: Datenzugriff und Seed. Aufgebaut wie die Materialien (store/library.ts,
@@ -141,8 +142,15 @@ export function deleteVerlegeregel(db: Db, id: string): void {
 export interface VerlegeregelnSeedResult {
   /** Neu angelegte Regelsätze. */
   neu: number;
-  /** Sätze, die schon früher eingelesen wurden oder deren id es schon gibt. */
+  /** Aus der geänderten Seed-Datei nachgezogene Regelsätze. */
+  aktualisiert: number;
+  /** Sätze, an denen nichts zu tun war oder die nicht angefasst werden dürfen. */
   uebersprungen: number;
+  /**
+   * Früher eingelesene Sätze, die es noch gibt, die aber nicht mehr in der Datei stehen.
+   * Sie bleiben bestehen und werden hier nur genannt.
+   */
+  entfallen: string[];
   /** Kaputte Datei oder Einträge, jeweils mit Grund. */
   fehler: string[];
   /** Auffälligkeiten, die nichts verhindern: unbekannte Materialien, vergebene Nummern. */
@@ -152,27 +160,47 @@ export interface VerlegeregelnSeedResult {
 /**
  * Liest die Verlegeregeln aus einer Seed-Datei (Liste von Regelsätzen).
  *
- * Gleiches Verhalten wie bei den Materialien (seed.ts): Ein Satz wird nur angelegt, wenn
- * seine Kennung noch nie eingelesen wurde (verlegeregeln_seed_log) und es sie in der Tabelle
- * nicht schon gibt. Danach wird die Kennung vermerkt. So werden Änderungen und Löschungen
- * der Nutzer nie überschrieben oder rückgängig gemacht; neue Sätze einer später gelieferten
- * oder erweiterten Datei kommen beim nächsten Start dazu. Schon eingelesene Sätze werden
- * NICHT aus der Datei aktualisiert (auch unveränderte nicht) – genau wie Materialien.
+ * Gleiches Verhalten wie bei den Materialien (seed.ts, Regel in store/seedstand.ts):
+ * - Noch nie eingelesen (nicht im verlegeregeln_seed_log) und nicht vorhanden: anlegen,
+ *   Kennung und Prüfsumme des Dateistandes vermerken.
+ * - Noch nie eingelesen, aber schon vorhanden (z. B. von Hand angelegt): nicht anfassen,
+ *   nur die Kennung vermerken.
+ * - Schon eingelesen: Der Satz wird aus der Datei nachgezogen, wenn er noch
+ *   herkunft = 'seed' trägt und ungeändert ist (geaendert = 0) UND die Prüfsumme des
+ *   Dateistandes (SHA-256 über das kanonische JSON des gelesenen Satzes) von der vermerkten
+ *   abweicht. version +1 nur, wenn sich der gespeicherte Inhalt wirklich ändert; der Satz
+ *   bleibt danach ein ungeänderter Seed-Satz.
+ * - Altbestand ohne vermerkte Prüfsumme (Datenbank vor Stand 4): Ungeänderte Seed-Sätze
+ *   werden einmal mit dem Dateistand abgeglichen, die Prüfsumme wird gesetzt.
+ * - Vom Nutzer geänderte Sätze werden nie überschrieben, gelöschte nie wieder angelegt.
+ * - Sätze, die aus der Datei verschwinden, bleiben bestehen und stehen in `entfallen`.
+ *   Achtung: Fehlt in der Datei die `id`, wird sie aus Hersteller, Produkt und Anwendung
+ *   gebildet – wer dort einen dieser Texte ändert, erzeugt einen neuen Satz.
  *
  * Fehlt die Datei, passiert nichts. Kaputte Dateien oder Einträge brechen den Start nicht
  * ab, sie stehen in `fehler`. `material_ids`, die auf unbekannte Materialien zeigen, bleiben
  * erhalten und stehen in `hinweise`.
  */
 export function importVerlegeregelnSeed(db: Db, datei: string): VerlegeregelnSeedResult {
-  const result: VerlegeregelnSeedResult = { neu: 0, uebersprungen: 0, fehler: [], hinweise: [] };
+  const result: VerlegeregelnSeedResult = {
+    neu: 0,
+    aktualisiert: 0,
+    uebersprungen: 0,
+    entfallen: [],
+    fehler: [],
+    hinweise: [],
+  };
   const name = basename(datei);
 
   let regeln: Verlegeregel[];
+  /** Einträge der Datei, die nicht lesbar waren: Dann ist unklar, welche Sätze fehlen. */
+  let kaputteEintraege = 0;
   try {
     if (!existsSync(datei) || !statSync(datei).isFile()) return result;
     const roh = readFileSync(datei, "utf8").replace(/^﻿/, "");
     const gelesen = leseVerlegeregeln(JSON.parse(roh) as unknown);
     regeln = gelesen.regeln;
+    kaputteEintraege = gelesen.fehler.length;
     result.fehler.push(...gelesen.fehler.map((f) => `${name}: ${f}`));
     result.hinweise.push(...gelesen.hinweise.map((h) => `${name}: ${h}`));
   } catch (error) {
@@ -180,38 +208,81 @@ export function importVerlegeregelnSeed(db: Db, datei: string): VerlegeregelnSee
     return result;
   }
 
-  const imLog = db.sqlite.prepare("SELECT 1 FROM verlegeregeln_seed_log WHERE id = ?");
+  const imLog = db.sqlite.prepare("SELECT pruefsumme FROM verlegeregeln_seed_log WHERE id = ?");
+  const zeile = db.sqlite.prepare("SELECT data, herkunft, geaendert FROM verlegeregeln WHERE id = ?");
   const vermerken = db.sqlite.prepare(
-    "INSERT INTO verlegeregeln_seed_log (id, datei, imported_at) VALUES (?, ?, ?)",
+    "INSERT INTO verlegeregeln_seed_log (id, datei, imported_at, pruefsumme) VALUES (?, ?, ?, ?)",
+  );
+  const summeSetzen = db.sqlite.prepare(
+    "UPDATE verlegeregeln_seed_log SET pruefsumme = ?, datei = ?, imported_at = ? WHERE id = ?",
+  );
+  // Nachziehen: version +1, der Satz bleibt ein ungeänderter Seed-Satz.
+  const nachziehen = db.sqlite.prepare(
+    `UPDATE verlegeregeln SET data = ?, version = version + 1, updated_by = ?, updated_at = ?
+     WHERE id = ? AND herkunft = 'seed' AND geaendert = 0`,
   );
 
   try {
-    const teil = { neu: 0, uebersprungen: 0, hinweise: [] as string[] };
+    const teil = { neu: 0, aktualisiert: 0, uebersprungen: 0, hinweise: [] as string[], entfallen: [] as string[] };
     db.tx(() => {
+      const gesehen = new Set<string>();
       for (const regel of regeln) {
+        gesehen.add(regel.id);
         const unbekannt = regel.material_ids.filter((id) => !materialExists(db, id));
         if (unbekannt.length > 0) {
           teil.hinweise.push(
             `${name}: "${regelTitel(regel)}" [${regel.id}] nennt unbekannte Materialien: ${unbekannt.join(", ")}. Die Zuordnung bleibt erhalten.`,
           );
         }
-        if (imLog.get(regel.id)) {
-          teil.uebersprungen++;
-          continue;
-        }
+        const log = imLog.get(regel.id);
+        const row = zeile.get(regel.id);
+        const e = seedSchritt(
+          {
+            imLog: log !== undefined,
+            vermerkt: (log?.["pruefsumme"] as string | null | undefined) ?? null,
+            zeile: row
+              ? {
+                  data: row["data"] as string,
+                  herkunft: row["herkunft"] as string,
+                  geaendert: Number(row["geaendert"]) !== 0,
+                }
+              : undefined,
+          },
+          () => regel,
+        );
         const at = now();
-        if (verlegeregelExists(db, regel.id)) {
-          // Gibt es schon (z. B. von Hand angelegt): nicht anfassen, aber vermerken.
-          teil.uebersprungen++;
-        } else {
+        if (e.schritt === "anlegen") {
           insertInTx(db, regel, "seed", SEED_USER, at);
+          vermerken.run(regel.id, name, at, e.summe ?? null);
           teil.neu++;
+        } else if (e.schritt === "vermerken") {
+          vermerken.run(regel.id, name, at, null);
+          teil.uebersprungen++;
+        } else if (e.schritt === "aktualisieren") {
+          nachziehen.run(JSON.stringify(regel), SEED_USER, at, regel.id);
+          summeSetzen.run(e.summe ?? null, name, at, regel.id);
+          teil.aktualisiert++;
+        } else if (e.schritt === "pruefsumme") {
+          summeSetzen.run(e.summe ?? null, name, at, regel.id);
+          teil.uebersprungen++;
+        } else teil.uebersprungen++;
+      }
+
+      // Früher eingelesen, noch vorhanden, aber nicht mehr in der Datei: bleibt, wird genannt.
+      // Nur wenn jeder Eintrag der Datei lesbar war – sonst ist unklar, welcher Satz fehlt.
+      if (kaputteEintraege === 0) {
+        for (const z of db.sqlite.prepare("SELECT id FROM verlegeregeln_seed_log ORDER BY id").all()) {
+          const id = z["id"] as string;
+          if (gesehen.has(id)) continue;
+          const vorhanden = findVerlegeregel(db, id);
+          if (vorhanden) teil.entfallen.push(`"${regelTitel(vorhanden)}" [${id}]`);
         }
-        vermerken.run(regel.id, name, at);
       }
     });
     result.neu = teil.neu;
+    result.aktualisiert = teil.aktualisiert;
     result.uebersprungen = teil.uebersprungen;
+    result.entfallen = teil.entfallen;
     result.hinweise.push(...teil.hinweise);
   } catch (error) {
     result.fehler.push(`${name}: nicht eingelesen – ${grund(error)}`);

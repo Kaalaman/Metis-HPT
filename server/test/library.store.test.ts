@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import type { Aufbau, LibraryExport, Material } from "../../shared/library.ts";
 import { HttpError } from "../src/context.ts";
-import { openDb, type Db } from "../src/db.ts";
+import { openDb, SCHEMA_VERSION, type Db } from "../src/db.ts";
 import { importSeed } from "../src/seed.ts";
 import {
   createAufbau,
@@ -596,7 +596,9 @@ test("Seed: fehlender Ordner ergibt ein leeres Ergebnis", (t) => {
   assert.deepEqual(importSeed(db, join(dir, "gibt-es-nicht")), {
     materialien: 0,
     aufbauten: 0,
+    aktualisiert: 0,
     uebersprungen: 0,
+    entfallen: [],
     fehler: [],
   });
 });
@@ -611,7 +613,7 @@ test("Seed: erster Start legt an, zweiter Start ändert nichts", (t) => {
   writeFileSync(join(seedDir, "LIESMICH.md"), "wird nicht gelesen");
 
   const erster = importSeed(db, seedDir);
-  assert.deepEqual(erster, { materialien: 3, aufbauten: 1, uebersprungen: 0, fehler: [] });
+  assert.deepEqual(erster, { materialien: 3, aufbauten: 1, aktualisiert: 0, uebersprungen: 0, entfallen: [], fehler: [] });
 
   const a = getMaterial(db, "s-a");
   assert.equal(a.herkunft, "seed");
@@ -626,7 +628,7 @@ test("Seed: erster Start legt an, zweiter Start ändert nichts", (t) => {
 
   const vorher = JSON.stringify([listMaterials(db), listAufbauten(db)]);
   const zweiter = importSeed(db, seedDir);
-  assert.deepEqual(zweiter, { materialien: 0, aufbauten: 0, uebersprungen: 4, fehler: [] });
+  assert.deepEqual(zweiter, { materialien: 0, aufbauten: 0, aktualisiert: 0, uebersprungen: 4, entfallen: [], fehler: [] });
   assert.equal(JSON.stringify([listMaterials(db), listAufbauten(db)]), vorher);
 });
 
@@ -650,7 +652,7 @@ test("Seed: geänderter Eintrag bleibt, gelöschter kommt nicht wieder, neuer wi
   seedDatei(seedDir, "z.json", [testMaterial("s-d", "Testmaterial D")]);
 
   const ergebnis = importSeed(db, seedDir);
-  assert.deepEqual(ergebnis, { materialien: 2, aufbauten: 0, uebersprungen: 2, fehler: [] });
+  assert.deepEqual(ergebnis, { materialien: 2, aufbauten: 0, aktualisiert: 0, uebersprungen: 2, entfallen: [], fehler: [] });
 
   const a = getMaterial(db, "s-a");
   assert.equal(a.name, "Vom Nutzer umbenannt");
@@ -667,12 +669,12 @@ test("Seed: ein Eintrag, den es schon gibt, wird nicht angefasst und nach dem L�
   createMaterial(db, testMaterial("s-a", "Eigenes Material"), "Anna");
   seedDatei(seedDir, "a.json", [testMaterial("s-a", "Testmaterial A")]);
 
-  assert.deepEqual(importSeed(db, seedDir), { materialien: 0, aufbauten: 0, uebersprungen: 1, fehler: [] });
+  assert.deepEqual(importSeed(db, seedDir), { materialien: 0, aufbauten: 0, aktualisiert: 0, uebersprungen: 1, entfallen: [], fehler: [] });
   assert.equal(getMaterial(db, "s-a").name, "Eigenes Material");
   assert.equal(getMaterial(db, "s-a").herkunft, "nutzer");
 
   deleteMaterial(db, "s-a");
-  assert.deepEqual(importSeed(db, seedDir), { materialien: 0, aufbauten: 0, uebersprungen: 1, fehler: [] });
+  assert.deepEqual(importSeed(db, seedDir), { materialien: 0, aufbauten: 0, aktualisiert: 0, uebersprungen: 1, entfallen: [], fehler: [] });
   assert.equal(findMaterial(db, "s-a"), undefined);
 });
 
@@ -707,6 +709,283 @@ test("Seed: kaputte Datei und kaputte Einträge werden gemeldet, der Rest wird e
   seedDatei(seedDir, "c.json", [{ id: "s-neg", name: "Testmaterial negativ", lambda_w_mk: 1 }]);
   seedDatei(seedDir, "a-kaputt.json", []);
   seedDatei(seedDir, "b-falsch.json", []);
-  assert.deepEqual(importSeed(db, seedDir), { materialien: 1, aufbauten: 0, uebersprungen: 0, fehler: [] });
+  // s-a und s-b stehen jetzt in keiner Datei mehr: Sie bleiben bestehen und werden genannt.
+  assert.deepEqual(importSeed(db, seedDir), {
+    materialien: 1,
+    aufbauten: 0,
+    aktualisiert: 0,
+    uebersprungen: 0,
+    entfallen: ["Material [s-a] (zuletzt in c.json)", "Material [s-b] (zuletzt in c.json)"],
+    fehler: [],
+  });
   assert.equal(getMaterial(db, "s-neg").lambda_w_mk, 1);
+});
+
+// ---------------------------------------------------------------------------
+// Stammdaten (Seed): Nachziehen aus einer geänderten Datei
+// ---------------------------------------------------------------------------
+
+function pruefsummeImLog(db: Db, art: "material" | "aufbau", id: string): string | null | undefined {
+  const row = db.sqlite.prepare("SELECT pruefsumme FROM seed_log WHERE art = ? AND id = ?").get(art, id);
+  return row ? (row["pruefsumme"] as string | null) : undefined;
+}
+
+test("Seed: geänderte Datei zieht ungeänderte Einträge nach, Zusatzfelder bleiben verlustfrei", (t) => {
+  const { db, seedDir } = setup(t);
+  seedDatei(seedDir, "a.json", {
+    materialien: [
+      { ...testMaterial("s-a", "Testmaterial A"), test_zusatz: { tief: [1, null, { x: true }] } },
+      testMaterial("s-b", "Testmaterial B"),
+    ],
+    aufbauten: [testAufbau("s-auf", "Testaufbau", ["s-a"])],
+  });
+  importSeed(db, seedDir);
+  const summeVorher = pruefsummeImLog(db, "material", "s-a");
+  assert.match(summeVorher ?? "", /^[0-9a-f]{64}$/);
+
+  // Die Datei wird berichtigt: A bekommt einen anderen Wert und ein anderes Zusatzfeld, der Aufbau einen neuen Namen.
+  seedDatei(seedDir, "a.json", {
+    materialien: [
+      { ...testMaterial("s-a", "Testmaterial A berichtigt"), lambda_w_mk: 7, test_zusatz: { tief: [2] }, test_neu: "x" },
+      testMaterial("s-b", "Testmaterial B"),
+    ],
+    aufbauten: [testAufbau("s-auf", "Testaufbau berichtigt", ["s-a", "s-b"])],
+  });
+  const ergebnis = importSeed(db, seedDir);
+  assert.deepEqual(ergebnis, { materialien: 0, aufbauten: 0, aktualisiert: 2, uebersprungen: 1, entfallen: [], fehler: [] });
+
+  const a = getMaterial(db, "s-a");
+  assert.equal(a.name, "Testmaterial A berichtigt");
+  assert.equal(a.lambda_w_mk, 7);
+  assert.deepEqual(a["test_zusatz"], { tief: [2] });
+  assert.equal(a["test_neu"], "x");
+  assert.equal(a.version, 2);
+  assert.equal(a.herkunft, "seed");
+  assert.equal(a.geaendert, false, "bleibt ein ungeänderter Seed-Eintrag");
+  assert.equal(a.geaendertVon, "Stammdaten");
+  assert.equal(getMaterial(db, "s-b").version, 1, "unveränderter Eintrag behält seine Version");
+  const auf = getAufbau(db, "s-auf");
+  assert.equal(auf.name, "Testaufbau berichtigt");
+  assert.equal(auf.schichten.length, 2);
+  assert.equal(auf.version, 2);
+  assert.equal(auf.geaendert, false);
+  assert.notEqual(pruefsummeImLog(db, "material", "s-a"), summeVorher);
+
+  // Ein weiterer Start mit derselben Datei ändert nichts mehr.
+  const vorher = JSON.stringify([listMaterials(db), listAufbauten(db)]);
+  assert.deepEqual(importSeed(db, seedDir), {
+    materialien: 0,
+    aufbauten: 0,
+    aktualisiert: 0,
+    uebersprungen: 3,
+    entfallen: [],
+    fehler: [],
+  });
+  assert.equal(JSON.stringify([listMaterials(db), listAufbauten(db)]), vorher);
+
+  // Eine zweite Berichtigung wird wieder nachgezogen.
+  seedDatei(seedDir, "a.json", [{ ...testMaterial("s-a", "Testmaterial A"), lambda_w_mk: 8 }, testMaterial("s-b", "Testmaterial B")]);
+  assert.equal(importSeed(db, seedDir).aktualisiert, 1);
+  assert.equal(getMaterial(db, "s-a").lambda_w_mk, 8);
+  assert.equal(getMaterial(db, "s-a").version, 3);
+  assert.equal(getMaterial(db, "s-a")["test_neu"], undefined, "aus der Datei entferntes Zusatzfeld entfällt");
+});
+
+test("Seed: nur andere Reihenfolge der Felder in der Datei ist keine Änderung", (t) => {
+  const { db, seedDir } = setup(t);
+  seedDatei(seedDir, "a.json", [{ id: "s-a", name: "Testmaterial A", lambda_w_mk: 1, test_zusatz: { a: 1, b: 2 } }]);
+  importSeed(db, seedDir);
+  seedDatei(seedDir, "a.json", [{ test_zusatz: { b: 2, a: 1 }, lambda_w_mk: 1, name: "Testmaterial A", id: "s-a" }]);
+  const ergebnis = importSeed(db, seedDir);
+  assert.equal(ergebnis.aktualisiert, 0);
+  assert.equal(ergebnis.uebersprungen, 1);
+  assert.equal(getMaterial(db, "s-a").version, 1);
+});
+
+test("Seed: vom Nutzer geänderte Einträge werden nicht überschrieben, gelöschte kommen nicht zurück", (t) => {
+  const { db, seedDir } = setup(t);
+  seedDatei(seedDir, "a.json", {
+    materialien: [
+      testMaterial("s-a", "Testmaterial A"),
+      testMaterial("s-b", "Testmaterial B"),
+      testMaterial("s-c", "Testmaterial C"),
+    ],
+    aufbauten: [testAufbau("s-auf", "Testaufbau", ["s-a"]), testAufbau("s-auf2", "Testaufbau 2", ["s-a"])],
+  });
+  importSeed(db, seedDir);
+
+  updateMaterial(db, "s-a", { ...testMaterial("s-a", "Vom Nutzer umbenannt"), lambda_w_mk: 9 }, "Anna");
+  deleteMaterial(db, "s-b");
+  // Über den Bibliotheks-Import überschrieben zählt ebenfalls als vom Nutzer geändert.
+  const datei: LibraryExport = { ...exportLibrary(db), materialien: [testMaterial("s-c", "Vom Import ersetzt")], aufbauten: [] };
+  importLibrary(db, datei, "alle", "Cem");
+  updateAufbau(db, "s-auf", testAufbau("s-auf", "Aufbau vom Nutzer", ["s-a"]), "Anna");
+  deleteAufbau(db, "s-auf2");
+
+  // Die Datei ändert jeden dieser Einträge.
+  seedDatei(seedDir, "a.json", {
+    materialien: [
+      { ...testMaterial("s-a", "Testmaterial A berichtigt"), lambda_w_mk: 7 },
+      { ...testMaterial("s-b", "Testmaterial B berichtigt"), lambda_w_mk: 7 },
+      { ...testMaterial("s-c", "Testmaterial C berichtigt"), lambda_w_mk: 7 },
+    ],
+    aufbauten: [
+      testAufbau("s-auf", "Testaufbau berichtigt", ["s-a", "s-c"]),
+      testAufbau("s-auf2", "Testaufbau 2 berichtigt", ["s-a", "s-c"]),
+    ],
+  });
+  const vorher = JSON.stringify([listMaterials(db), listAufbauten(db)]);
+  for (let lauf = 0; lauf < 2; lauf++) {
+    assert.deepEqual(importSeed(db, seedDir), {
+      materialien: 0,
+      aufbauten: 0,
+      aktualisiert: 0,
+      uebersprungen: 5,
+      entfallen: [],
+      fehler: [],
+    });
+    assert.equal(JSON.stringify([listMaterials(db), listAufbauten(db)]), vorher);
+  }
+  assert.equal(getMaterial(db, "s-a").name, "Vom Nutzer umbenannt");
+  assert.equal(getMaterial(db, "s-a").lambda_w_mk, 9);
+  assert.equal(findMaterial(db, "s-b"), undefined);
+  assert.equal(getMaterial(db, "s-c").name, "Vom Import ersetzt");
+  assert.equal(getAufbau(db, "s-auf").name, "Aufbau vom Nutzer");
+  assert.deepEqual(
+    listAufbauten(db).map((a) => a.id),
+    ["s-auf"],
+  );
+});
+
+test("Seed: ein schon vorhandener eigener Eintrag wird auch von einer geänderten Datei nicht angefasst", (t) => {
+  const { db, seedDir } = setup(t);
+  createMaterial(db, testMaterial("s-a", "Eigenes Material"), "Anna");
+  seedDatei(seedDir, "a.json", [testMaterial("s-a", "Testmaterial A")]);
+  importSeed(db, seedDir);
+  assert.equal(pruefsummeImLog(db, "material", "s-a"), null);
+  seedDatei(seedDir, "a.json", [{ ...testMaterial("s-a", "Testmaterial A berichtigt"), lambda_w_mk: 7 }]);
+  assert.equal(importSeed(db, seedDir).aktualisiert, 0);
+  const a = getMaterial(db, "s-a");
+  assert.equal(a.name, "Eigenes Material");
+  assert.equal(a.herkunft, "nutzer");
+  assert.equal(a.version, 1);
+});
+
+test("Seed: Altbestand ohne Prüfsumme wird einmal abgeglichen, ohne Datenverlust", (t) => {
+  const { db, seedDir } = setup(t);
+  seedDatei(seedDir, "a.json", {
+    materialien: [
+      testMaterial("s-gleich", "Testmaterial gleich"),
+      testMaterial("s-alt", "Testmaterial alt"),
+      testMaterial("s-nutzer", "Testmaterial Nutzer"),
+      testMaterial("s-weg", "Testmaterial weg"),
+    ],
+    aufbauten: [testAufbau("s-auf", "Testaufbau", ["s-alt"])],
+  });
+  importSeed(db, seedDir);
+  updateMaterial(db, "s-nutzer", { ...testMaterial("s-nutzer", "Vom Nutzer umbenannt"), lambda_w_mk: 9 }, "Anna");
+  deleteMaterial(db, "s-weg");
+  // So sieht eine Datenbank aus, die vor der Prüfsumme befüllt wurde.
+  db.sqlite.exec("UPDATE seed_log SET pruefsumme = NULL");
+
+  // Inzwischen wurde die Datei berichtigt (s-alt, s-nutzer, s-weg und der Aufbau).
+  seedDatei(seedDir, "a.json", {
+    materialien: [
+      testMaterial("s-gleich", "Testmaterial gleich"),
+      { ...testMaterial("s-alt", "Testmaterial alt berichtigt"), lambda_w_mk: 7 },
+      { ...testMaterial("s-nutzer", "Testmaterial Nutzer berichtigt"), lambda_w_mk: 7 },
+      { ...testMaterial("s-weg", "Testmaterial weg berichtigt"), lambda_w_mk: 7 },
+    ],
+    aufbauten: [testAufbau("s-auf", "Testaufbau berichtigt", ["s-alt"])],
+  });
+  const ergebnis = importSeed(db, seedDir);
+  assert.deepEqual(ergebnis, { materialien: 0, aufbauten: 0, aktualisiert: 2, uebersprungen: 3, entfallen: [], fehler: [] });
+
+  assert.equal(getMaterial(db, "s-gleich").version, 1, "gleicher Stand: keine Versionserhöhung");
+  assert.match(pruefsummeImLog(db, "material", "s-gleich") ?? "", /^[0-9a-f]{64}$/, "Prüfsumme ist gesetzt");
+  const alt = getMaterial(db, "s-alt");
+  assert.equal(alt.name, "Testmaterial alt berichtigt");
+  assert.equal(alt.version, 2);
+  assert.equal(alt.geaendert, false);
+  assert.match(pruefsummeImLog(db, "material", "s-alt") ?? "", /^[0-9a-f]{64}$/);
+  const nutzer = getMaterial(db, "s-nutzer");
+  assert.equal(nutzer.name, "Vom Nutzer umbenannt");
+  assert.equal(nutzer.lambda_w_mk, 9);
+  assert.equal(nutzer.version, 2);
+  assert.equal(findMaterial(db, "s-weg"), undefined);
+  assert.equal(getAufbau(db, "s-auf").name, "Testaufbau berichtigt");
+
+  // Der Abgleich geschieht einmal: Der nächste Start ändert nichts.
+  const vorher = JSON.stringify([listMaterials(db), listAufbauten(db)]);
+  assert.equal(importSeed(db, seedDir).aktualisiert, 0);
+  assert.equal(JSON.stringify([listMaterials(db), listAufbauten(db)]), vorher);
+});
+
+test("Seed: neuer Eintrag kommt dazu; aus der Datei entfernte bleiben bestehen und werden genannt", (t) => {
+  const { db, seedDir } = setup(t);
+  seedDatei(seedDir, "a.json", {
+    materialien: [testMaterial("s-a", "Testmaterial A"), testMaterial("s-b", "Testmaterial B")],
+    aufbauten: [testAufbau("s-auf", "Testaufbau", ["s-a"])],
+  });
+  importSeed(db, seedDir);
+  deleteMaterial(db, "s-b");
+
+  // s-a, s-b und der Aufbau stehen nicht mehr in der Datei, s-neu ist neu.
+  seedDatei(seedDir, "a.json", [testMaterial("s-neu", "Testmaterial neu")]);
+  const ergebnis = importSeed(db, seedDir);
+  assert.equal(ergebnis.materialien, 1);
+  assert.equal(ergebnis.aktualisiert, 0);
+  assert.deepEqual(ergebnis.entfallen, ["Material [s-a] (zuletzt in a.json)", "Aufbau [s-auf] (zuletzt in a.json)"]);
+  assert.deepEqual(ergebnis.fehler, []);
+  assert.equal(getMaterial(db, "s-a").version, 1, "bleibt bestehen");
+  assert.equal(getAufbau(db, "s-auf").version, 1);
+  assert.equal(getMaterial(db, "s-neu").herkunft, "seed");
+
+  // Ist die Datei kaputt, gilt nichts als entfallen.
+  seedDatei(seedDir, "a.json", "{ kein JSON");
+  const kaputt = importSeed(db, seedDir);
+  assert.deepEqual(kaputt.entfallen, []);
+  assert.equal(kaputt.fehler.length, 1);
+});
+
+test("Seed: mehrfache id pendelt nicht, der erste Eintrag gilt; kaputte Berichtigung lässt den Eintrag stehen", (t) => {
+  const { db, seedDir } = setup(t);
+  seedDatei(seedDir, "a.json", [testMaterial("s-a", "Testmaterial A")]);
+  seedDatei(seedDir, "b.json", [testMaterial("s-a", "Testmaterial A doppelt")]);
+  importSeed(db, seedDir);
+  for (let lauf = 0; lauf < 2; lauf++) {
+    const e = importSeed(db, seedDir);
+    assert.equal(e.aktualisiert, 0);
+    assert.equal(e.uebersprungen, 2);
+  }
+  assert.equal(getMaterial(db, "s-a").name, "Testmaterial A");
+  assert.equal(getMaterial(db, "s-a").version, 1);
+
+  seedDatei(seedDir, "b.json", []);
+  seedDatei(seedDir, "a.json", [{ ...testMaterial("s-a", "Testmaterial A"), lambda_w_mk: -1 }]);
+  const e = importSeed(db, seedDir);
+  assert.equal(e.aktualisiert, 0);
+  assert.equal(e.fehler.length, 1);
+  assert.match(e.fehler[0]!, /lambda_w_mk/);
+  assert.equal(getMaterial(db, "s-a").version, 1);
+});
+
+test("Schema: Stand 3 wird auf Stand 4 gehoben, bestehende Zeilen der Seed-Logs bleiben, Prüfsumme leer", (t) => {
+  const { db, dir } = setup(t);
+  db.sqlite.exec("INSERT INTO seed_log (art, id, datei, imported_at) VALUES ('material', 's-a', 'a.json', 'x')");
+  // Zurück auf Stand 3: Spalten entfernen und den Stand zurücksetzen, dann neu öffnen.
+  db.sqlite.exec("ALTER TABLE seed_log DROP COLUMN pruefsumme");
+  db.sqlite.exec("ALTER TABLE verlegeregeln_seed_log DROP COLUMN pruefsumme");
+  db.sqlite.exec("UPDATE meta SET value = '3' WHERE key = 'schema_version'");
+  const neu = openDb(join(dir, "data"));
+  try {
+    assert.ok(SCHEMA_VERSION >= 4);
+    assert.equal(neu.schemaVersion(), SCHEMA_VERSION);
+    const row = neu.sqlite.prepare("SELECT id, pruefsumme FROM seed_log").get();
+    assert.equal(row?.["id"], "s-a");
+    assert.equal(row?.["pruefsumme"], null);
+    assert.equal(neu.sqlite.prepare("SELECT pruefsumme FROM verlegeregeln_seed_log").get(), undefined);
+  } finally {
+    neu.close();
+  }
 });
