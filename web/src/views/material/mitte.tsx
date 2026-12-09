@@ -1,0 +1,347 @@
+import { GEWERKE } from "../../../../shared/installation/index.ts";
+import { VERLEGEART_NAME } from "../../../../shared/library.ts";
+import { EINHEIT_NAME, mengeText, type KostenZeile } from "../../../../shared/mengen/index.ts";
+import { anzahl, fmt, Klein, Knopf, ZahlEingabe } from "../../ui/index.ts";
+import {
+  aendereAuswahl,
+  exportiere,
+  exportMoeglich,
+  flaechenGewaehlt,
+  gewaehltesMaterial,
+  gewerkBloecke,
+  hatInstallation,
+  installation,
+  kosten,
+  mengen,
+  raeume,
+  raeumeGewaehlt,
+} from "./daten.ts";
+import { bedarf, instMengeText, nichtGerechnetTexte, ohneKostenText, setzeVerschnitt, VERSCHNITT_QUELLE_TEXT, weitereMengen } from "./logik.ts";
+import { bibliothekStand } from "./quelle.ts";
+
+/** Mittlere Spalte: Kennzahlen, Tabelle je Material, Installation, Flächen ohne Aufbau. */
+
+function Kennzahlen() {
+  const k = kosten.value;
+  return (
+    <div class="card stats mat-k">
+      <div>
+        <h3>Räume gewählt</h3>
+        <b>
+          {raeumeGewaehlt.value.length} <small>/ {raeume.value.length}</small>
+        </b>
+      </div>
+      <div>
+        <h3>Flächen gewählt</h3>
+        <b>
+          {flaechenGewaehlt.value.length} <small>· {fmt(mengen.value.flaechen_m2, 1)} m² netto</small>
+        </b>
+      </div>
+      <div>
+        <h3>Materialien</h3>
+        <b>{k.zeilen.length}</b>
+      </div>
+      <div>
+        <h3>Kosten, nur Materialpreise</h3>
+        <b>
+          {k.mitKosten > 0 ? (
+            <>
+              {fmt(k.summe, 2)} <small>€</small>
+            </>
+          ) : (
+            <small>keine Preise</small>
+          )}
+        </b>
+        {k.ohneKosten > 0 ? <p class="cap">{anzahl(k.ohneKosten, "Zeile", "Zeilen")} ohne Kosten</p> : null}
+      </div>
+    </div>
+  );
+}
+
+function Zeile(p: { z: KostenZeile }) {
+  const z = p.z;
+  const m = z.material;
+  const b = bedarf(m);
+  const gewaehlt = gewaehltesMaterial.value === m.materialId;
+  const waehle = () => (gewaehltesMaterial.value = gewaehlt ? null : m.materialId);
+  const gruende = nichtGerechnetTexte(m);
+  return (
+    <tr
+      class={gewaehlt ? "on" : ""}
+      tabIndex={0}
+      aria-selected={gewaehlt}
+      onClick={waehle}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          waehle();
+        }
+      }}
+    >
+      <td class="mat-name">
+        {m.name}
+        {m.bekannt ? null : <div class="mat-grund">fehlt in der Bibliothek</div>}
+      </td>
+      <td>{m.verlegeart ? VERLEGEART_NAME[m.verlegeart] : <span class="cap">nicht festgelegt</span>}</td>
+      <td class="r">{fmt(m.netto_m2, 2)}</td>
+      <td class="r" onClick={(e) => e.stopPropagation()}>
+        <div class="mat-vs">
+          <ZahlEingabeVs id={m.materialId} wert={m.verschnitt_prozent} name={m.name} />
+        </div>
+        <div class="mat-grund">{VERSCHNITT_QUELLE_TEXT[m.verschnittQuelle]}</div>
+      </td>
+      <td class="r">
+        {b ? (
+          <>
+            {mengeText(b)}
+            {b.herkunft === "ueberschlaegig" || b.herkunft === "teils-verlegeplan" ? <div class="mat-grund">überschlägig</div> : null}
+          </>
+        ) : (
+          <span class="mat-fehlt">{EINHEIT_NAME[m.massgeblich]} nicht gerechnet</span>
+        )}
+      </td>
+      <td class="mat-mehr">
+        <div class="mat-zeilen">
+          {weitereMengen(m).map((x) => (
+            <span key={x.einheit} title={x.hinweis ?? undefined}>
+              {mengeText(x)}
+            </span>
+          ))}
+          {gruende.map((g) => (
+            <span key={g} class="mat-grund">
+              {g}
+            </span>
+          ))}
+        </div>
+      </td>
+      <td class="r">
+        {z.preis != null ? (
+          <>
+            {fmt(z.preis, 2)} <span class="cap">{z.preisEinheit ?? "ohne Einheit"}</span>
+          </>
+        ) : (
+          <span class="mat-fehlt">kein Preis</span>
+        )}
+      </td>
+      <td class="r">{z.kosten != null ? `${fmt(z.kosten, 2)} €` : <span class="mat-fehlt">{ohneKostenText(z)}</span>}</td>
+    </tr>
+  );
+}
+
+/** Verschnitt in % je Material; leeres Feld = zurück zum Wert aus dem Material. */
+function ZahlEingabeVs(p: { id: string; wert: number; name: string }) {
+  return (
+    <ZahlEingabe
+      label={`Verschnitt für ${p.name} in Prozent`}
+      wert={p.wert}
+      einheit="%"
+      min={0}
+      max={500}
+      nachkomma={1}
+      leerErlaubt
+      onCommit={(v) => aendereAuswahl((a) => setzeVerschnitt(a, p.id, v))}
+    />
+  );
+}
+
+function MaterialTabelle() {
+  const k = kosten.value;
+  return (
+    <div class="card mat-k">
+      <div class="ctx">
+        <h2>Material</h2>
+        <span class="cap">Kosten: nur Materialpreise, keine Lohnkosten · Öffnungen sind abgezogen, soweit eingetragen (Netto-m²)</span>
+      </div>
+      <div class="tw">
+        <table class="mat-tab">
+          <thead>
+            <tr>
+              <th>Material</th>
+              <th>Verlegeart</th>
+              <th class="r">Netto m²</th>
+              <th class="r">Verschnitt</th>
+              <th class="r">Bedarf</th>
+              <th>Weitere Mengen</th>
+              <th class="r">Preis €</th>
+              <th class="r">Kosten</th>
+            </tr>
+          </thead>
+          <tbody>
+            {k.zeilen.map((z) => (
+              <Zeile key={z.materialId} z={z} />
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={7}>Summe, nur Materialpreise ({anzahl(k.mitKosten, "Zeile", "Zeilen")} mit Kosten)</td>
+              <td class="r">{k.mitKosten > 0 ? `${fmt(k.summe, 2)} €` : "–"}</td>
+            </tr>
+            <tr>
+              <td colSpan={7}>
+                Zeilen ohne Kosten – in der Summe nicht enthalten
+                {k.ohneKosten > 0
+                  ? ` (kein Preis: ${k.keinPreis}, Einheit passt nicht: ${k.einheitPasstNicht}, Menge fehlt: ${k.mengeFehlt})`
+                  : ""}
+              </td>
+              <td class="r">{k.ohneKosten}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function Installation() {
+  const bloecke = gewerkBloecke.value;
+  const hinweise = installation.value.hinweise;
+  if (!hatInstallation.value) return null;
+  return (
+    <div class="card mat-k">
+      <div class="ctx">
+        <h2>Installation</h2>
+        <span class="cap">Stückzahlen und Längen aus der Zeichnung · ohne Preise</span>
+      </div>
+      {bloecke.length === 0 ? (
+        <div class="mat-leer">
+          <Klein>Für die gewählten Geschosse, Räume und Gewerke gibt es keine Installation.</Klein>
+        </div>
+      ) : (
+        <div class="tw">
+          <table class="mat-tab mat-inst">
+            <thead>
+              <tr>
+                <th>Bezeichnung</th>
+                <th class="r">Menge</th>
+                <th>Einheit</th>
+                <th>Erläuterung</th>
+              </tr>
+            </thead>
+            <tbody>
+              {bloecke.map((b) => (
+                <>
+                  <tr key={b.gewerk} class="mat-gewerk">
+                    <td colSpan={4}>
+                      <span class="mat-gpunkt" style={{ background: `var(${GEWERKE[b.gewerk].farbe})` }} />
+                      {b.name}
+                      <span class="cap">
+                        {" "}
+                        · {b.stueck} Stück, {fmt(b.meter, 2)} m{b.offen ? `, ${anzahl(b.offen, "Zeile", "Zeilen")} nicht gerechnet` : ""}
+                      </span>
+                    </td>
+                  </tr>
+                  {b.zeilen.map((z, i) => (
+                    <tr key={b.gewerk + i} class={z.istSumme ? "mat-summe" : ""}>
+                      <td class="mat-name">{z.bezeichnung}</td>
+                      <td class="r">{z.menge == null ? <span class="mat-fehlt">nicht gerechnet</span> : instMengeText(z)}</td>
+                      <td>{z.einheit}</td>
+                      <td class="mat-grund">{z.details}</td>
+                    </tr>
+                  ))}
+                </>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {hinweise.map((h) => (
+        <p key={h} class="note" style="margin:8px 14px 12px">
+          {h}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+function OhneAufbau() {
+  const liste = mengen.value.ohneAufbau;
+  if (liste.length === 0) return null;
+  return (
+    <div class="card mat-k mat-warn" role="note">
+      <div class="ctx">
+        <h2>Flächen ohne Aufbau</h2>
+        <span class="cap">{anzahl(liste.length, "Fläche trägt", "Flächen tragen")} nichts zur Liste bei</span>
+      </div>
+      <div class="mat-warnliste">
+        {liste.map((f) => (
+          <span key={f.id}>
+            {f.raumName} · {f.name}
+          </span>
+        ))}
+        <Klein style="margin-top:4px">Weise diesen Flächen im Reiter „Räume“ einen Aufbau zu, damit ihr Material gezählt wird.</Klein>
+      </div>
+    </div>
+  );
+}
+
+function Leer() {
+  const keineRaeume = raeume.value.length === 0;
+  const nichtsGewaehlt = !keineRaeume && flaechenGewaehlt.value.length === 0;
+  const stand = bibliothekStand.value;
+  return (
+    <div class="card mat-k">
+      <div class="ctx">
+        <h2>Material</h2>
+      </div>
+      <div class="mat-leer">
+        {stand === "laedt" || stand === "nein" ? (
+          <p>Die Bibliothek wird geladen …</p>
+        ) : keineRaeume ? (
+          <>
+            <p>Noch keine Räume.</p>
+            <Klein>
+              Sobald im Grundriss Räume gezeichnet sind und ihre Flächen im Reiter „Räume“ einen Aufbau haben, erscheint hier die Materialliste mit Mengen und Kosten.
+            </Klein>
+          </>
+        ) : nichtsGewaehlt ? (
+          <>
+            <p>Keine Fläche gewählt.</p>
+            <Klein>Kreuze links mindestens einen Raum mit einer Fläche an.</Klein>
+          </>
+        ) : (
+          <>
+            <p>Noch kein Aufbau zugewiesen.</p>
+            <Klein>
+              Die gewählten Flächen haben noch keinen Aufbau. Weise ihnen im Reiter „Räume“ einen Aufbau aus der Bibliothek zu – daraus entstehen die Mengen.
+            </Klein>
+          </>
+        )}
+        {stand === "fehler" ? <Klein>Die Bibliothek konnte nicht geladen werden; Namen und Preise fehlen deshalb.</Klein> : null}
+      </div>
+    </div>
+  );
+}
+
+export function Mitte() {
+  const hatMaterial = kosten.value.zeilen.length > 0;
+  return (
+    <>
+      <div class="card mat-k">
+        <div class="ctx">
+          <div class="path">
+            <b>Materialübersicht</b>
+            <span>Summe über die links angekreuzten Flächen</span>
+          </div>
+          <span class="cap" style="display:flex;gap:6px">
+            <Knopf klein disabled={!exportMoeglich.value} onClick={() => exportiere("csv")} title="Materialliste und Installation als eine CSV-Datei für Excel">
+              CSV
+            </Knopf>
+            <Knopf klein disabled={!exportMoeglich.value} onClick={() => exportiere("json")}>
+              JSON
+            </Knopf>
+          </span>
+        </div>
+      </div>
+      {hatMaterial ? (
+        <>
+          <Kennzahlen />
+          <MaterialTabelle />
+        </>
+      ) : (
+        <Leer />
+      )}
+      <OhneAufbau />
+      <Installation />
+    </>
+  );
+}

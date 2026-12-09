@@ -1,0 +1,51 @@
+/* Materialübersicht – Ergänzungen zu styles.css, nur mit den vorhandenen Variablen.
+   styles.css wird im Bundle NACH dieser Datei eingebunden: Regeln, die Basisklassen
+   überschreiben, haben deshalb bewusst eine höhere Spezifität (.mat-… davor). */
+
+/* Karten der mittleren Spalte: mehrere untereinander, keine wird gestaucht. */
+.card.mat-k{flex:none}
+.card.mat-k > .ctx h2{overflow-wrap:anywhere}
+.mat-leer{padding:14px;display:flex;flex-direction:column;gap:6px;max-width:80ch}
+
+/* Linke Spalte */
+.mat-links .li.mat-raum{font-weight:500}
+.mat-links label.li{cursor:pointer}
+.mat-links .li.mat-aus .t{color:var(--muted)}
+.mat-links .mat-gkopf{display:flex;align-items:center;gap:8px;padding:4px 8px;font-weight:600}
+.mat-links .mat-gkopf input{margin:0;accent-color:var(--primary)}
+.mat-links .mat-gkopf .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.mat-links .mat-gkopf .n{color:var(--muted);font-size:calc(12px*var(--fs));font-weight:400;white-space:nowrap}
+.mat-links .mat-g + .mat-g{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.mat-link{border:0;background:none;padding:0;color:var(--muted);cursor:pointer;text-decoration:underline;text-decoration-color:var(--accent-strong);text-underline-offset:2px;font-size:calc(12px*var(--fs))}
+.mat-link:hover{color:var(--accent-strong)}
+
+/* Tabellen */
+.mat-tab td{vertical-align:top}
+.mat-tab td.mat-name{min-width:150px;overflow-wrap:anywhere;font-weight:500}
+.mat-tab td.r,.mat-tab th.r{white-space:nowrap}
+.mat-tab td.mat-mehr{white-space:normal;min-width:130px}
+.mat-zeilen{display:flex;flex-direction:column;gap:1px}
+.mat-tab .mat-grund{color:var(--muted);font-size:calc(12px*var(--fs));white-space:normal}
+.mat-tab .mat-fehlt{color:var(--g-fb);font-size:calc(13px*var(--fs));white-space:normal;display:inline-block;max-width:24ch;text-align:right}
+.mat-tab .mat-vs{width:86px;margin-left:auto}
+.mat-tab .mat-vs .in input{text-align:right}
+.mat-tab tfoot td{border-top:1px solid var(--line);border-bottom:0;font-weight:600}
+.mat-tab tfoot tr + tr td{border-top:0;font-weight:400;color:var(--muted);padding-top:0}
+.mat-tab.mat-inst tbody tr{cursor:default}
+.mat-tab.mat-inst tbody tr:hover{background:none}
+.mat-tab.mat-inst tr.mat-gewerk td{font-weight:600;background:var(--faint)}
+.mat-tab.mat-inst tr.mat-summe td{font-weight:600}
+.mat-gpunkt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+
+/* Hinweisblock: Flächen ohne Aufbau */
+.card.mat-warn{border-color:var(--g-el);border-left-width:4px;background:color-mix(in srgb,var(--g-el) 7%,var(--surface))}
+.mat-warn > .ctx{border-bottom-color:color-mix(in srgb,var(--g-el) 35%,var(--line))}
+.mat-warnliste{padding:8px 14px 12px;display:flex;flex-direction:column;gap:2px}
+
+/* Rechte Spalte */
+.mat-abschnitt{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:5px}
+.mat-block{display:flex;flex-direction:column;gap:1px;font-size:calc(13px*var(--fs))}
+.mat-block b{font-weight:500}
+.mat-pquelle{overflow-wrap:anywhere;text-decoration-color:var(--accent-strong);text-underline-offset:2px;color:inherit;font-size:calc(13px*var(--fs))}
+.mat-pquelle:hover{color:var(--accent-strong)}
+.mat-hinweis{white-space:pre-wrap;overflow-wrap:anywhere}
