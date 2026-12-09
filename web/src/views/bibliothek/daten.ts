@@ -2,6 +2,7 @@ import { computed, signal } from "@preact/signals";
 import type { LibraryImportResult } from "../../../../shared/api.ts";
 import type { Aufbau, AufbauRecord, Flaechenart, Material, MaterialRecord } from "../../../../shared/library.ts";
 import * as api from "../../api.ts";
+import { ladeVerlegeregeln } from "../../modell/verlegeregeln.ts";
 import { geheZu } from "../../state.ts";
 import { bestaetige, toast, toastFehler } from "../../ui/index.ts";
 import { leeresMaterial, ohneVerwaltung } from "./logik.ts";
@@ -54,7 +55,9 @@ export function ladeBibliothek(neu = false): Promise<void> {
     try {
       // Erst offene Änderungen abwarten, sonst käme ein alter Stand zurück.
       await kette;
-      const [m, a] = await Promise.all([api.listMaterials(), api.listAssemblies()]);
+      // Die Verlegeregeln gehören zur Bibliothek und werden mitgeladen; ein Fehler dort
+      // (eigene Meldung) hält Materialien und Aufbauten nicht auf.
+      const [m, a] = await Promise.all([api.listMaterials(), api.listAssemblies(), ladeVerlegeregeln(true)]);
       materialien.value = m;
       aufbauten.value = a;
       bibliothekStand.value = "ja";
@@ -273,7 +276,8 @@ export async function bibliothekImportieren(modus: "neu" | "alle"): Promise<void
 
 // ---------- Auswahl der Ansicht ----------
 
-export type BibReiter = "mat" | "auf";
+/** "vr" = Verlegeregeln (alle Regelsätze, auch die ohne Material). */
+export type BibReiter = "mat" | "auf" | "vr";
 
 const MERK = "metis.bibliothek";
 
@@ -288,7 +292,7 @@ function gemerkt(): Gemerkt {
     const roh = typeof sessionStorage === "undefined" ? null : sessionStorage.getItem(MERK);
     const g = roh ? (JSON.parse(roh) as Partial<Gemerkt>) : {};
     return {
-      reiter: g.reiter === "auf" ? "auf" : "mat",
+      reiter: g.reiter === "auf" || g.reiter === "vr" ? g.reiter : "mat",
       mat: typeof g.mat === "string" ? g.mat : null,
       auf: typeof g.auf === "string" ? g.auf : null,
     };

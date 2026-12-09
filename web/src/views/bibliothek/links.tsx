@@ -32,6 +32,7 @@ import {
   KEIN_FILTER,
   type MaterialFilter,
 } from "./logik.ts";
+import { RegelListe } from "./verlegung.tsx";
 
 /** Linke Spalte der Bibliothek: Umschalter, Suche und Filter, Liste, Import/Export. */
 
@@ -57,6 +58,7 @@ function setzeFilter(teil: Partial<MaterialFilter>): void {
 const REITER: readonly Option<BibReiter>[] = [
   ["mat", "Materialien"],
   ["auf", "Aufbauten"],
+  ["vr", "Verlegeregeln"],
 ];
 const BEREICH_OPT: readonly Option[] = [["", "Alle Bereiche"], ...BEREICHE, ["eigene", "Eigene"]];
 const VERLEGE_OPT: readonly Option[] = [["", "Alle Verlegearten"], ...VERLEGEARTEN.map((v) => [v, VERLEGEART_NAME[v]] as const)];
@@ -255,20 +257,20 @@ export function Links() {
     <>
       <Sec titel="Bibliothek">
         <Klein style="margin-bottom:8px">Gemeinsam für alle Projekte</Klein>
-        <Segment label="Bereich der Bibliothek" optionen={REITER} wert={r} onChange={setzeReiter} />
+        <Segment label="Bereich der Bibliothek" optionen={REITER} wert={r} onChange={setzeReiter} umbruch />
         <Reihe style="margin-top:8px">
           {r === "mat" ? (
             <Knopf art="pri" onClick={() => void materialAnlegen()}>
               Neues Material
             </Knopf>
-          ) : (
+          ) : r === "auf" ? (
             <Knopf art="pri" onClick={() => void aufbauAnlegen()}>
               Neuer Aufbau
             </Knopf>
-          )}
+          ) : null}
         </Reihe>
       </Sec>
-      {r === "mat" ? <MaterialListe /> : <AufbauListe />}
+      {r === "mat" ? <MaterialListe /> : r === "auf" ? <AufbauListe /> : <RegelListe />}
       {r === "mat" ? (
         <Sec>
           <Klein>

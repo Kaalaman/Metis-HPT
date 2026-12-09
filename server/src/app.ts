@@ -9,8 +9,10 @@ import { HttpError, sendError, type AppContext } from "./context.ts";
 import { openDb } from "./db.ts";
 import { libraryRoutes } from "./routes/library.ts";
 import { projectRoutes } from "./routes/projects.ts";
+import { verlegeregelnRoutes } from "./routes/verlegeregeln.ts";
 import { wsRoutes } from "./routes/ws.ts";
 import { importSeed } from "./seed.ts";
+import { importVerlegeregelnSeed, VERLEGEREGELN_DATEI } from "./store/verlegeregeln.ts";
 import { createSyncHub } from "./sync/hub.ts";
 
 const ROOT_DIR = resolve(import.meta.dirname, "../..");
@@ -68,6 +70,11 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     if (seeded.materialien > 0 || seeded.aufbauten > 0 || seeded.fehler.length > 0) {
       app.log.info(seeded, "Stammdaten der Bibliothek eingelesen");
     }
+    // Nach den Materialien, damit unbekannte Materialzuordnungen richtig gemeldet werden.
+    const regeln = importVerlegeregelnSeed(db, resolve(seedDir, VERLEGEREGELN_DATEI));
+    if (regeln.neu > 0 || regeln.fehler.length > 0 || regeln.hinweise.length > 0) {
+      app.log.info(regeln, "Verlegeregeln eingelesen");
+    }
   }
 
   app.get("/api/health", async (): Promise<HealthDto> => ({
@@ -80,6 +87,7 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
   await app.register(async (scope) => {
     await projectRoutes(scope, ctx);
     await libraryRoutes(scope, ctx);
+    await verlegeregelnRoutes(scope, ctx);
     await wsRoutes(scope, ctx);
   });
 

@@ -8,6 +8,7 @@ import type {
   UserDto,
 } from "../../shared/api.ts";
 import type { Aufbau, AufbauRecord, LibraryExport, Material, MaterialRecord } from "../../shared/library.ts";
+import type { Verlegeregel, VerlegeregelRecord } from "../../shared/verlegeregeln.ts";
 import { nutzerName } from "./state.ts";
 
 /**
@@ -131,6 +132,15 @@ export const exportLibrary = () => ruf<LibraryExport>("GET", "/api/library/expor
 /** "neu" legt nur unbekannte Einträge an, "alle" überschreibt zusätzlich vorhandene mit gleicher Kennung. */
 export const importLibrary = (datei: LibraryExport, modus: "neu" | "alle" = "neu") =>
   ruf<LibraryImportResult>("POST", `/api/library/import?modus=${modus}`, datei);
+
+// ---------- Verlegeregeln ----------
+
+export const listVerlegeregeln = () => ruf<VerlegeregelRecord[]>("GET", "/api/verlegeregeln");
+export const createVerlegeregel = (r: Omit<Verlegeregel, "id"> & { id?: string }) =>
+  ruf<VerlegeregelRecord>("POST", "/api/verlegeregeln", r);
+export const updateVerlegeregel = (id: string, r: Verlegeregel) =>
+  ruf<VerlegeregelRecord>("PUT", `/api/verlegeregeln/${e(id)}`, r);
+export const deleteVerlegeregel = (id: string) => ruf<void>("DELETE", `/api/verlegeregeln/${e(id)}`);
 
 export const health = () => ruf<HealthDto>("GET", "/api/health");
 

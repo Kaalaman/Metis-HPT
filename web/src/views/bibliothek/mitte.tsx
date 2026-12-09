@@ -43,6 +43,7 @@ import {
   zusatzwerte,
   type Zusatzwert,
 } from "./logik.ts";
+import { RegelMitte, VerlegungAmMaterial } from "./verlegung.tsx";
 
 /** Mittlere Spalte der Bibliothek: ein Material oder ein Aufbau zum Lesen. */
 
@@ -267,6 +268,8 @@ function MaterialMitte(p: { m: MaterialRecord }) {
         </div>
       </div>
 
+      <VerlegungAmMaterial m={m} />
+
       <div class="card bib-k">
         <KartenKopf titel="Quellen" rechts={anzahl(m.quellen.length, "Quelle", "Quellen")} />
         <div class="sec bib-quellen">
@@ -430,6 +433,7 @@ export function Mitte() {
     const m = materialVon(gewaehltesMaterial.value);
     return m ? <MaterialMitte key={m.id} m={m} /> : <Leer titel="Kein Material ausgewählt" text="Wähle links ein Material oder lege ein neues an." />;
   }
+  if (reiter.value === "vr") return <RegelMitte />;
   const a = aufbauVon(gewaehlterAufbau.value);
   return a ? <AufbauMitte key={a.id} a={a} /> : <Leer titel="Kein Aufbau ausgewählt" text="Wähle links einen Aufbau oder lege einen neuen an." />;
 }

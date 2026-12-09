@@ -87,6 +87,25 @@ const MIGRATIONS: readonly string[] = [
      imported_at TEXT NOT NULL,
      PRIMARY KEY (art, id)
    ) WITHOUT ROWID;`,
+
+  // 3: Verlegeregeln (recherchierte Herstellerregeln), gemeinsam für alle Projekte.
+  //    data = Verlegeregel als JSON (shared/verlegeregeln.ts), verlustfrei.
+  `CREATE TABLE verlegeregeln (
+     id         TEXT PRIMARY KEY,
+     data       TEXT NOT NULL,
+     herkunft   TEXT NOT NULL CHECK (herkunft IN ('seed', 'nutzer')),
+     geaendert  INTEGER NOT NULL DEFAULT 0,
+     version    INTEGER NOT NULL,
+     updated_by TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );
+
+   -- Wie seed_log, für die Kennungen aus server/seed/verlegeregeln.json.
+   CREATE TABLE verlegeregeln_seed_log (
+     id          TEXT PRIMARY KEY,
+     datei       TEXT NOT NULL,
+     imported_at TEXT NOT NULL
+   ) WITHOUT ROWID;`,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

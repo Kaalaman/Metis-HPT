@@ -41,6 +41,12 @@ import type { Aufbau, Material } from "./library.ts";
  *   POST   /api/library/import?modus=neu|alle  LibraryExport → LibraryImportResult
  *            neu  = nur Einträge mit unbekannter id anlegen (Standard)
  *            alle = zusätzlich vorhandene Einträge mit gleicher id überschreiben
+ *
+ * Verlegeregeln (shared/verlegeregeln.ts; gemeinsam für alle Projekte)
+ *   GET    /api/verlegeregeln                  → VerlegeregelRecord[]
+ *   POST   /api/verlegeregeln                  Verlegeregel ohne id (oder mit) → VerlegeregelRecord
+ *   PUT    /api/verlegeregeln/:id              Verlegeregel → VerlegeregelRecord
+ *   DELETE /api/verlegeregeln/:id              → 204
  */
 
 export const USER_HEADER = "x-metis-user";

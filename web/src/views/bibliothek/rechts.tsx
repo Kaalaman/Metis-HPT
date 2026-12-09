@@ -48,6 +48,7 @@ import {
   schichtRichtung,
   type BereichsFeld,
 } from "./logik.ts";
+import { RegelRechts } from "./verlegung.tsx";
 
 /** Rechte Spalte der Bibliothek: Eigenschaften ändern. Jedes Feld speichert beim Verlassen oder mit Enter. */
 
@@ -560,6 +561,8 @@ export function Rechts() {
   if (reiter.value === "mat") {
     const m = materialVon(gewaehltesMaterial.value);
     if (m) return <MaterialRechts key={m.id} m={m} />;
+  } else if (reiter.value === "vr") {
+    return <RegelRechts />;
   } else {
     const a = aufbauVon(gewaehlterAufbau.value);
     if (a) return <AufbauRechts key={a.id} a={a} />;
