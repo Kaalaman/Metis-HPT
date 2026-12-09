@@ -48,3 +48,16 @@ Etappen 2 bis 9 sind umgesetzt: Grundgerüst, Grundriss, Bibliothek, Räume, Ver
 und das einfache 3D (Umschalter 2D/3D in Grundriss, Räume und Installation; eigener kleiner Renderer in
 `web/src/drei/`, nur Ansicht und Auswahl). Das volle 3D-Modell ist noch nicht begonnen; der Reiter
 „3D-Modell“ ist ein Platzhalter.
+
+Nach den ersten Tests ergänzt:
+
+- 3D zeichnet mit WebGL und Tiefentest je Bildpunkt (ohne Zusatzpaket; Rückfall auf Canvas 2D mit Hinweis).
+- Eine an der Wand eingetragene eigene Höhe gilt überall (Vorrang: Wandhöhe > Raumhöhe/Dachschräge > Geschosshöhe).
+- Verlegeplan für Platten mit zwei Verfahren: „Reihen mit Versatz“ (Mindestversatz, Reststücke, Optimierung,
+  Leisten; übernommen aus `docs/referenz/planer.html` und per Vergleichstest gegen das Original geprüft,
+  Kern in `shared/verlegeplan/system/`) und das bisherige „Einfache Raster“.
+- Verlegeregeln als eigener Datensatz (`shared/verlegeregeln.ts`, Seed `server/seed/verlegeregeln.json`, falls
+  vorhanden): Anzeige in der Bibliothek, Vorbelegung im Verlegeplan mit Herkunft je Wert, Zubehör in der
+  Materialübersicht. Voreinstellungen „aus planer.html“ sind eigene Einstellungen, keine Herstellerangaben.
+- Seed-Dateien ziehen bei späterer Korrektur Sätze nach, die nicht von Hand geändert wurden.
+- Materialübersicht: Plattenschichten mit Verlegeplan zählen nach gekauften Platten.
