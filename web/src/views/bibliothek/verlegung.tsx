@@ -16,6 +16,8 @@ import {
   VERLEGEREGEL_FELDER,
   wertText,
   ZUBEHOER_BEKANNTE_FELDER,
+  ZUBEHOER_ZUSATZ_FELDER,
+  zubehoerMaterialId,
   zusatzfelder,
   type VerlegeregelRecord,
   type VerlegeregelZubehoer,
@@ -103,6 +105,13 @@ function Zubehoer(p: { z: VerlegeregelZubehoer; regel: VerlegeregelRecord; index
     ["Abstand zur Wand", wertText(z.abstand_wand_mm, "mm")],
     ["Verbrauch", verbrauchText(z.verbrauch)],
   ];
+  // Optionale benannte Felder: nur zeigen, wenn vorhanden.
+  for (const f of ZUBEHOER_ZUSATZ_FELDER) {
+    const t = wertText(z[f.feld], f.einheit);
+    if (t !== null) zeilen.push([f.name, t]);
+  }
+  const zugeordnet = zubehoerMaterialId(z);
+  const zugeordnetText = zugeordnet ? (materialVon(zugeordnet)?.name ?? `${zugeordnet} (fehlt in der Bibliothek)`) : wertText(z.material_id);
   const weitere = Object.entries(z).filter(([k, w]) => !ZUBEHOER_BEKANNTE_FELDER.includes(k) && wertText(w) !== null);
   const hinweis = wertText(z.hinweis);
   return (
@@ -122,6 +131,12 @@ function Zubehoer(p: { z: VerlegeregelZubehoer; regel: VerlegeregelRecord; index
           </span>
         </div>
       ))}
+      {zugeordnetText !== null ? (
+        <div class="kv" title="Über dieses Material der Bibliothek zählt das Zubehör in Mengen und Kosten der Materialübersicht (bisher: Leisten aus dem Verlegeplan).">
+          <span>Material der Bibliothek</span>
+          <span>{zugeordnetText}</span>
+        </div>
+      ) : null}
       {weitere.map(([k, w]) => (
         <div key={k} class="kv">
           <span>

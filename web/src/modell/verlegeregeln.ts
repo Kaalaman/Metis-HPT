@@ -1,5 +1,5 @@
 import { computed, signal } from "@preact/signals";
-import { regelnFuerMaterial, type Anwendung, type VerlegeregelRecord } from "../../../shared/verlegeregeln.ts";
+import { gewaehlteRegel, regelnFuerMaterial, type Anwendung, type VerlegeregelRecord } from "../../../shared/verlegeregeln.ts";
 import * as api from "../api.ts";
 import { toastFehler } from "../ui/toast.tsx";
 
@@ -38,6 +38,15 @@ const jeMaterial = computed(() => {
 export function verlegeregelnFuer(materialId: string | null | undefined, anwendung?: Anwendung | null): VerlegeregelRecord[] {
   if (!materialId) return [];
   return regelnFuerMaterial(jeMaterial.value.get(materialId) ?? [], materialId, anwendung);
+}
+
+/**
+ * Der für einen Verlegeplan geltende Regelsatz: der mit `regelId` gewählte, wenn er zu Material
+ * und Anwendung passt; sonst der erste passende (Vorgabe). null, wenn keiner passt.
+ * Verlegeplan (Räume) und Mengen/Zubehör (Material) benutzen beide diese Funktion.
+ */
+export function verlegeregelFuer(materialId: string | null | undefined, anwendung?: Anwendung | null, regelId?: string | null): VerlegeregelRecord | null {
+  return gewaehlteRegel(verlegeregelnFuer(materialId, anwendung), regelId);
 }
 
 let laeuft: Promise<void> | null = null;

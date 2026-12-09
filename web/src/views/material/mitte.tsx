@@ -1,6 +1,6 @@
 import { GEWERKE } from "../../../../shared/installation/index.ts";
 import { VERLEGEART_NAME } from "../../../../shared/library.ts";
-import { EINHEIT_NAME, mengeText, type KostenZeile } from "../../../../shared/mengen/index.ts";
+import { EINHEIT_NAME, mengeText, ZUBEHOER_KOSTEN_HINWEIS, ZUBEHOER_TITEL, zubehoerGruende, zubehoerMengeText, type KostenZeile, type ZubehoerZeile } from "../../../../shared/mengen/index.ts";
 import { anzahl, fmt, Klein, Knopf, ZahlEingabe } from "../../ui/index.ts";
 import {
   aendereAuswahl,
@@ -15,9 +15,10 @@ import {
   mengen,
   raeume,
   raeumeGewaehlt,
+  zubehoer,
 } from "./daten.ts";
-import { bedarf, instMengeText, nichtGerechnetTexte, ohneKostenText, setzeVerschnitt, VERSCHNITT_QUELLE_TEXT, weitereMengen } from "./logik.ts";
-import { bibliothekStand } from "./quelle.ts";
+import { bedarf, instMengeText, nichtGerechnetTexte, ohneKostenText, plattenKennzeichen, setzeVerschnitt, VERSCHNITT_QUELLE_TEXT, weitereMengen } from "./logik.ts";
+import { bibliothekStand, materialVon } from "./quelle.ts";
 
 /** Mittlere Spalte: Kennzahlen, Tabelle je Material, Installation, Flächen ohne Aufbau. */
 
@@ -65,6 +66,7 @@ function Zeile(p: { z: KostenZeile }) {
   const gewaehlt = gewaehltesMaterial.value === m.materialId;
   const waehle = () => (gewaehltesMaterial.value = gewaehlt ? null : m.materialId);
   const gruende = nichtGerechnetTexte(m);
+  const platten = plattenKennzeichen(m);
   return (
     <tr
       class={gewaehlt ? "on" : ""}
@@ -83,7 +85,14 @@ function Zeile(p: { z: KostenZeile }) {
         {m.bekannt ? null : <div class="mat-grund">fehlt in der Bibliothek</div>}
       </td>
       <td>{m.verlegeart ? VERLEGEART_NAME[m.verlegeart] : <span class="cap">nicht festgelegt</span>}</td>
-      <td class="r">{fmt(m.netto_m2, 2)}</td>
+      <td class="r">
+        {fmt(m.netto_m2, 2)}
+        {platten ? (
+          <div class={platten.warn ? "mat-fehlt" : "mat-grund"} title={platten.lang}>
+            {platten.kurz}
+          </div>
+        ) : null}
+      </td>
       <td class="r" onClick={(e) => e.stopPropagation()}>
         <div class="mat-vs">
           <ZahlEingabeVs id={m.materialId} wert={m.verschnitt_prozent} name={m.name} />
@@ -150,7 +159,9 @@ function MaterialTabelle() {
     <div class="card mat-k">
       <div class="ctx">
         <h2>Material</h2>
-        <span class="cap">Kosten: nur Materialpreise, keine Lohnkosten · Öffnungen sind abgezogen, soweit eingetragen (Netto-m²)</span>
+        <span class="cap">
+          Kosten: nur Materialpreise, keine Lohnkosten · Öffnungen sind abgezogen, soweit eingetragen (Netto-m²) · Platten mit Verlegeplan zählen nach gekauften Platten
+        </span>
       </div>
       <div class="tw">
         <table class="mat-tab">
@@ -188,6 +199,99 @@ function MaterialTabelle() {
           </tfoot>
         </table>
       </div>
+    </div>
+  );
+}
+
+function ZubehoerZeileAnzeige(p: { z: ZubehoerZeile }) {
+  const z = p.z;
+  const gruende = zubehoerGruende(z);
+  const zugeordnet = z.zugeordnetesMaterialId ? (materialVon(z.zugeordnetesMaterialId)?.name ?? z.zugeordnetesMaterialId) : null;
+  return (
+    <tr>
+      <td class="mat-name">
+        {z.name}
+        {z.unsicher ? (
+          <div class="mat-fehlt" title={z.unsicher}>
+            Regelsatz unsicher
+          </div>
+        ) : null}
+      </td>
+      <td>{z.art ?? <span class="cap">nicht angegeben</span>}</td>
+      <td>
+        {z.materialien.join(", ")}
+        <div class="mat-grund">{z.flaechen.join(", ")}</div>
+      </td>
+      <td class="r">
+        {z.mengen.length > 0 ? (
+          <div class="mat-zeilen">
+            {z.mengen.map((m) => (
+              <span key={m.einheit}>{zubehoerMengeText(m)}</span>
+            ))}
+          </div>
+        ) : (
+          <span class="mat-fehlt">nicht berechnet</span>
+        )}
+        {z.status === "teils" ? <div class="mat-fehlt">nur ein Teil der Flächen</div> : null}
+      </td>
+      <td class="mat-mehr">
+        <div class="mat-zeilen">
+          {z.rechenwege.map((r, i) => (
+            <span key={"r" + i} class="mat-grund">
+              {r.flaeche}: {r.text}
+            </span>
+          ))}
+          {gruende.map((g) => (
+            <span key={g} class="mat-fehlt">
+              nicht berechnet – {g}
+            </span>
+          ))}
+          <span class="mat-grund">{z.herkunft}</span>
+          {z.inMaterialliste ? (
+            <span class="mat-grund">Zählt als „{zugeordnet}“ in der Materialliste oben (dort mit Kosten) – hier nicht noch einmal.</span>
+          ) : zugeordnet ? (
+            <span class="mat-grund">Dem Material „{zugeordnet}“ zugeordnet; in der Materialliste zählen bisher nur Leisten aus dem Verlegeplan.</span>
+          ) : null}
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+/** Eigener Block: Zubehör aus den Verlegeregeln, je Zubehör über die gewählten Flächen summiert. */
+function Zubehoer() {
+  const zeilen = zubehoer.value;
+  if (zeilen.length === 0) return null;
+  const offen = zeilen.filter((z) => z.status !== "berechnet").length;
+  return (
+    <div class="card mat-k">
+      <div class="ctx">
+        <h2>{ZUBEHOER_TITEL}</h2>
+        <span class="cap">
+          Summe über die gewählten Flächen · ohne Preise{offen > 0 ? ` · ${anzahl(offen, "Zeile", "Zeilen")} nicht oder nur teils berechnet` : ""}
+        </span>
+      </div>
+      <div class="tw">
+        <table class="mat-tab mat-inst">
+          <thead>
+            <tr>
+              <th>Zubehör</th>
+              <th>Art</th>
+              <th>Material · Flächen</th>
+              <th class="r">Menge</th>
+              <th>Rechenweg und Herkunft</th>
+            </tr>
+          </thead>
+          <tbody>
+            {zeilen.map((z) => (
+              <ZubehoerZeileAnzeige key={z.schluessel} z={z} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="note" style="margin:8px 14px 12px">
+        {ZUBEHOER_KOSTEN_HINWEIS} Fehlt ein Wert in der Verlegeregel, wird nicht gerechnet.
+      </p>
     </div>
   );
 }
@@ -340,6 +444,7 @@ export function Mitte() {
       ) : (
         <Leer />
       )}
+      <Zubehoer />
       <OhneAufbau />
       <Installation />
     </>

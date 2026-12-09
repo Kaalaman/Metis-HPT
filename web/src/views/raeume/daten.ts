@@ -6,6 +6,7 @@ import { RAUM, type RaumData } from "../../../../shared/sketch/model.ts";
 import {
   alleRaeume,
   leseVerlegeplan,
+  planRegelId,
   rechneVerlegeplan,
   schichtArt,
   type FlaecheInfo,
@@ -13,7 +14,7 @@ import {
   type VerlegeRechnung,
   type VerlegeplanGespeichert,
 } from "../../modell/raumdaten.ts";
-import { verlegeregelnFuer } from "../../modell/verlegeregeln.ts";
+import { verlegeregelFuer, verlegeregelnFuer } from "../../modell/verlegeregeln.ts";
 import type { SystemParameter } from "../../../../shared/verlegeplan/system/parameter.ts";
 import type { VerlegeregelRecord } from "../../../../shared/verlegeregeln.ts";
 import { geschossId } from "../../state.ts";
@@ -83,19 +84,26 @@ export const schicht = computed<SchichtInfo | null>(() => {
 });
 
 /**
- * Verlegeregel (recherchierte Herstellerregel) zu einem Material auf einer Fläche: der erste
- * Regelsatz für diese Anwendung, sonst ein allgemeiner; null, wenn keiner zugeordnet ist.
- * Liest das Signal der Verlegeregeln.
+ * Verlegeregel (recherchierte Herstellerregel) zu einem Material auf einer Fläche: der im Plan
+ * gewählte Regelsatz (`regelId`), sonst der erste für diese Anwendung, sonst ein allgemeiner;
+ * null, wenn keiner zugeordnet ist. Liest das Signal der Verlegeregeln.
  */
-export function regelVon(materialId: string, flaechenart: "boden" | "wand" | "decke"): VerlegeregelRecord | null {
-  return verlegeregelnFuer(materialId, flaechenart)[0] ?? null;
+export function regelVon(materialId: string, flaechenart: "boden" | "wand" | "decke", regelId?: string | null): VerlegeregelRecord | null {
+  return verlegeregelFuer(materialId, flaechenart, regelId);
 }
+
+/** Alle Regelsätze, die zur gewählten Schicht passen (Material + Anwendung der Fläche), Vorgabe zuerst. */
+export const regelKandidaten = computed<VerlegeregelRecord[]>(() => {
+  const f = flaeche.value;
+  const s = schicht.value;
+  return f && s?.material ? verlegeregelnFuer(s.material.id, f.art) : [];
+});
 
 /** Die Verlegeregel zur gewählten Schicht (null: keine Schicht oder kein Regelsatz). */
 export const regel = computed<VerlegeregelRecord | null>(() => {
   const f = flaeche.value;
   const s = schicht.value;
-  return f && s?.material ? regelVon(s.material.id, f.art) : null;
+  return f && s?.material ? regelVon(s.material.id, f.art, planRegelId(s.plan)) : null;
 });
 
 /** Der gerechnete Verlegeplan der gewählten Schicht (null: keine Schicht gewählt oder noch kein Plan angelegt). */
@@ -205,6 +213,20 @@ function aendereSystemPlan(aendern: (wahl: { voreinstellung: string | null; eige
 export function setzeVerfahren(verfahren: "raster" | "system"): void {
   aendereSystemPlan((w) => w, verfahren);
   startpunktModus.value = false;
+}
+
+/**
+ * Regelsatz für den gewählten Plattenplan wählen (gespeichert als Regel-id im Plan). Die Wahl
+ * der Vorgabe (erster passender Satz) wird als "keine Kennung" gespeichert, damit der Plan
+ * weiter der Vorgabe folgt.
+ */
+export function setzeRegel(id: string | null): void {
+  const f = flaeche.peek();
+  const s = schicht.peek();
+  if (!f || !s?.plan || s.plan.art !== "platten") return;
+  const vorgabe = regelKandidaten.peek()[0]?.id ?? null;
+  const { regelId: _alt, ...rest } = s.plan;
+  speicherePlan(f, s.index, id && id !== vorgabe ? { ...rest, regelId: id } : rest);
 }
 
 /** Voreinstellung wählen (null = keine). Eigene Eingaben bleiben bestehen und gehen weiter vor. */

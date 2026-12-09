@@ -3,10 +3,10 @@ import { systemStueckliste, type SystemStueckBild } from "../../../../shared/ver
 import { PARAMETER_NAME, type Kantenart, type Reihenrichtung, type SystemParameter } from "../../../../shared/verlegeplan/system/parameter.ts";
 import { herkunftText, type SystemVorgaben } from "../../../../shared/verlegeplan/system/vorgaben.ts";
 import { VOREINSTELLUNGEN } from "../../../../shared/verlegeplan/system/voreinstellungen.ts";
-import { regelTitel, wertText } from "../../../../shared/verlegeregeln.ts";
+import { anwendungName, regelTitel, unsicherText, wertText } from "../../../../shared/verlegeregeln.ts";
 import type { VerlegeRechnung } from "../../modell/raumdaten.ts";
 import { Hinweis, Klein, Knopf, Kv, Reihe, Sel, ZahlFeld } from "../../ui/index.ts";
-import { regel, setzeEigenenWert, setzeVoreinstellung, verwerfeEigeneWerte } from "./daten.ts";
+import { regel, regelKandidaten, setzeEigenenWert, setzeRegel, setzeVoreinstellung, verwerfeEigeneWerte } from "./daten.ts";
 import { pfadText, z } from "./logik.ts";
 
 /**
@@ -98,6 +98,13 @@ export function SystemEinstellungen(p: { re: SystemRechnung; voreinstellung: str
   const v = p.re.vorgaben;
   const par = v.parameter;
   const r = regel.value;
+  const kandidaten = regelKandidaten.value;
+  // Gleiche Titel (z. B. derselbe Hersteller mit zwei Sätzen) über die Kennung unterscheidbar machen.
+  const regelName = (x: (typeof kandidaten)[number], i: number): string => {
+    const titel = `${regelTitel(x)} (${anwendungName(x)})`;
+    const doppelt = kandidaten.some((y, j) => j !== i && `${regelTitel(y)} (${anwendungName(y)})` === titel);
+    return `${titel}${doppelt ? ` – ${x.id}` : ""}${i === 0 ? " – Vorgabe" : ""}${unsicherText(x) ? " – unsicher" : ""}`;
+  };
   const eigene = Object.values(v.herkunft).filter((h) => h === "eigene Eingabe").length;
   const laengs = p.flaechenArt === "wand" ? "waagrecht (entlang der Wandlänge)" : "entlang der Breite der Fläche (x)";
   const quer = p.flaechenArt === "wand" ? "senkrecht (vom Boden zur Decke)" : "entlang der Tiefe der Fläche (y)";
@@ -114,7 +121,17 @@ export function SystemEinstellungen(p: { re: SystemRechnung; voreinstellung: str
           Voreinstellungen stammen aus dem früheren eigenen Planer (planer.html) – eigene Einstellungen, keine geprüften Herstellerangaben. Ohne Voreinstellung gelten die Werte der
           Verlegeregel; was dort fehlt, bleibt leer.
         </Klein>
-        <Kv name="Verlegeregel">{r ? regelTitel(r) : "keine zugeordnet"}</Kv>
+        {kandidaten.length > 1 && r ? (
+          <>
+            <Sel label="Verlegeregel" optionen={kandidaten.map((x, i) => [x.id, regelName(x, i)] as const)} wert={r.id} onChange={(id) => setzeRegel(id)} />
+            <Klein>
+              {kandidaten.length} Regelsätze passen zu diesem Material auf dieser Fläche. Der gewählte gilt für diesen Verlegeplan und für das Zubehör in der Materialübersicht; ohne Wahl gilt der
+              erste.
+            </Klein>
+          </>
+        ) : (
+          <Kv name="Verlegeregel">{r ? regelTitel(r) : "keine zugeordnet"}</Kv>
+        )}
         {eigene > 0 ? (
           <Reihe>
             <Knopf klein onClick={verwerfeEigeneWerte}>

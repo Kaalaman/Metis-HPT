@@ -77,6 +77,9 @@ export const mengen = computed(() => {
 
 export const kosten = computed(() => berechneKosten(mengen.value, material));
 
+/** Zubehör aus den Verlegeregeln über die gewählten Flächen, je Zubehör summiert (zählt nicht in die Kosten). */
+export const zubehoer = computed(() => quelle.zubehoerFuer(new Set(flaechenGewaehlt.value.map((f) => f.id))));
+
 export const installation = computed(() =>
   installationFuerAuswahl(quelle.installationsElemente(), auswahl.value, {
     geschosse: geschosse.value,
@@ -122,9 +125,10 @@ export function exportiere(art: "csv" | "json"): void {
     const name = exportName(n.projekt, n.speicherstand, jetzt, art);
     const k = kosten.peek();
     const inst = installation.peek().zeilen;
-    if (art === "csv") ladeDatei(name, listeCsv(k, inst), "text/csv;charset=utf-8");
+    const zub = zubehoer.peek();
+    if (art === "csv") ladeDatei(name, listeCsv(k, inst, zub), "text/csv;charset=utf-8");
     else {
-      const daten = listeJson(k, inst, { exportiertAm: jetzt.toISOString(), ...n, ohneAufbau: mengen.peek().ohneAufbau });
+      const daten = listeJson(k, inst, { exportiertAm: jetzt.toISOString(), ...n, ohneAufbau: mengen.peek().ohneAufbau, zubehoer: zub });
       ladeDatei(name, JSON.stringify(daten, null, 2), "application/json");
     }
     toast(`Exportiert: ${name}`);
@@ -134,4 +138,4 @@ export function exportiere(art: "csv" | "json"): void {
 }
 
 /** true, wenn es etwas zu exportieren gibt. */
-export const exportMoeglich = computed(() => kosten.value.zeilen.length > 0 || installation.value.zeilen.length > 0);
+export const exportMoeglich = computed(() => kosten.value.zeilen.length > 0 || installation.value.zeilen.length > 0 || zubehoer.value.length > 0);

@@ -35,6 +35,17 @@ export interface VerlegeregelZubehoer {
   /** Erwartet: { wert, einheit }. */
   verbrauch?: unknown;
   hinweis?: unknown;
+  /**
+   * Optional: Kennung eines Materials der Bibliothek, dem dieses Zubehör entspricht. Nur dann
+   * zählt es in Mengen und Kosten der Materialliste (bisher: Leisten aus dem Verlegeplan).
+   */
+  material_id?: unknown;
+  /** Optional, bei Leisten: Fuge am Stoß zweier Leisten, mm. */
+  stossfuge_mm?: unknown;
+  /** Optional, bei Leisten: kürzestes zulässiges Stück, mm. */
+  mindestlaenge_mm?: unknown;
+  /** Optional, bei Leisten: Mindestversatz der Stöße benachbarter Reihen, mm. */
+  mindestversatz_mm?: unknown;
   [weitere: string]: unknown;
 }
 
@@ -137,7 +148,24 @@ export const ZUBEHOER_BEKANNTE_FELDER: readonly string[] = [
   "abstand_wand_mm",
   "verbrauch",
   "hinweis",
+  "material_id",
+  "stossfuge_mm",
+  "mindestlaenge_mm",
+  "mindestversatz_mm",
 ];
+
+/** Die optionalen benannten Felder am Zubehör mit Beschriftung (Anzeige nur, wenn vorhanden). */
+export const ZUBEHOER_ZUSATZ_FELDER: readonly { feld: string; name: string; einheit: string }[] = [
+  { feld: "stossfuge_mm", name: "Stoßfuge", einheit: "mm" },
+  { feld: "mindestlaenge_mm", name: "Mindestlänge", einheit: "mm" },
+  { feld: "mindestversatz_mm", name: "Mindestversatz der Stöße", einheit: "mm" },
+];
+
+/** Kennung des zugeordneten Bibliotheksmaterials eines Zubehörs; null, wenn keine (brauchbare) da ist. */
+export function zubehoerMaterialId(z: Pick<VerlegeregelZubehoer, "material_id"> | null | undefined): string | null {
+  const m = z?.material_id;
+  return typeof m === "string" && m.trim() !== "" ? m.trim() : null;
+}
 
 /** Text der Anzeige für einen leeren Wert. */
 export const NICHT_ANGEGEBEN = "nicht angegeben";
@@ -346,6 +374,14 @@ export function regelnFuerMaterial<T extends Verlegeregel>(
   const zum = regeln.filter((r) => r.material_ids.includes(materialId));
   if (anwendung === undefined || anwendung === null) return zum;
   return [...zum.filter((r) => r.anwendung === anwendung), ...zum.filter((r) => r.anwendung === null)];
+}
+
+/**
+ * Der Regelsatz, der für einen Verlegeplan gilt: der mit der gewählten Kennung, wenn er unter
+ * den passenden ist; sonst der erste (Vorgabe). null, wenn keiner passt.
+ */
+export function gewaehlteRegel<T extends Pick<Verlegeregel, "id">>(passende: readonly T[], regelId?: string | null): T | null {
+  return (regelId ? passende.find((r) => r.id === regelId) : undefined) ?? passende[0] ?? null;
 }
 
 function feldPasst(belegFeld: string, feld: string): boolean {

@@ -7,10 +7,10 @@
  * kennt nur die schlanken Formen `MatRaum` / `MatFlaeche` aus logik.ts.
  */
 import { instElemente, type InstElement, type RaumFlaeche } from "../../../../shared/installation/index.ts";
-import type { MengenFlaeche } from "../../../../shared/mengen/index.ts";
+import { zubehoerZeilen, type MengenFlaeche, type ZubehoerZeile } from "../../../../shared/mengen/index.ts";
 import { geschosse, geschossName } from "../../geschosse.ts";
-import { alleFlaechen, alleRaeume, mengenFlaechen } from "../../modell/raumdaten.ts";
-import { verlegeregelnFuer } from "../../modell/verlegeregeln.ts";
+import { alleFlaechen, alleRaeume, mengenFlaechen, zubehoerSchichten, type RegelVon } from "../../modell/raumdaten.ts";
+import { verlegeregelFuer } from "../../modell/verlegeregeln.ts";
 import * as sync from "../../sync.ts";
 import { aufbauVon, materialVon } from "../bibliothek/index.tsx";
 import type { MatGeschoss, MatRaum } from "./logik.ts";
@@ -47,9 +47,19 @@ export function mengenFlaechenFuer(ids: ReadonlySet<string>): MengenFlaeche[] {
     alleFlaechen().filter((f) => ids.has(f.id)),
     aufbauVon,
     materialVon,
-    // Dieselbe Verlegeregel wie im Verlegeplan der Räume-Ansicht (erster Regelsatz für die Fläche).
-    (materialId, flaechenart) => verlegeregelnFuer(materialId, flaechenart)[0] ?? null,
+    regelVon,
   );
+}
+
+/** Dieselbe Verlegeregel wie im Verlegeplan der Räume-Ansicht: die im Plan gewählte, sonst der erste Regelsatz für die Fläche. */
+const regelVon: RegelVon = (materialId, flaechenart, regelId) => verlegeregelFuer(materialId, flaechenart, regelId);
+
+/**
+ * Zubehör aus den Verlegeregeln für die Flächen mit diesen Kennungen, je Zubehör summiert
+ * (rechnet shared/mengen/zubehoer.ts; derselbe Regelsatz wie im Verlegeplan).
+ */
+export function zubehoerFuer(ids: ReadonlySet<string>): ZubehoerZeile[] {
+  return zubehoerZeilen(zubehoerSchichten(alleFlaechen().filter((f) => ids.has(f.id)), aufbauVon, materialVon, regelVon));
 }
 
 /**

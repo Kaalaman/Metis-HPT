@@ -13,7 +13,15 @@
  *    Fläche und Format bzw. Achsabstand) sind als solche gekennzeichnet.
  *
  * Mengen je Verlegeart:
- *  - platten:    m² und Stück (Verlegeplan, sonst ⌈m² mit Zuschlag / Format⌉)
+ *  - platten:    m² und Stück (Verlegeplan, sonst ⌈m² mit Zuschlag / Format⌉).
+ *                Mit Verlegeplan (Raster oder Reihen mit Versatz) zählen Menge und Kosten nach
+ *                GEKAUFTEN Platten: m² = Stück × Plattenfläche, m³ = m² × Schichtdicke,
+ *                kg = Rohdichte × m³. Plattenfläche = Liefermaß, d. h. das Format des Materials
+ *                (l × b), falls vorhanden; sonst das Plattenmaß des Plans (bei Nut und Feder das
+ *                Deckmaß). Fehlt beides, werden m², m³ und kg nicht gerechnet (Grund genannt).
+ *                Flächen ohne Plan zählen daneben wie bisher mit Netto-m² + Verschnittzuschlag;
+ *                `MaterialMenge.plattenKauf` sagt, was vorliegt ("plan", "teils", "ohne-plan").
+ *                `netto_m2` und `brutto_m2` der Zeile bleiben die Nettofläche (ohne/mit Zuschlag).
  *  - bahn:       m²
  *  - masse, anstrich: m² und m³, dazu über die Ergiebigkeit deren Einheit
  *  - schuettung: m³ (mit Verdichtungszuschlag nur wenn hinterlegt)
@@ -29,7 +37,13 @@ import { type MengenEinheit, EINHEIT_NAME, leseErgiebigkeitEinheit } from "./ein
 
 /** Ergebnis eines Verlegeplans für eine Schicht einer Fläche (schlichte Daten). */
 export type VerlegeErgebnis =
-  | { art: "platten"; platten_stueck: number }
+  | {
+      art: "platten";
+      /** Zu kaufende Platten laut Plan (angeschnittene eingeschlossen, ggf. mit Zuschlag des Plans). */
+      platten_stueck: number;
+      /** Plattenmaß, mit dem der Plan gerechnet hat – Ersatz, wenn das Material kein Format hat. */
+      platte_mm?: { l_mm: number; b_mm: number } | null;
+    }
   | { art: "lattung"; laenge_m: number; lieferlaengen_stueck?: number | null };
 
 export interface MengenFlaeche {
@@ -96,6 +110,24 @@ export interface RaumAnteil {
   volumen_m3: number;
 }
 
+/** Nur Platten: wie Menge und Kosten zustande kommen (nach gekauften Platten oder nach Netto-m²). */
+export interface PlattenKauf {
+  /** "plan" = alle Flächen mit Verlegeplan, "teils" = nur ein Teil, "ohne-plan" = keine. */
+  status: "plan" | "teils" | "ohne-plan";
+  /** Gekaufte Platten aus den Verlegeplänen. */
+  planStueck: number;
+  /** Nettofläche der Flächen mit Verlegeplan. */
+  planNetto_m2: number;
+  /** Gekaufte Fläche = Σ Stück × Plattenfläche; null, wenn ein Plattenmaß fehlt. */
+  planGekauft_m2: number | null;
+  /** Nettofläche der Flächen ohne Verlegeplan (zählt mit Verschnittzuschlag). */
+  ohnePlanNetto_m2: number;
+  /** Plattenmaße, mit denen gerechnet wurde: "format" = Format des Materials (Liefermaß), "plan" = Maß des Plans. */
+  platten: { stueck: number; l_mm: number; b_mm: number; quelle: "format" | "plan" }[];
+  /** Kennzeichnung für die Zeile, z. B. "nach Verlegeplan: 25 Platten × 1500 × 500 mm … = 18,75 m² gekauft; Netto 11,58 m²". */
+  text: string;
+}
+
 export interface MaterialMenge {
   materialId: string;
   /** Name aus der Bibliothek; bei unbekanntem Material die ID. */
@@ -121,6 +153,8 @@ export interface MaterialMenge {
   raeume: RaumAnteil[];
   positionen: MengenPosition[];
   hinweise: string[];
+  /** Nur bei Verlegeart "platten" (bekanntes Material). */
+  plattenKauf?: PlattenKauf;
 }
 
 export interface MengenErgebnis {
@@ -234,19 +268,104 @@ export function berechneMengen(
     }
 
     let massgeblich: MengenEinheit = "m2";
+    let plattenKauf: PlattenKauf | undefined;
 
     if (m && art === "platten") {
       let plan = 0;
       let restNetto = 0;
+      let restVolumen = 0;
+      let planPositionen = 0;
+      let planNetto = 0;
+      let gekauft_m2 = 0;
+      let gekauft_m3 = 0;
+      let massFehlt = false;
+      const platten: PlattenKauf["platten"] = [];
+      const l = m.format?.l_mm;
+      const b = m.format?.b_mm;
+      const formatDa = istZahl(l) && istZahl(b) && l > 0 && b > 0;
       e.positionen.forEach((p, i) => {
         const v = e.verlege[i];
         if (v?.art === "platten") {
           plan += v.platten_stueck;
           p.ausVerlegeplan = true;
-        } else restNetto += p.netto_m2;
+          planPositionen++;
+          planNetto += p.netto_m2;
+          // Plattenfläche: Liefermaß (Format des Materials), sonst das Maß des Plans.
+          const pl = v.platte_mm;
+          const mass: { l_mm: number; b_mm: number; quelle: "format" | "plan" } | null = formatDa
+            ? { l_mm: l as number, b_mm: b as number, quelle: "format" }
+            : pl && istZahl(pl.l_mm) && istZahl(pl.b_mm) && pl.l_mm > 0 && pl.b_mm > 0
+              ? { l_mm: pl.l_mm, b_mm: pl.b_mm, quelle: "plan" }
+              : null;
+          if (!mass) {
+            massFehlt = true;
+            return;
+          }
+          const a = (v.platten_stueck * mass.l_mm * mass.b_mm) / 1e6;
+          gekauft_m2 += a;
+          gekauft_m3 += (a * p.dicke_mm) / 1000;
+          const gleich = platten.find((x) => x.l_mm === mass.l_mm && x.b_mm === mass.b_mm && x.quelle === mass.quelle);
+          if (gleich) gleich.stueck += v.platten_stueck;
+          else platten.push({ stueck: v.platten_stueck, ...mass });
+        } else {
+          restNetto += p.netto_m2;
+          restVolumen += p.volumen_m3;
+        }
       });
-      const l = m.format?.l_mm;
-      const b = m.format?.b_mm;
+
+      // Mit Verlegeplan: m², m³ und kg nach gekauften Platten (Flächen ohne Plan daneben mit Zuschlag).
+      const de = (x: number, stellen = 2): string => x.toFixed(stellen).replace(".", ",");
+      const ohnePlanText =
+        `ohne Verlegeplan: Netto ${de(restNetto)} m²` + (verschnitt_prozent !== 0 ? ` + ${de(verschnitt_prozent, 1)} % Verschnitt = ${de(restNetto * zu)} m²` : " (kein Verschnittzuschlag)");
+      if (planPositionen === 0) {
+        plattenKauf = { status: "ohne-plan", planStueck: 0, planNetto_m2: 0, planGekauft_m2: 0, ohnePlanNetto_m2: restNetto, platten: [], text: ohnePlanText };
+      } else {
+        const teils = restNetto > 1e-9;
+        const setze = (einheit: MengenEinheit, neu: Menge | null, grund: string): void => {
+          const i = mengen.findIndex((x) => x.einheit === einheit);
+          if (neu) {
+            if (i >= 0) mengen[i] = neu;
+            else mengen.push(neu);
+          } else {
+            if (i >= 0) mengen.splice(i, 1);
+            if (!nichtBerechnet.some((x) => x.einheit === einheit)) nichtBerechnet.push({ einheit, grund });
+          }
+        };
+        const herkunft: MengenHerkunft = teils ? "teils-verlegeplan" : "verlegeplan";
+        let text: string;
+        if (massFehlt) {
+          const grund = "Plattenmaß fehlt (kein Format am Material, kein Maß im Verlegeplan) – gekaufte Fläche nicht berechenbar";
+          text = `nach Verlegeplan: ${plan} Platten, ${grund}; Netto ${de(planNetto)} m²`;
+          const hatKg = mengen.some((x) => x.einheit === "kg");
+          setze("m2", null, grund);
+          setze("m3", null, grund);
+          if (hatKg) setze("kg", null, grund);
+        } else {
+          const teile = platten.map(
+            (x) => `${x.stueck} Platten × ${x.l_mm} × ${x.b_mm} mm (${x.quelle === "format" ? "Liefermaß: Format des Materials" : "Maß des Verlegeplans, kein Format am Material"})`,
+          );
+          text = `nach Verlegeplan: ${teile.join(" + ")} = ${de(gekauft_m2)} m² gekauft; Netto ${de(planNetto)} m²`;
+          const hinweis = teils ? `${text}; dazu ${ohnePlanText}` : text;
+          setze("m2", { einheit: "m2", wert: gekauft_m2 + restNetto * zu, herkunft, mitVerschnitt: teils, hinweis }, "");
+          setze("m3", { einheit: "m3", wert: gekauft_m3 + restVolumen * zu, herkunft, mitVerschnitt: teils, hinweis: "gekaufte Plattenfläche × Schichtdicke" }, "");
+          if (istZahl(m.rohdichte_kg_m3)) {
+            setze(
+              "kg",
+              { einheit: "kg", wert: m.rohdichte_kg_m3 * (gekauft_m3 + restVolumen * zu), herkunft: "rohdichte", mitVerschnitt: teils, hinweis: "Rohdichte × gekaufte Plattenfläche × Schichtdicke" },
+              "",
+            );
+          }
+        }
+        plattenKauf = {
+          status: teils ? "teils" : "plan",
+          planStueck: plan,
+          planNetto_m2: planNetto,
+          planGekauft_m2: massFehlt ? null : gekauft_m2,
+          ohnePlanNetto_m2: restNetto,
+          platten,
+          text: teils ? `${text}; dazu ${ohnePlanText}` : text,
+        };
+      }
       if (restNetto <= 1e-9) {
         mengen.push({ einheit: "stueck", wert: plan, herkunft: "verlegeplan", mitVerschnitt: false, hinweis: null });
         massgeblich = "stueck";
@@ -400,6 +519,7 @@ export function berechneMengen(
       raeume,
       positionen: e.positionen,
       hinweise,
+      ...(plattenKauf ? { plattenKauf } : {}),
     });
   }
   materialien.sort((a, b) => a.name.localeCompare(b.name, "de") || a.materialId.localeCompare(b.materialId));

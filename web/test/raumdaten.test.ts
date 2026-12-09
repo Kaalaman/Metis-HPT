@@ -316,7 +316,8 @@ test("mengenFlaechen: Verlegeergebnisse aus gespeicherten Plänen, Flächen ohne
   assert.deepEqual(boden.aufbau, AUFBAU.schichten);
   assert.deepEqual(boden.verlegeErgebnisse, {
     0: { art: "lattung", laenge_m: 28, lieferlaengen_stueck: 7 },
-    1: { art: "platten", platten_stueck: 24 },
+    // Angepasst: Plattenpläne geben ihr Plattenmaß mit (Ersatz für Kosten nach gekauften Platten, wenn das Material kein Format hat).
+    1: { art: "platten", platten_stueck: 24, platte_mm: { l_mm: 1000, b_mm: 500 } },
   });
   assert.equal(liste.filter((f) => f.aufbau === null).length, 5);
 

@@ -2,7 +2,7 @@ import { VERLEGEART_NAME } from "../../../../shared/library.ts";
 import { EINHEIT_NAME, mengeText } from "../../../../shared/mengen/index.ts";
 import { fmt, Klein, Knopf, Kv, P, ZahlFeld } from "../../ui/index.ts";
 import { aendereAuswahl, exportiere, exportMoeglich, gewaehlteZeile } from "./daten.ts";
-import { HERKUNFT_TEXT, ohneKostenText, setzeVerschnitt, VERSCHNITT_QUELLE_TEXT } from "./logik.ts";
+import { HERKUNFT_TEXT, ohneKostenText, plattenKennzeichen, setzeVerschnitt, VERSCHNITT_QUELLE_TEXT } from "./logik.ts";
 import { materialVon, zeigeMaterial } from "./quelle.ts";
 
 /** Rechte Spalte: Details zum angeklickten Material – woher jede Menge kommt, wo es liegt, Hinweise. */
@@ -43,6 +43,7 @@ export function Rechts() {
   const stamm = materialVon(m.materialId);
   const preisUrl = sichereUrl(stamm?.preis?.quelle_url);
   const hinweis = typeof stamm?.hinweis === "string" ? stamm.hinweis.trim() : "";
+  const platten = plattenKennzeichen(m);
 
   return (
     <P
@@ -64,6 +65,11 @@ export function Rechts() {
       <Kv name="Fläche netto">{fmt(m.netto_m2, 2)} m²</Kv>
       <Kv name="Fläche mit Verschnitt">{fmt(m.brutto_m2, 2)} m²</Kv>
       <Kv name="Volumen netto">{fmt(m.volumen_m3, 3)} m³</Kv>
+      {platten ? (
+        <p class="note">
+          <b>{m.plattenKauf?.status === "ohne-plan" ? "Ohne Verlegeplan" : m.plattenKauf?.status === "teils" ? "Teils ohne Verlegeplan" : "Nach Verlegeplan"}:</b> {platten.lang}
+        </p>
+      ) : null}
 
       <div class="mat-abschnitt">
         <ZahlFeld

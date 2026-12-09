@@ -5,7 +5,7 @@
 import { VERLEGEART_NAME } from "../library.ts";
 import { EINHEIT_NAME } from "./einheiten.ts";
 import type { KostenErgebnis, KostenZeile } from "./kosten.ts";
-import { type Menge, mengeIn } from "./mengen.ts";
+import { type Menge, type PlattenKauf, mengeIn } from "./mengen.ts";
 
 export const CSV_BOM = "﻿";
 
@@ -72,7 +72,7 @@ export function materiallisteCsv(k: KostenErgebnis): string {
       z.preisEinheit ?? "",
       zahlDe(z.kosten, 2),
       z.statusText,
-      [...m.hinweise, ...m.nichtBerechnet.map((n) => `${EINHEIT_NAME[n.einheit]}: ${n.grund}`)].join(" | "),
+      [...(m.plattenKauf ? [m.plattenKauf.text] : []), ...m.hinweise, ...m.nichtBerechnet.map((n) => `${EINHEIT_NAME[n.einheit]}: ${n.grund}`)].join(" | "),
     ]);
   }
   const leer = (n: number): string[] => Array.from({ length: n }, () => "");
@@ -110,6 +110,8 @@ export interface MateriallisteExport {
     status: string;
     statusText: string;
     hinweise: string[];
+    /** Nur Platten: Kauf nach Verlegeplan bzw. "ohne Verlegeplan" (siehe mengen.ts). */
+    plattenKauf: PlattenKauf | null;
   }[];
 }
 
@@ -144,6 +146,7 @@ export function materiallisteJson(k: KostenErgebnis, exportiertAm: string): Mate
       status: z.status,
       statusText: z.statusText,
       hinweise: z.material.hinweise,
+      plattenKauf: z.material.plattenKauf ?? null,
     })),
   };
 }

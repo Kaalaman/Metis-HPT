@@ -3,9 +3,12 @@ import { test } from "node:test";
 import type { Aufbau, Material } from "../../shared/library.ts";
 import { berechneMengen, mengeIn } from "../../shared/mengen/mengen.ts";
 import { einstellungenMitFormat } from "../../shared/verlegeplan/model.ts";
-import type { Verlegeregel } from "../../shared/verlegeregeln.ts";
-import { mengenFlaechen, rechneVerlegeplan, type FlaecheInfo, type VerlegeplanGespeichert } from "../src/modell/raumdaten.ts";
+import { zubehoerZeilen } from "../../shared/mengen/zubehoer.ts";
+import { gewaehlteRegel, type Verlegeregel } from "../../shared/verlegeregeln.ts";
+import { mengenFlaechen, rechneVerlegeplan, zubehoerSchichten, type FlaecheInfo, type RegelVon, type VerlegeplanGespeichert } from "../src/modell/raumdaten.ts";
 import { neuerPlattenPlan } from "../src/views/raeume/logik.ts";
+
+const nah = (a: number, b: number, eps = 1e-9): void => assert.ok(Math.abs(a - b) <= eps, `${a} ≠ ${b}`);
 
 /** Künstliche Werte – keine Herstellerangaben. */
 function material(teil: Partial<Material> & { id: string; name: string }): Material {
@@ -133,7 +136,8 @@ test("mengenFlaechen (system): Platten aus dem Plan; Leisten nur mit zugeordnete
   // Ohne Zuordnung: nur die Platten, Aufbau unverändert.
   const ohne = mengenFlaechen([f], aufbauVon, materialVon, () => regel(null))[0]!;
   assert.deepEqual(ohne.aufbau, AUFBAU.schichten);
-  assert.deepEqual(ohne.verlegeErgebnisse, { 0: { art: "platten", platten_stueck: e.plattenBestellung } });
+  // Angepasst: das Plattenmaß des Plans kommt mit (hier das Deckmaß der Regel, 1000 × 400).
+  assert.deepEqual(ohne.verlegeErgebnisse, { 0: { art: "platten", platten_stueck: e.plattenBestellung, platte_mm: { l_mm: 1000, b_mm: 400 } } });
 
   // Mit Zuordnung: zusätzliche Schicht (Dicke 0) für die Leisten.
   const mit = mengenFlaechen([f], aufbauVon, materialVon, () => regel(LEISTE.id))[0]!;
@@ -149,4 +153,76 @@ test("mengenFlaechen (system): Platten aus dem Plan; Leisten nur mit zugeordnete
   // Ohne regelVon (alter Aufruf mit drei Argumenten) wird ohne Regel gerechnet – kein Fehler.
   const alt = mengenFlaechen([f], aufbauVon, materialVon)[0]!;
   assert.equal(alt.verlegeErgebnisse?.[0]?.art, "platten");
+});
+
+test("zubehoerSchichten: Eingang für die Zubehörrechnung; gewählter Regelsatz (regelId) gilt für Plan, Mengen und Zubehör", () => {
+  const aufbauVon = (id: string) => (id === AUFBAU.id ? AUFBAU : undefined);
+  const materialVon = (id: string) => [PLATTE, LEISTE].find((m) => m.id === id);
+  // Zwei Regelsätze passen: A (Vorgabe, erster) mit Leiste und Kleber, B mit anderem Deckmaß und nur Grundierung.
+  const A: Verlegeregel = { ...regel(LEISTE.id), id: "vr-a", zubehoer: [...regel(LEISTE.id).zubehoer, { name: "Testkleber", art: "kleber", verbrauch: { wert: 0.5, einheit: "kg/m²" } }] };
+  const B: Verlegeregel = {
+    ...regel(null),
+    id: "vr-b",
+    produkt: "Testplatte B",
+    deckmass: { l_mm: 1000, b_mm: 600 },
+    zubehoer: [{ name: "Testgrundierung", art: "grundierung", verbrauch: { wert: 100, einheit: "g/m²" } }],
+  };
+  const gesehen: (string | null | undefined)[] = [];
+  const regelVon: RegelVon = (_m, _art, regelId) => {
+    gesehen.push(regelId);
+    return gewaehlteRegel([A, B], regelId);
+  };
+
+  // Ohne Wahl: Vorgabe = erster Satz.
+  const f = flaeche(PLAN);
+  const rA = rechneVerlegeplan(f, PLAN, PLATTE, { regel: A, dicke_mm: 40 });
+  assert.equal(rA.art, "system");
+  if (rA.art !== "system") return;
+  const e = rA.verlegung.ergebnis!;
+  const s = zubehoerSchichten([f], aufbauVon, materialVon, regelVon);
+  assert.equal(s.length, 1);
+  assert.equal(s[0]!.regel.id, "vr-a");
+  assert.equal(gesehen.at(-1), null);
+  nah(s[0]!.netto_m2, 3.9864);
+  // Umfang 2 × (3,02 + 1,32) m = 8,68 m.
+  nah(s[0]!.umfang_m!, 8.68);
+  assert.deepEqual(s[0]!.plan, { verfahren: "system", platten_stueck: e.plattenAnzahl, leisten: { stueck: e.leistenBestellung, laenge_m: e.leistenMeter, lieferlaenge_mm: 2000 } });
+  assert.equal(s[0]!.leistenInMaterialliste, true);
+  const z = zubehoerZeilen(s);
+  assert.deepEqual(z.map((x) => x.name), ["Testleiste", "Testkleber"]);
+  assert.equal(z[0]!.inMaterialliste, true);
+  assert.equal(z[0]!.mengen[0]!.wert, e.leistenBestellung);
+  // Kleber: 0,5 kg/m² × 3,9864 m² = 1,9932 kg.
+  nah(z[1]!.mengen[0]!.wert, 1.9932);
+
+  // Regelsatz B im Plan gewählt: Plan, Mengen und Zubehör rechnen mit B.
+  const planB = { ...PLAN, regelId: "vr-b" } as VerlegeplanGespeichert;
+  const fB = flaeche(planB);
+  const sB = zubehoerSchichten([fB], aufbauVon, materialVon, regelVon);
+  assert.equal(gesehen.at(-1), "vr-b");
+  assert.equal(sB[0]!.regel.id, "vr-b");
+  assert.equal(sB[0]!.plan?.leisten, null);
+  const zB = zubehoerZeilen(sB);
+  assert.deepEqual(zB.map((x) => x.name), ["Testgrundierung"]);
+  // 100 g/m² × 3,9864 m² = 398,64 g.
+  nah(zB[0]!.mengen[0]!.wert, 398.64);
+  // mengenFlaechen benutzt denselben Satz: Plattenmaß 1000 × 600 aus B, keine Leisten-Schicht.
+  const mB = mengenFlaechen([fB], aufbauVon, materialVon, regelVon)[0]!;
+  assert.deepEqual(mB.aufbau, AUFBAU.schichten);
+  const vB = mB.verlegeErgebnisse?.[0];
+  assert.deepEqual(vB?.art === "platten" ? vB.platte_mm : null, { l_mm: 1000, b_mm: 600 });
+  // Kennung, die es nicht mehr gibt: zurück zur Vorgabe.
+  assert.equal(zubehoerSchichten([flaeche({ ...PLAN, regelId: "vr-weg" } as VerlegeplanGespeichert)], aufbauVon, materialVon, regelVon)[0]!.regel.id, "vr-a");
+
+  // Ohne gespeicherten Plan: kein Planergebnis, Leisten "nicht berechnet", Kleber über die Fläche.
+  const ohnePlan = { ...f, element: null } as FlaecheInfo;
+  const sO = zubehoerSchichten([ohnePlan], aufbauVon, materialVon, regelVon);
+  assert.equal(sO[0]!.plan, null);
+  const zO = zubehoerZeilen(sO);
+  assert.equal(zO[0]!.status, "nicht berechnet");
+  nah(zO[1]!.mengen[0]!.wert, 1.9932);
+  // Kein Regelsatz oder keiner mit Zubehör: kein Eintrag. Fläche ohne Aufbau: kein Eintrag.
+  assert.deepEqual(zubehoerSchichten([f], aufbauVon, materialVon, () => null), []);
+  assert.deepEqual(zubehoerSchichten([f], aufbauVon, materialVon, () => ({ ...A, zubehoer: [] })), []);
+  assert.deepEqual(zubehoerSchichten([{ ...f, aufbauId: null }], aufbauVon, materialVon, regelVon), []);
 });

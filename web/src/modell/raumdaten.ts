@@ -61,6 +61,7 @@
 import { computed, type ReadonlySignal } from "@preact/signals";
 import type { Aufbau, Material, Verlegeart } from "../../../shared/library.ts";
 import type { MengenFlaeche, VerlegeErgebnis } from "../../../shared/mengen/mengen.ts";
+import type { ZubehoerPlan, ZubehoerSchicht } from "../../../shared/mengen/zubehoer.ts";
 import { GESCHOSS } from "../../../shared/model.ts";
 import type { Flaeche as RaumFlaeche, KanteEingang, OeffnungEingang, RaumKennwerte } from "../../../shared/raum/flaechen.ts";
 import { planZuFlaeche, raumFlaechen } from "../../../shared/raum/flaechen.ts";
@@ -472,6 +473,11 @@ export function berechneRaeume(elemente: readonly ElementEingang[], geschosse?: 
  *   "raster" oder fehlend = einfaches Raster (`einstellungen`; freier Winkel, Fuge, fester Verband).
  *              Ältere Pläne haben kein `verfahren` und bleiben beim Raster.
  * `einstellungen` bleibt beim Wechsel erhalten, damit man ohne Verlust zurückschalten kann.
+ *
+ * `regelId` (nur Platten): Kennung des gewählten Regelsatzes der Verlegeregeln, wenn mehrere zu
+ * Material und Fläche passen. Fehlt sie oder passt sie nicht mehr, gilt der erste passende Satz
+ * (`gewaehlteRegel` in shared/verlegeregeln.ts). Verlegeplan, Mengen und Zubehör benutzen
+ * denselben Satz.
  */
 export type VerlegeplanGespeichert =
   | {
@@ -481,6 +487,7 @@ export type VerlegeplanGespeichert =
       einstellungen: VerlegeEinstellungen;
       verfahren?: "raster" | "system";
       system?: SystemWahl;
+      regelId?: string | null;
     }
   | { art: "lattung"; materialId: string; achsQuelle: "vorschlag" | "eigen"; einstellungen: LattungEinstellungen };
 
@@ -540,8 +547,16 @@ export interface VerlegeZusatz {
   schnell?: boolean;
 }
 
-/** Liefert den Regelsatz zu einem Material auf einer Fläche (boden, wand, decke) oder null. */
-export type RegelVon = (materialId: string, flaechenart: FlaecheInfo["art"]) => RegelEingang | null | undefined;
+/**
+ * Liefert den Regelsatz zu einem Material auf einer Fläche (boden, wand, decke) oder null.
+ * `regelId` ist die im Verlegeplan gewählte Kennung (null/fehlend = Vorgabe: der erste passende).
+ */
+export type RegelVon = (materialId: string, flaechenart: FlaecheInfo["art"], regelId?: string | null) => RegelEingang | null | undefined;
+
+/** Die im Plan gewählte Regel-Kennung (nur Plattenpläne führen eine). */
+export function planRegelId(plan: VerlegeplanGespeichert | null | undefined): string | null {
+  return plan?.art === "platten" && typeof plan.regelId === "string" && plan.regelId !== "" ? plan.regelId : null;
+}
 
 /** Wirksame Parameter eines System-Plans (Regel + Voreinstellung + eigene Eingaben). */
 export function systemVorgaben(plan: Extract<VerlegeplanGespeichert, { art: "platten" }>, material: Material | undefined, zusatz: VerlegeZusatz = {}): SystemVorgaben {
@@ -618,6 +633,8 @@ export function rechneVerlegeplan(
  * die Verlegeart "Lattung" oder "Profile"). Ohne Zuordnung erscheinen die Leisten nur in der
  * Stückliste des Plans ("Leisten (ohne Material)") und nicht in Mengen und Kosten.
  * `regelVon` liefert die Verlegeregel je Material; fehlt es, wird ohne Regel gerechnet.
+ * Plattenpläne geben ihr Plattenmaß mit (`platte_mm`): Ersatz für die Kosten nach gekauften
+ * Platten, wenn das Material kein Format hat (siehe shared/mengen/mengen.ts).
  */
 export function mengenFlaechen(
   flaechen: readonly FlaecheInfo[],
@@ -644,19 +661,19 @@ export function mengenFlaechen(
       if (!plan) return;
       const material = materialVon(s.materialId);
       if (!material || schichtArt(material.verlegeart) !== plan.art) return;
-      const r = rechneVerlegeplan(f, plan, material, { regel: regelVon?.(s.materialId, f.art) ?? null, dicke_mm: s.dicke_mm });
+      const r = rechneVerlegeplan(f, plan, material, { regel: regelVon?.(s.materialId, f.art, planRegelId(plan)) ?? null, dicke_mm: s.dicke_mm });
       if (r.grund != null) return;
       if (r.art === "system") {
         const e = r.verlegung.ergebnis;
         if (!e) return;
-        ergebnisse[i] = { art: "platten", platten_stueck: e.plattenBestellung };
+        ergebnisse[i] = { art: "platten", platten_stueck: e.plattenBestellung, platte_mm: plattenmass(e.parameter.plattenlaenge_mm, e.parameter.plattenbreite_mm) };
         hat = true;
         const lm = r.vorgaben.leiste?.materialId;
         if (lm && e.leistenAnzahl > 0) leisten.push({ materialId: lm, laenge_m: e.leistenMeter, stueck: e.leistenBestellung });
         return;
       }
       if (r.art === "platten" && r.reste) {
-        ergebnisse[i] = { art: "platten", platten_stueck: r.reste.platten_stueck };
+        ergebnisse[i] = { art: "platten", platten_stueck: r.reste.platten_stueck, platte_mm: plattenmass(r.einstellungen.l_mm, r.einstellungen.b_mm) };
         hat = true;
       } else if (r.art === "lattung") {
         ergebnisse[i] = { art: "lattung", laenge_m: r.ergebnis.gesamtlaenge_m, lieferlaengen_stueck: r.ergebnis.bedarf?.stueck ?? null };
@@ -675,6 +692,78 @@ export function mengenFlaechen(
     if (hat) m.verlegeErgebnisse = ergebnisse;
     return m;
   });
+}
+
+function plattenmass(l: unknown, b: unknown): { l_mm: number; b_mm: number } | null {
+  const lp = positiv(l);
+  const bp = positiv(b);
+  return lp != null && bp != null ? { l_mm: lp, b_mm: bp } : null;
+}
+
+/** Umfang eines Vielecks in m (Punkte in cm). */
+export function umfang_m(polygon: readonly Pkt[]): number {
+  let u = 0;
+  for (let i = 0; i < polygon.length; i++) u += abstand(polygon[i]!, polygon[(i + 1) % polygon.length]!);
+  return u / 100;
+}
+
+/**
+ * Eingang für die Zubehörrechnung (shared/mengen/zubehoer.ts): je Schicht, deren Material einen
+ * Regelsatz mit Zubehör hat, ein Eintrag mit Nettofläche, Umfang und dem Ergebnis des
+ * Verlegeplans (Plattenzahl, Leisten). Der Regelsatz ist derselbe wie im Verlegeplan
+ * (`regelVon` mit der im Plan gewählten Kennung; ohne Plan der erste passende).
+ * Ein Plan, der nicht gerechnet werden kann oder nicht zum Material passt, gilt als "kein Plan".
+ */
+export function zubehoerSchichten(
+  flaechen: readonly FlaecheInfo[],
+  aufbauVon: (id: string) => Aufbau | undefined,
+  materialVon: (id: string) => Material | undefined,
+  regelVon: RegelVon,
+): ZubehoerSchicht[] {
+  const aus: ZubehoerSchicht[] = [];
+  for (const f of flaechen) {
+    const aufbau = f.aufbauId ? aufbauVon(f.aufbauId) : undefined;
+    if (!aufbau) continue;
+    const umfang = f.polygon.length >= 3 ? umfang_m(f.polygon) : null;
+    aufbau.schichten.forEach((s, i) => {
+      const material = materialVon(s.materialId);
+      const gespeichert = material ? leseVerlegeplan(f.element?.data, i, s.materialId) : null;
+      const plan = gespeichert && material && schichtArt(material.verlegeart) === gespeichert.art ? gespeichert : null;
+      const regel = regelVon(s.materialId, f.art, planRegelId(plan));
+      if (!regel || !Array.isArray(regel.zubehoer) || regel.zubehoer.length === 0) return;
+      let zp: ZubehoerPlan | null = null;
+      let leistenInMaterialliste = false;
+      if (plan && plan.art === "platten") {
+        const r = rechneVerlegeplan(f, plan, material, { regel, dicke_mm: s.dicke_mm });
+        if (r.grund == null && r.art === "system" && r.verlegung.ergebnis) {
+          const e = r.verlegung.ergebnis;
+          const mitLeisten = !e.ohneLeisten && e.leistenAnzahl > 0;
+          zp = {
+            verfahren: "system",
+            platten_stueck: e.plattenAnzahl,
+            leisten: mitLeisten ? { stueck: e.leistenBestellung, laenge_m: e.leistenMeter, lieferlaenge_mm: positiv(e.parameter.leistenlaenge_mm) } : null,
+          };
+          leistenInMaterialliste = mitLeisten && !!r.vorgaben.leiste?.materialId;
+        } else if (r.grund == null && r.art === "platten" && r.reste) {
+          zp = { verfahren: "raster", platten_stueck: r.reste.platten_stueck, leisten: null };
+        }
+      }
+      aus.push({
+        flaecheId: f.id,
+        raumName: f.raumName,
+        flaechenName: f.name,
+        netto_m2: f.netto_m2,
+        umfang_m: umfang,
+        schichtIndex: i,
+        materialId: s.materialId,
+        materialName: material?.name ?? s.materialId,
+        regel,
+        plan: zp,
+        leistenInMaterialliste,
+      });
+    });
+  }
+  return aus;
 }
 
 // ---------------------------------------------------------------- Signale

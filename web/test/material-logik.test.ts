@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { INST_HEIZKREIS, INST_LEITUNG, INST_PUNKT, type AuswertungsZeile, type InstElement } from "../../shared/installation/index.ts";
 import type { Material } from "../../shared/library.ts";
-import { berechneKosten, berechneMengen, CSV_BOM, type MengenFlaeche } from "../../shared/mengen/index.ts";
+import { berechneKosten, berechneMengen, CSV_BOM, zubehoerZeilen, type MengenFlaeche } from "../../shared/mengen/index.ts";
 import {
   ALLES,
   alleWaehlen,
@@ -24,6 +24,7 @@ import {
   listeJson,
   nichtGerechnetTexte,
   ohneKostenText,
+  plattenKennzeichen,
   raumId,
   setzeFlaeche,
   setzeFlaechenDesRaums,
@@ -409,4 +410,69 @@ test("exportName: Projekt, Speicherstand, Datum; unerlaubte Zeichen fallen weg",
   assert.equal(exportName('Test/Pro:jekt?', '  "Stand" <1> ', d, "json"), "Materialliste Test Pro jekt – Stand 1 2000-01-05.json");
   assert.equal(exportName(null, undefined, d, "csv"), "Materialliste 2000-01-05.csv");
   assert.equal(exportName("", "Teststand", d, "csv"), "Materialliste Teststand 2000-01-05.csv");
+});
+
+test("Export mit Zubehör aus Verlegeregeln: eigener CSV-Block vor der Installation, im JSON unter zubehoer", () => {
+  const { k, m } = rechne();
+  // 0,5 kg/m² × 8 m² = 4 kg (künstliche Werte).
+  const zub = zubehoerZeilen([
+    {
+      flaecheId: "f1",
+      raumName: "Testraum",
+      flaechenName: "Boden",
+      netto_m2: 8,
+      umfang_m: 12,
+      schichtIndex: 0,
+      materialId: "t-platte",
+      materialName: "Testplatte",
+      regel: { id: "vr-t", hersteller: "Testhersteller", produkt: "Testplatte", anwendung: "boden", zubehoer: [{ name: "Testkleber", art: "kleber", verbrauch: { wert: 0.5, einheit: "kg/m²" } }], belege: [] },
+      plan: null,
+    },
+  ]);
+  const csv = listeCsv(k, [zeile({ menge: 4 })], zub);
+  const iZub = csv.indexOf("\r\n\r\nZubehör aus Verlegeregeln (ohne Preise)\r\n");
+  const iInst = csv.indexOf("\r\n\r\nInstallation (ohne Preise)\r\n");
+  assert.ok(iZub > 0 && iInst > iZub);
+  assert.ok(csv.includes("\r\nTestkleber;kleber;Testplatte;Testraum · Boden;4,00;kg;berechnet;"));
+  assert.equal(csv.split(CSV_BOM).length, 2);
+  // Ohne Zubehör bleibt die Datei wie bisher.
+  assert.equal(listeCsv(k, [], []), listeCsv(k, []));
+  // Die Summe der Materialliste ändert sich durch Zubehör nicht.
+  const summe = (t: string): string => t.split("\r\n").find((x) => x.startsWith("Summe"))!;
+  assert.equal(summe(csv), summe(listeCsv(k, [])));
+
+  const kopf = { exportiertAm: "2000-01-01T00:00:00.000Z", projekt: null, speicherstand: null, ohneAufbau: m.ohneAufbau };
+  const j = listeJson(k, [], { ...kopf, zubehoer: zub });
+  assert.equal(j.zubehoer.length, 1);
+  assert.deepEqual(j.zubehoer[0]!.mengen, [{ wert: 4, einheit: "kg" }]);
+  assert.match(j.zubehoerHinweis, /zählt nicht in die Kosten/);
+  assert.equal(j.summe_eur, listeJson(k, [], kopf).summe_eur);
+  assert.deepEqual(listeJson(k, [], kopf).zubehoer, []);
+});
+
+test("plattenKennzeichen: ohne Verlegeplan sichtbar, mit Plan gekaufte Fläche und Netto", () => {
+  // 10 Platten 1000 × 500 mm = 5 m² gekauft, Netto 4,2 m².
+  const P: Material = { ...testmaterial({ id: "t-p", name: "Testplatte P", verlegeart: "platten" }), format: { l_mm: 1000, b_mm: 500, dicken_mm: [] } };
+  const fl = (id: string, netto: number, stueck: number | null): MengenFlaeche => ({
+    id,
+    raumName: "Testraum",
+    name: "Boden",
+    art: "boden",
+    netto_m2: netto,
+    aufbau: [{ materialId: P.id, dicke_mm: 20 }],
+    ...(stueck != null ? { verlegeErgebnisse: { 0: { art: "platten" as const, platten_stueck: stueck } } } : {}),
+  });
+  const von = (id: string) => (id === P.id ? P : undefined);
+  const mit = plattenKennzeichen(berechneMengen([fl("a", 4.2, 10)], von).materialien[0]!)!;
+  assert.equal(mit.kurz, "10 Platten laut Verlegeplan · 5,00 m² gekauft · netto 4,20 m²");
+  assert.equal(mit.warn, false);
+  const ohne = plattenKennzeichen(berechneMengen([fl("a", 4.2, null)], von).materialien[0]!)!;
+  assert.equal(ohne.kurz, "ohne Verlegeplan");
+  assert.equal(ohne.warn, true);
+  const teils = plattenKennzeichen(berechneMengen([fl("a", 4.2, 10), fl("b", 3, null)], von).materialien[0]!)!;
+  assert.equal(teils.kurz, "10 Platten laut Verlegeplan · 5,00 m² gekauft · netto 4,20 m² · teils ohne Verlegeplan (netto 3,00 m²)");
+  assert.equal(teils.warn, true);
+  // Andere Verlegearten: kein Kennzeichen.
+  const B = testmaterial({ id: "t-b", name: "Testbahn B", verlegeart: "bahn" });
+  assert.equal(plattenKennzeichen(berechneMengen([{ ...fl("a", 4.2, null), aufbau: [{ materialId: B.id, dicke_mm: 1 }] }], () => B).materialien[0]!), null);
 });

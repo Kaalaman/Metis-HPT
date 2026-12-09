@@ -19,12 +19,15 @@ import {
   materiallisteJson,
   mengeIn,
   zahlDe,
+  zubehoerCsvBlock,
+  ZUBEHOER_KOSTEN_HINWEIS,
   type KostenErgebnis,
   type KostenZeile,
   type MateriallisteExport,
   type MaterialMenge,
   type Menge,
   type MengenHerkunft,
+  type ZubehoerZeile,
 } from "../../../../shared/mengen/index.ts";
 
 // ---------- Was die Ansicht von Räumen und Flächen braucht (füllt quelle.ts) ----------
@@ -200,6 +203,22 @@ export function nichtGerechnetTexte(m: MaterialMenge): string[] {
   return m.nichtBerechnet.map((n) => `${EINHEIT_NAME[n.einheit]}: ${n.grund}`);
 }
 
+/**
+ * Kennzeichen einer Plattenzeile: woraus Menge und Kosten gerechnet sind. null bei anderen
+ * Verlegearten. `kurz` steht in der Tabelle, `lang` (Rechenweg mit Plattenmaß und Netto-m²) im Tooltip
+ * und in der rechten Spalte.
+ */
+export function plattenKennzeichen(m: MaterialMenge): { kurz: string; lang: string; warn: boolean } | null {
+  const k = m.plattenKauf;
+  if (!k) return null;
+  if (k.status === "ohne-plan") return { kurz: "ohne Verlegeplan", lang: `${k.text} – Kosten nach Netto-m² mit Verschnittzuschlag, nicht nach gekauften Platten.`, warn: true };
+  const gekauft = k.planGekauft_m2 == null ? "gekaufte Fläche nicht gerechnet" : `${zahlDe(k.planGekauft_m2, 2)} m² gekauft`;
+  const kurz = `${k.planStueck} Platten laut Verlegeplan · ${gekauft} · netto ${zahlDe(k.planNetto_m2, 2)} m²`;
+  return k.status === "teils"
+    ? { kurz: `${kurz} · teils ohne Verlegeplan (netto ${zahlDe(k.ohnePlanNetto_m2, 2)} m²)`, lang: k.text, warn: true }
+    : { kurz, lang: k.text, warn: k.planGekauft_m2 == null };
+}
+
 /** Text der Kostenspalte, wenn es keine Kosten gibt – nie "0 €". */
 export function ohneKostenText(z: KostenZeile): string {
   return z.statusText || "keine Kosten";
@@ -363,9 +382,12 @@ export function installationCsvBlock(zeilen: readonly AuswertungsZeile[]): strin
  * die Installation als zweiter Block mit eigener Kopfzeile. Ohne Installationszeilen
  * bleibt es bei der Materialliste.
  */
-export function listeCsv(k: KostenErgebnis, installation: readonly AuswertungsZeile[]): string {
-  const material = materiallisteCsv(k);
-  return installation.length === 0 ? material : material + "\r\n" + installationCsvBlock(installation);
+export function listeCsv(k: KostenErgebnis, installation: readonly AuswertungsZeile[], zubehoer: readonly ZubehoerZeile[] = []): string {
+  let csv = materiallisteCsv(k);
+  // Zubehör aus Verlegeregeln als eigener Block mit eigener Kopfzeile (zählt nicht in die Summe oben).
+  if (zubehoer.length > 0) csv += "\r\n" + zubehoerCsvBlock(zubehoer);
+  if (installation.length > 0) csv += "\r\n" + installationCsvBlock(installation);
+  return csv;
 }
 
 export interface ListeExport extends MateriallisteExport {
@@ -385,6 +407,9 @@ export interface ListeExport extends MateriallisteExport {
     materialId: string | null;
     istSumme: boolean;
   }[];
+  /** Zubehör aus Verlegeregeln, je Zubehör über die gewählten Flächen summiert; ohne Kosten. */
+  zubehoer: ZubehoerZeile[];
+  zubehoerHinweis: string;
 }
 
 export const KOSTEN_HINWEIS = "Nur Materialpreise, keine Lohnkosten. Zeilen ohne Preis sind in der Summe nicht enthalten.";
@@ -397,6 +422,7 @@ export function listeJson(
     projekt: string | null;
     speicherstand: string | null;
     ohneAufbau: readonly { id: string; raumName: string; name: string }[];
+    zubehoer?: readonly ZubehoerZeile[];
   },
 ): ListeExport {
   return {
@@ -416,6 +442,8 @@ export function listeJson(
       materialId: z.materialId,
       istSumme: z.istSumme,
     })),
+    zubehoer: [...(kopf.zubehoer ?? [])],
+    zubehoerHinweis: ZUBEHOER_KOSTEN_HINWEIS,
   };
 }
 

@@ -294,9 +294,10 @@ test("CSV-Format: BOM, Semikolon, Dezimalkomma, Anführungszeichen; JSON", () =>
   assert.equal(zeilen[6], "");
   // Sortiert nach Name: Testplatte 60×60, Testplatte; "groß", Testschüttung.
   // Testplatte: Preis je m² → Bedarf in m²: 18,92; Kosten 189,20.
+  // Angepasst: Plattenzeilen tragen in den Hinweisen jetzt das Kennzeichen "ohne Verlegeplan" (Kosten nach Netto-m² mit Zuschlag).
   assert.equal(
     zeilen[1],
-    "Testplatte 60×60;Platten oder Dielen;Raum A 7,20 m², Raum B 10,00 m²;17,20;10,0;18,92;0,344;18,92;m²;aus Fläche;10,00;€/m²;189,20;;kg: Rohdichte fehlt",
+    "Testplatte 60×60;Platten oder Dielen;Raum A 7,20 m², Raum B 10,00 m²;17,20;10,0;18,92;0,344;18,92;m²;aus Fläche;10,00;€/m²;189,20;;ohne Verlegeplan: Netto 17,20 m² + 10,0 % Verschnitt = 18,92 m² | kg: Rohdichte fehlt",
   );
   // Name mit Semikolon und Anführungszeichen wird in Anführungszeichen gesetzt, " verdoppelt; kein Tausenderpunkt: 1234,50.
   assert.ok(zeilen[2]!.startsWith('"Testplatte; ""groß""";Platten oder Dielen;Raum B 1234,50 m²;1234,50;0,0;'));
@@ -313,4 +314,95 @@ test("CSV-Format: BOM, Semikolon, Dezimalkomma, Anführungszeichen; JSON", () =>
   assert.equal(json.zeilen.length, 3);
   nah(json.summe_eur, 12542.8, 1e-6);
   assert.equal(JSON.parse(JSON.stringify(json)).zeilen[0].name, "Testplatte 60×60");
+});
+
+test("Platten mit Verlegeplan: Menge und Kosten nach gekauften Platten, Netto daneben", () => {
+  // Von Hand: 25 Platten 1,5 × 0,5 m = 25 · 0,75 = 18,75 m²; 18,75 · 24,73 = 463,6875 → 463,69 €. Netto 11,58 m².
+  const P = mat("Testplatte 150×50", { verlegeart: "platten", format: { l_mm: 1500, b_mm: 500, dicken_mm: [] }, verarbeitung: { verschnitt_prozent: 10 }, preis: preis(24.73, "€/m²") });
+  const fl = (id: string, netto: number, stueck: number | null, platte_mm?: { l_mm: number; b_mm: number }): MengenFlaeche => ({
+    id,
+    raumName: "Raum " + id,
+    name: "Boden",
+    art: "boden",
+    netto_m2: netto,
+    aufbau: [{ materialId: P.id, dicke_mm: 40 }],
+    ...(stueck != null ? { verlegeErgebnisse: { 0: { art: "platten" as const, platten_stueck: stueck, ...(platte_mm ? { platte_mm } : {}) } } } : {}),
+  });
+  const m = bib(P);
+  const A = berechneMengen([fl("a", 11.58, 25)], m);
+  const a = A.materialien[0]!;
+  nah(a.netto_m2, 11.58);
+  nah(a.brutto_m2, 12.738); // Netto + 10 % bleibt ausgewiesen, zählt aber nicht mehr
+  const m2 = mengeIn(a, "m2")!;
+  nah(m2.wert, 18.75);
+  assert.equal(m2.herkunft, "verlegeplan");
+  assert.equal(m2.mitVerschnitt, false);
+  assert.equal(a.plattenKauf?.status, "plan");
+  assert.equal(a.plattenKauf?.planStueck, 25);
+  nah(a.plattenKauf?.planGekauft_m2, 18.75);
+  assert.deepEqual(a.plattenKauf?.platten, [{ stueck: 25, l_mm: 1500, b_mm: 500, quelle: "format" }]);
+  assert.equal(a.plattenKauf?.text, "nach Verlegeplan: 25 Platten × 1500 × 500 mm (Liefermaß: Format des Materials) = 18,75 m² gekauft; Netto 11,58 m²");
+  // m³: 18,75 · 0,04 = 0,75
+  nah(mengeIn(a, "m3")!.wert, 0.75);
+  const kA = berechneKosten(A, m).zeilen[0]!;
+  nah(kA.menge, 18.75);
+  nah(kA.kosten, 463.6875);
+  assert.equal(kA.kosten!.toFixed(2), "463,69".replace(",", "."));
+  // Das Format des Materials (Liefermaß) geht dem Maß des Plans vor (Deckmaß 1480 × 480 bleibt unbenutzt).
+  nah(mengeIn(berechneMengen([fl("a", 11.58, 25, { l_mm: 1480, b_mm: 480 })], m).materialien[0]!, "m2")!.wert, 18.75);
+
+  // Preis je Stück: 25 · 12 = 300.
+  const PS = { ...P, preis: preis(12, "€/Stück") };
+  nah(berechneKosten(A, bib(PS)).zeilen[0]!.kosten, 300);
+  // Preis je m³: 0,75 · 100 = 75. Preis je kg mit Rohdichte 200: 0,75 · 200 = 150 kg · 2 = 300.
+  nah(berechneKosten(A, bib({ ...P, preis: preis(100, "€/m³") })).zeilen[0]!.kosten, 75);
+  const PK = { ...P, rohdichte_kg_m3: 200, preis: preis(2, "€/kg") };
+  nah(berechneKosten(berechneMengen([fl("a", 11.58, 25)], bib(PK)), bib(PK)).zeilen[0]!.kosten, 300);
+  // Nicht auswertbare Preiseinheit: keine Kosten, Grund genannt.
+  const kR = berechneKosten(A, bib({ ...P, preis: preis(5, "€/Palette") })).zeilen[0]!;
+  assert.equal(kR.kosten, null);
+  assert.equal(kR.statusText, "Einheit passt nicht (€/Palette)");
+
+  // Gemischt: Fläche a mit Plan (25 Platten = 18,75 m²), Fläche b ohne Plan (Netto 4 m² + 10 % = 4,4 m²) → 23,15 m².
+  // Kosten 23,15 · 24,73 = 572,4995. Stück: 25 + ⌈4,4 / 0,75⌉ = 25 + 6 = 31.
+  const B = berechneMengen([fl("a", 11.58, 25), fl("b", 4, null)], m);
+  const b = B.materialien[0]!;
+  nah(b.netto_m2, 15.58);
+  nah(mengeIn(b, "m2")!.wert, 23.15);
+  assert.equal(mengeIn(b, "m2")!.herkunft, "teils-verlegeplan");
+  assert.equal(mengeIn(b, "stueck")!.wert, 31);
+  assert.equal(b.plattenKauf?.status, "teils");
+  nah(b.plattenKauf?.planNetto_m2, 11.58);
+  nah(b.plattenKauf?.ohnePlanNetto_m2, 4);
+  assert.match(b.plattenKauf!.text, /18,75 m² gekauft; Netto 11,58 m²; dazu ohne Verlegeplan: Netto 4,00 m² \+ 10,0 % Verschnitt = 4,40 m²$/);
+  nah(berechneKosten(B, m).zeilen[0]!.kosten, 572.4995);
+  // Zwei Flächen mit Plan: 25 + 8 = 33 Platten = 24,75 m² · 24,73 = 612,0675.
+  const C = berechneMengen([fl("a", 11.58, 25), fl("b", 4, 8)], m);
+  nah(mengeIn(C.materialien[0]!, "m2")!.wert, 24.75);
+  assert.equal(C.materialien[0]!.plattenKauf?.status, "plan");
+  nah(berechneKosten(C, m).zeilen[0]!.kosten, 612.0675);
+
+  // Ohne Plan: wie bisher Netto + Zuschlag (11,58 · 1,1 = 12,738 m² · 24,73 = 315,01074), sichtbar gekennzeichnet.
+  const D = berechneMengen([fl("a", 11.58, null)], m);
+  assert.equal(D.materialien[0]!.plattenKauf?.status, "ohne-plan");
+  assert.match(D.materialien[0]!.plattenKauf!.text, /^ohne Verlegeplan: Netto 11,58 m² \+ 10,0 % Verschnitt = 12,74 m²$/);
+  nah(berechneKosten(D, m).zeilen[0]!.kosten, 315.01074, 1e-6);
+
+  // Material ohne Format: das Maß des Plans gilt (20 Platten 1,2 × 0,6 m = 14,4 m² · 10 = 144) und wird genannt.
+  const O = mat("Testplatte ohne Format", { verlegeart: "platten", preis: preis(10, "€/m²") });
+  const flO = (platte_mm?: { l_mm: number; b_mm: number }): MengenFlaeche => ({ ...fl("a", 11.58, 20, platte_mm), aufbau: [{ materialId: O.id, dicke_mm: 40 }] });
+  const E = berechneMengen([flO({ l_mm: 1200, b_mm: 600 })], bib(O));
+  nah(mengeIn(E.materialien[0]!, "m2")!.wert, 14.4);
+  assert.match(E.materialien[0]!.plattenKauf!.text, /20 Platten × 1200 × 600 mm \(Maß des Verlegeplans, kein Format am Material\)/);
+  nah(berechneKosten(E, bib(O)).zeilen[0]!.kosten, 144);
+  // Weder Format noch Maß des Plans: nichts raten – keine m², keine Kosten, Grund genannt.
+  const F = berechneMengen([flO()], bib(O));
+  assert.equal(mengeIn(F.materialien[0]!, "m2"), null);
+  assert.equal(F.materialien[0]!.plattenKauf?.planGekauft_m2, null);
+  const kF = berechneKosten(F, bib(O)).zeilen[0]!;
+  assert.equal(kF.kosten, null);
+  assert.equal(kF.status, "menge-fehlt");
+  assert.match(kF.statusText, /Plattenmaß fehlt/);
+  // Andere Verlegearten tragen kein Kennzeichen.
+  assert.equal(berechneMengen([boden("a", "Raum A", 7.2)], bib(PLATTE, SCHUETT)).materialien.find((x) => x.materialId === SCHUETT.id)!.plattenKauf, undefined);
 });

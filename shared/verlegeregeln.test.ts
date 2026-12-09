@@ -6,7 +6,11 @@ import {
   belegFuerFeld,
   bereichVon,
   feldText,
+  gewaehlteRegel,
   jeDickeVon,
+  ZUBEHOER_BEKANNTE_FELDER,
+  ZUBEHOER_ZUSATZ_FELDER,
+  zubehoerMaterialId,
   leseVerlegeregel,
   leseVerlegeregeln,
   massText,
@@ -262,4 +266,42 @@ test("Werte lesen und anzeigen: nichts wird geschätzt, Unerwartetes wird Text",
   assert.equal(unsicherText({ unsicher: "" }), null);
   assert.equal(unsicherText({ unsicher: false }), null);
   assert.match(unsicherText({ unsicher: true })!, /unsicher/);
+});
+
+test("Zubehör: optionale benannte Felder bleiben verlustfrei erhalten; fehlen sie, wird nichts ergänzt", () => {
+  const r = leseVerlegeregel({
+    hersteller: "Testhersteller",
+    produkt: "Testplatte Größe 2",
+    anwendung: "boden",
+    zubehoer: [
+      { name: "Testleiste", art: "leiste", material_id: " testmaterial-leiste ", stossfuge_mm: 3, mindestlaenge_mm: 250, mindestversatz_mm: null },
+      { name: "Testkleber", art: "kleber" },
+    ],
+  });
+  const [leiste, kleber] = r.zubehoer;
+  // Werte unverändert (auch der Leerraum und null bleiben, wie sie in der Datei stehen).
+  assert.equal(leiste!.material_id, " testmaterial-leiste ");
+  assert.equal(leiste!.stossfuge_mm, 3);
+  assert.equal(leiste!.mindestlaenge_mm, 250);
+  assert.equal(leiste!.mindestversatz_mm, null);
+  assert.equal(zubehoerMaterialId(leiste), "testmaterial-leiste");
+  // Ohne die Felder: nichts hinzugefügt, keine Zuordnung.
+  assert.deepEqual(Object.keys(kleber!), ["name", "art"]);
+  assert.equal(zubehoerMaterialId(kleber), null);
+  assert.equal(zubehoerMaterialId({ material_id: 7 }), null);
+  // Zweites Einlesen ändert nichts mehr.
+  assert.deepEqual(leseVerlegeregel(JSON.parse(JSON.stringify(r))).zubehoer, r.zubehoer);
+  // Die Felder gelten als bekannt (keine Anzeige als Zusatzfeld).
+  for (const f of ["material_id", ...ZUBEHOER_ZUSATZ_FELDER.map((x) => x.feld)]) assert.ok(ZUBEHOER_BEKANNTE_FELDER.includes(f), f);
+});
+
+test("gewaehlteRegel: gewählte Kennung, sonst der erste passende Regelsatz", () => {
+  const a = { id: "vr-a" };
+  const b = { id: "vr-b" };
+  assert.equal(gewaehlteRegel([a, b]), a);
+  assert.equal(gewaehlteRegel([a, b], null), a);
+  assert.equal(gewaehlteRegel([a, b], "vr-b"), b);
+  // Kennung, die nicht (mehr) passt: zurück zur Vorgabe.
+  assert.equal(gewaehlteRegel([a, b], "vr-weg"), a);
+  assert.equal(gewaehlteRegel([], "vr-a"), null);
 });
