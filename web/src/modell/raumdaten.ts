@@ -1,0 +1,542 @@
+/**
+ * Brücke Grundriss → Räume → Flächen → Mengen.
+ *
+ * Aus den Elementen eines Speicherstands (Skizze je Geschoss, `raum`, `raum_daten`,
+ * `flaeche`) werden die Räume erkannt und je Raum alle Flächen abgeleitet
+ * (shared/raum). Die Flächen selbst werden nie gespeichert.
+ *
+ * Aufbau der Datei: oben reine Funktionen (ohne DOM, mit node:test prüfbar), ganz
+ * unten eine dünne Signal-Hülle über sync.ts (`alleRaeume`, `alleFlaechen`).
+ *
+ * FESTER VERTRAG (von der Material-Ansicht benutzt): `FlaecheInfo`, `RaumInfo`,
+ * `berechneRaeume`, `alleRaeume`, `alleFlaechen`, `mengenFlaechen`.
+ *
+ * ERGÄNZUNGEN zum ursprünglichen Vertrag (nichts umbenannt):
+ *  - `FlaecheInfo.detail`: die volle Fläche aus shared/raum (Maße, Neigung, Oberkante,
+ *    Abbildung Grundriss ↔ Fläche); `FlaecheInfo.aussparungenInfo`: Name, Herkunft und
+ *    Kennung je Aussparung, gleiche Reihenfolge wie `aussparungen`.
+ *  - `RaumInfo`: `benannt`, `raumElementId`, `wandIds`, `polygon`, `kanten`,
+ *    `geschosshoehe_cm`, `hoehe_cm`, `daten`, `hinweise`.
+ *  - `berechneRaeume(elemente, geschosse?)`: `geschosse` darf fehlen, dann kommen sie
+ *    aus den Elementen vom Typ `geschoss`.
+ *  - Verlegepläne: `VerlegeplanGespeichert` (Form der Einträge in
+ *    `FlaecheData.verlegeplaene`, Schlüssel = Schichtindex als Text),
+ *    `schichtArt`, `rechneVerlegeplan`.
+ *
+ * REGELN
+ *  - Raum-Vieleck = lichte Kontur (Innenmaß) aus der Raumerkennung. Kante i der lichten
+ *    Kontur gehört zu Kante i der Bezugskontur und damit zu einer Wand.
+ *  - Öffnungen sind an der Wand gespeichert (Abstand vom Wandanfang auf der Bezugslinie).
+ *    Für shared/raum werden ihre beiden Kanten auf die Raumkante projiziert; der Abstand
+ *    zählt dort vom Anfangspunkt der Raumkante. Teile außerhalb der Kante schneidet
+ *    shared/raum ab (Wand, die an mehreren Räumen liegt).
+ *  - Raumhöhe: `raum_daten.hoehe_cm`, sonst Höhe des Geschosses. Mit Deckenprofil gelten
+ *    dessen Höhen. Fehlt die Höhe ganz, wird NICHTS angenommen: Wandflächen entfallen,
+ *    Rauminhalt und Wandsummen sind null, der Grund steht in `hinweise`.
+ *  - Öffnung ohne Höhe: wird nicht abgezogen und gemeldet.
+ *  - Insel im Raum (frei stehende Wandgruppe): bei Boden und Decke als Aussparung
+ *    abgezogen; Rauminhalt und Wandflächen der Insel sind nicht berücksichtigt (Hinweis).
+ *  - `raum_daten` und `flaeche` hängen am Raumschlüssel (sortierte Wand-ids). Ändert sich
+ *    die Wandmenge eines Raums, greifen sie nicht mehr (Vereinfachung, siehe Bericht).
+ *  - `WandData.hoehe_cm` (eigene Wandhöhe) wird nicht ausgewertet: Die Wandhöhe folgt
+ *    aus der Decke des Raums.
+ */
+import { computed, type ReadonlySignal } from "@preact/signals";
+import type { Aufbau, Material, Verlegeart } from "../../../shared/library.ts";
+import type { MengenFlaeche, VerlegeErgebnis } from "../../../shared/mengen/mengen.ts";
+import { GESCHOSS } from "../../../shared/model.ts";
+import type { Flaeche as RaumFlaeche, KanteEingang, OeffnungEingang, RaumKennwerte } from "../../../shared/raum/flaechen.ts";
+import { planZuFlaeche, raumFlaechen } from "../../../shared/raum/flaechen.ts";
+import { FLAECHE, RAUM_DATEN, type FlaecheData, type RaumDatenData } from "../../../shared/raum/model.ts";
+import { flaeche as vieleckFlaeche, ueberdeckteFlaeche } from "../../../shared/raum/poly.ts";
+import { ordneProfilpunkte, pruefeDeckenprofil } from "../../../shared/raum/profil.ts";
+import { abstand, projektionAufStrecke } from "../../../shared/sketch/geometry.ts";
+import type { SkizzenElement } from "../../../shared/sketch/model.ts";
+import { erkenneRaeume, ordneRaeumeZu } from "../../../shared/sketch/rooms.ts";
+import { fromElements, linieEnden, oeffnungenVonWand } from "../../../shared/sketch/sketch.ts";
+import { oeffnungGeometrie } from "../../../shared/sketch/walls.ts";
+import { berechneLattung, type LattungEinstellungen, type LattungErgebnis } from "../../../shared/verlegeplan/lattung.ts";
+import { berechneLayout, type VerlegeLayout } from "../../../shared/verlegeplan/layout.ts";
+import { vorschlagAusMaterial, type VerlegeEinstellungen } from "../../../shared/verlegeplan/model.ts";
+import { berechneResteAusLayout, type ResteErgebnis } from "../../../shared/verlegeplan/reste.ts";
+import * as sync from "../sync.ts";
+
+type Pkt = { x: number; y: number };
+
+// ---------------------------------------------------------------- Vertrag
+
+export interface AussparungInfo {
+  /** Öffnung: id des Öffnungs-Elements; Nutzer: id aus `FlaecheData.aussparungen`; Insel: "insel:<n>". */
+  id: string;
+  name: string;
+  quelle: "oeffnung" | "nutzer" | "insel";
+  punkte: Pkt[];
+  flaeche_m2: number;
+}
+
+export interface FlaecheInfo {
+  /** `${geschossId}|${raumKey}|${flaecheKey}` */
+  id: string;
+  geschossId: string;
+  geschossName: string;
+  raumKey: string;
+  raumName: string;
+  /** "boden" | "decke:<n>" | "wand:<wandId>" (genau wie `FlaecheData.flaecheKey`). */
+  flaecheKey: string;
+  name: string;
+  art: "boden" | "wand" | "decke";
+  /** Umriss in Flächenkoordinaten, cm. */
+  polygon: Pkt[];
+  /** Öffnungen, Nutzer-Aussparungen und Inseln, Flächenkoordinaten. */
+  aussparungen: Pkt[][];
+  brutto_m2: number;
+  netto_m2: number;
+  aufbauId: string | null;
+  /** Gespeichertes FLAECHE-Element, falls vorhanden. */
+  element: { id: string; data: FlaecheData } | null;
+  /** Ergänzung: je Aussparung Name und Herkunft, gleiche Reihenfolge wie `aussparungen`. */
+  aussparungenInfo: AussparungInfo[];
+  /** Ergänzung: die Fläche aus shared/raum mit allen Maßen. */
+  detail: RaumFlaeche;
+}
+
+export interface RaumKennwerteInfo {
+  bodenflaeche_m2: number;
+  umfang_cm: number;
+  /** null, wenn die Raumhöhe fehlt. */
+  wandflaeche_m2: number | null;
+  wandflaecheNetto_m2: number | null;
+  deckenflaeche_m2: number;
+  volumen_m3: number | null;
+  hoeheMin_cm: number | null;
+  hoeheMax_cm: number | null;
+  /** Deckenhöhe an jeder Ecke von `RaumInfo.polygon`; null ohne Raumhöhe. */
+  eckhoehen_cm: number[] | null;
+  decken: RaumKennwerte["decken"];
+}
+
+export interface RaumKante {
+  /** Wand an dieser Kante der lichten Kontur, falls gefunden. */
+  wandId: string | null;
+  wandName: string | null;
+  a: Pkt;
+  b: Pkt;
+  laenge_cm: number;
+}
+
+export interface RaumInfo {
+  geschossId: string;
+  geschossName: string;
+  raumKey: string;
+  name: string;
+  /** Lichte Bodenfläche (abzüglich Inseln). */
+  flaeche_m2: number;
+  volumen_m3: number | null;
+  flaechen: FlaecheInfo[];
+  kennwerte: RaumKennwerteInfo;
+  /** false = der Raum hat noch keinen Namen ("Raum 1" ...). */
+  benannt: boolean;
+  /** Kennung des `raum`-Elements (Name), falls vorhanden. */
+  raumElementId: string | null;
+  wandIds: string[];
+  /** Lichte Kontur in Geschoss-Koordinaten, im Uhrzeigersinn (Bildschirm). */
+  polygon: Pkt[];
+  /** Kanten der lichten Kontur; Kante i läuft von polygon[i] nach polygon[i+1]. */
+  kanten: RaumKante[];
+  /** Raumhöhe des Geschosses oder null, wenn sie fehlt. */
+  geschosshoehe_cm: number | null;
+  /** Wirksame Höhe der waagrechten Decke (Raum oder Geschoss); null, wenn sie fehlt. */
+  hoehe_cm: number | null;
+  /** Gespeichertes RAUM_DATEN-Element, falls vorhanden. */
+  daten: { id: string; data: RaumDatenData } | null;
+  /** Meldungen: fehlende Höhe, Öffnung ohne Höhe, Insel, Fehler im Deckenprofil. */
+  hinweise: string[];
+}
+
+export interface GeschossEingang {
+  id: string;
+  name: string;
+  /** null = keine brauchbare Höhe hinterlegt. */
+  hoehe_cm: number | null;
+}
+
+type ElementEingang = { id: string; type: string; data: unknown };
+
+// ---------------------------------------------------------------- Räume
+
+const istObjekt = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+const positiv = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
+
+/** Geschosse aus den Elementen lesen, von unten nach oben. Fehlt die Höhe, bleibt sie null. */
+export function geschosseAus(elemente: readonly ElementEingang[]): GeschossEingang[] {
+  return elemente
+    .filter((e) => e.type === GESCHOSS && istObjekt(e.data))
+    .map((e) => {
+      const d = e.data as Record<string, unknown>;
+      const name = typeof d.name === "string" && d.name ? d.name : typeof d.kuerzel === "string" && d.kuerzel ? d.kuerzel : "Geschoss";
+      const reihenfolge = typeof d.reihenfolge === "number" ? d.reihenfolge : 0;
+      return { id: e.id, name, hoehe_cm: positiv(d.hoehe_cm), reihenfolge };
+    })
+    .sort((a, b) => a.reihenfolge - b.reihenfolge || (a.id < b.id ? -1 : 1))
+    .map(({ reihenfolge: _r, ...g }) => g);
+}
+
+/** Fangweite, mit der eine Raumkante einer Wand zugeordnet wird (cm). */
+const KANTEN_TOL = 0.1;
+
+/**
+ * Öffnungen einer Wand auf eine Raumkante umrechnen.
+ * `a`, `b`: Anfang und Ende der Raumkante (lichte Kontur). Die Öffnungskanten liegen auf der
+ * Bezugslinie der Wand und werden senkrecht auf die Raumkante projiziert.
+ * Öffnungen ganz außerhalb der Kante fehlen im Ergebnis; solche ohne Höhe stehen in `ohneHoehe`.
+ */
+export function oeffnungenAufKante(
+  a: Pkt,
+  b: Pkt,
+  wand: { a: Pkt; b: Pkt; data: Parameters<typeof oeffnungGeometrie>[2] },
+  oeffnungen: readonly { id: string; data: Parameters<typeof oeffnungGeometrie>[3] }[],
+): { oeffnungen: OeffnungEingang[]; ohneHoehe: string[] } {
+  const laenge = abstand(a, b);
+  const aus: OeffnungEingang[] = [];
+  const ohneHoehe: string[] = [];
+  if (!(laenge > 1e-9)) return { oeffnungen: aus, ohneHoehe };
+  const u = { x: (b.x - a.x) / laenge, y: (b.y - a.y) / laenge };
+  const lage = (p: Pkt): number => (p.x - a.x) * u.x + (p.y - a.y) * u.y;
+  for (const o of oeffnungen) {
+    const g = oeffnungGeometrie(wand.a, wand.b, wand.data, o.data);
+    const t0 = Math.min(lage(g.start), lage(g.ende));
+    const t1 = Math.max(lage(g.start), lage(g.ende));
+    if (t1 <= 1e-6 || t0 >= laenge - 1e-6) continue;
+    const name = o.data.name?.trim() || (o.data.art === "tuer" ? "Tür" : "Fenster");
+    const hoehe = positiv(o.data.hoehe_cm);
+    if (hoehe == null) {
+      ohneHoehe.push(name);
+      continue;
+    }
+    aus.push({
+      id: o.id,
+      art: o.data.art,
+      name,
+      abstand_cm: t0,
+      breite_cm: t1 - t0,
+      hoehe_cm: hoehe,
+      bruestung_cm: o.data.bruestung_cm ?? null,
+    });
+  }
+  return { oeffnungen: aus, ohneHoehe };
+}
+
+/** Räume und Flächen aller Geschosse berechnen. Rein: gleiche Eingabe, gleiches Ergebnis. */
+export function berechneRaeume(elemente: readonly ElementEingang[], geschosse?: readonly GeschossEingang[]): RaumInfo[] {
+  const gs = geschosse ?? geschosseAus(elemente);
+  const raumDaten = elemente.filter((e) => e.type === RAUM_DATEN && istObjekt(e.data)) as { id: string; type: string; data: RaumDatenData }[];
+  const flaechenEl = elemente.filter((e) => e.type === FLAECHE && istObjekt(e.data)) as { id: string; type: string; data: FlaecheData }[];
+  const out: RaumInfo[] = [];
+
+  for (const g of gs) {
+    const skizze = fromElements(elemente as readonly SkizzenElement[], g.id);
+    const erkannt = erkenneRaeume(skizze);
+    if (erkannt.length === 0) continue;
+    const namen = ordneRaeumeZu(erkannt, [...skizze.raeume.values()]);
+    const unbenannt = erkannt
+      .filter((r) => !namen.get(r.schluessel)?.data.name?.trim())
+      .map((r) => r.schluessel)
+      .sort();
+    const imGeschoss: RaumInfo[] = [];
+
+    for (const r of erkannt) {
+      const hinweise: string[] = [];
+      const raumEl = namen.get(r.schluessel) ?? null;
+      const eigenerName = raumEl?.data.name?.trim() ?? "";
+      const name = eigenerName || `Raum ${unbenannt.indexOf(r.schluessel) + 1}`;
+      const daten = raumDaten.find((d) => d.data.geschossId === g.id && d.data.raumKey === r.schluessel) ?? null;
+      const gespeichert = flaechenEl.filter((f) => f.data.geschossId === g.id && f.data.raumKey === r.schluessel);
+
+      // Lichte Kontur; sie hat so viele Ecken wie die Bezugskontur (Kante i ↔ Kante i).
+      const polygon = (r.innenPolygon.length === r.polygon.length ? r.innenPolygon : r.polygon).map((p) => ({ x: p.x, y: p.y }));
+      const n = polygon.length;
+
+      // Kanten: Wand suchen, Öffnungen umrechnen.
+      const kantenEingang: KanteEingang[] = [];
+      const kanten: RaumKante[] = [];
+      for (let i = 0; i < n; i++) {
+        const ba = r.polygon[i]!;
+        const bb = r.polygon[(i + 1) % n]!;
+        const a = polygon[i]!;
+        const b = polygon[(i + 1) % n]!;
+        let wandId: string | null = null;
+        let wandName: string | null = null;
+        const eingang: KanteEingang = {};
+        for (const id of r.wandIds) {
+          const e = linieEnden(skizze, id);
+          const linie = skizze.linien.get(id);
+          if (!e || !linie) continue;
+          if (projektionAufStrecke(ba, e.a, e.b).abstand > KANTEN_TOL || projektionAufStrecke(bb, e.a, e.b).abstand > KANTEN_TOL) continue;
+          wandId = id;
+          wandName = linie.data.wand?.name?.trim() || null;
+          eingang.wandId = id;
+          eingang.wandName = wandName;
+          if (linie.data.wand) {
+            const um = oeffnungenAufKante(a, b, { a: e.a, b: e.b, data: linie.data.wand }, oeffnungenVonWand(skizze, id));
+            eingang.oeffnungen = um.oeffnungen;
+            for (const o of um.ohneHoehe) hinweise.push(`${o} ohne Höhe: in der Wandfläche nicht abgezogen.`);
+          }
+          break;
+        }
+        kantenEingang.push(eingang);
+        kanten.push({ wandId, wandName, a, b, laenge_cm: abstand(a, b) });
+      }
+
+      // Höhe
+      const profil = daten?.data.deckenprofil ?? null;
+      if (profil) for (const f of pruefeDeckenprofil(profil)) hinweise.push(`Deckenprofil: ${f}`);
+      const hoehe = positiv(daten?.data.hoehe_cm) ?? g.hoehe_cm;
+      const profilTraegt = !!profil && ordneProfilpunkte(profil.punkte).length > 0;
+      const hoeheBekannt = hoehe != null || profilTraegt;
+      if (!hoeheBekannt) hinweise.push("Raumhöhe fehlt: Wandflächen und Rauminhalt werden nicht berechnet.");
+
+      const rf = raumFlaechen({
+        punkte: polygon,
+        geschosshoehe_cm: hoehe ?? 0,
+        daten: { deckenprofil: profil, hoehe_cm: hoehe },
+        kanten: kantenEingang,
+        flaechen: gespeichert.map((f) => ({
+          flaecheKey: f.data.flaecheKey,
+          aufbauId: f.data.aufbauId ?? null,
+          aussparungen: Array.isArray(f.data.aussparungen) ? f.data.aussparungen : [],
+        })),
+      });
+
+      if (r.loecher.length > 0) {
+        hinweise.push("Insel im Raum: bei Boden und Decke abgezogen; Rauminhalt und Wandflächen der Insel sind nicht berücksichtigt.");
+      }
+
+      const flaechen: FlaecheInfo[] = [];
+      for (const f of rf.alle) {
+        if (f.art === "wand" && !hoeheBekannt) continue;
+        const info: AussparungInfo[] = f.aussparungen.map((a) => ({
+          id: a.id,
+          name: a.name,
+          quelle: a.quelle,
+          punkte: a.punkte,
+          flaeche_m2: a.flaeche_m2,
+        }));
+        let netto = f.flaecheNetto_m2;
+        if (f.art !== "wand" && r.loecher.length > 0) {
+          r.loecher.forEach((loch, i) => {
+            const punkte = loch.map((p) => planZuFlaeche(f.abbildung, p));
+            info.push({ id: `insel:${i}`, name: "Insel", quelle: "insel", punkte, flaeche_m2: vieleckFlaeche(punkte) / 1e4 });
+          });
+          const abzug = ueberdeckteFlaeche(f.punkte, info.map((a) => a.punkte));
+          netto = Math.max(0, f.flaeche_m2 - abzug / 1e4);
+        }
+        const el = gespeichert.find((x) => x.data.flaecheKey === f.key) ?? null;
+        flaechen.push({
+          id: `${g.id}|${r.schluessel}|${f.key}`,
+          geschossId: g.id,
+          geschossName: g.name,
+          raumKey: r.schluessel,
+          raumName: name,
+          flaecheKey: f.key,
+          name: f.name,
+          art: f.art,
+          polygon: f.punkte,
+          aussparungen: info.map((a) => a.punkte),
+          brutto_m2: f.flaeche_m2,
+          netto_m2: netto,
+          aufbauId: f.aufbauId,
+          element: el ? { id: el.id, data: el.data } : null,
+          aussparungenInfo: info,
+          detail: f,
+        });
+      }
+
+      const k = rf.kennwerte;
+      const volumen = hoeheBekannt ? k.volumen_m3 : null;
+      imGeschoss.push({
+        geschossId: g.id,
+        geschossName: g.name,
+        raumKey: r.schluessel,
+        name,
+        flaeche_m2: r.flaeche_m2,
+        volumen_m3: volumen,
+        flaechen,
+        kennwerte: {
+          bodenflaeche_m2: r.flaeche_m2,
+          umfang_cm: k.umfang_cm,
+          wandflaeche_m2: hoeheBekannt ? k.wandflaeche_m2 : null,
+          wandflaecheNetto_m2: hoeheBekannt ? k.wandflaecheNetto_m2 : null,
+          deckenflaeche_m2: k.deckenflaeche_m2,
+          volumen_m3: volumen,
+          hoeheMin_cm: hoeheBekannt ? k.hoeheMin_cm : null,
+          hoeheMax_cm: hoeheBekannt ? k.hoeheMax_cm : null,
+          eckhoehen_cm: hoeheBekannt ? k.eckhoehen_cm : null,
+          decken: k.decken,
+        },
+        benannt: eigenerName !== "",
+        raumElementId: raumEl?.id ?? null,
+        wandIds: [...r.wandIds],
+        polygon,
+        kanten,
+        geschosshoehe_cm: g.hoehe_cm,
+        hoehe_cm: hoehe,
+        daten: daten ? { id: daten.id, data: daten.data } : null,
+        hinweise,
+      });
+    }
+    imGeschoss.sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true }) || (a.raumKey < b.raumKey ? -1 : 1));
+    out.push(...imGeschoss);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- Verlegepläne
+
+/**
+ * Ein gespeicherter Verlegeplan. Ablage: `FlaecheData.verlegeplaene[String(schichtIndex)]`.
+ * `materialId` hält fest, für welches Material der Plan angelegt wurde: Steht an dieser
+ * Stelle des Aufbaus inzwischen ein anderes Material, gilt der Plan nicht mehr.
+ *
+ * `formatQuelle` / `achsQuelle`:
+ *   "vorschlag" = Format bzw. Achsabstand folgen dem Material der Bibliothek (auch späteren
+ *                 Änderungen dort); die gespeicherten Zahlen sind dann nur der letzte Stand.
+ *   "eigen"     = der Nutzer hat den Wert für diese Schicht selbst eingegeben.
+ */
+export type VerlegeplanGespeichert =
+  | { art: "platten"; materialId: string; formatQuelle: "vorschlag" | "eigen"; einstellungen: VerlegeEinstellungen }
+  | { art: "lattung"; materialId: string; achsQuelle: "vorschlag" | "eigen"; einstellungen: LattungEinstellungen };
+
+/** Welche Art Verlegeplan eine Schicht bekommt; null = keiner (Menge nur über die Fläche). */
+export function schichtArt(verlegeart: Verlegeart | null | undefined): "platten" | "lattung" | null {
+  if (verlegeart === "platten") return "platten";
+  if (verlegeart === "lattung" || verlegeart === "profil") return "lattung";
+  return null;
+}
+
+/** Gespeicherten Plan einer Schicht lesen; null, wenn keiner da ist oder er nicht zum Material passt. */
+export function leseVerlegeplan(
+  data: Pick<FlaecheData, "verlegeplaene"> | null | undefined,
+  schichtIndex: number,
+  materialId: string,
+): VerlegeplanGespeichert | null {
+  const roh = data?.verlegeplaene?.[String(schichtIndex)];
+  if (!istObjekt(roh) || !istObjekt(roh.einstellungen) || roh.materialId !== materialId) return null;
+  if (roh.art !== "platten" && roh.art !== "lattung") return null;
+  return roh as unknown as VerlegeplanGespeichert;
+}
+
+export type VerlegeRechnung =
+  | {
+      art: "platten";
+      /** Die wirksamen Einstellungen (bei "vorschlag" mit dem Format aus dem Material). */
+      einstellungen: VerlegeEinstellungen;
+      layout: VerlegeLayout;
+      /** null, wenn das Layout nicht gerechnet werden konnte. */
+      reste: ResteErgebnis | null;
+      /** Klartext, warum nichts gerechnet wurde; sonst null. */
+      grund: string | null;
+      hinweise: string[];
+    }
+  | { art: "lattung"; einstellungen: LattungEinstellungen; ergebnis: LattungErgebnis; grund: string | null; hinweise: string[] };
+
+/**
+ * Einen gespeicherten Verlegeplan für eine Fläche rechnen.
+ * Fehlt bei "vorschlag" das Format bzw. der Achsabstand im Material, wird nichts angenommen:
+ * Das Ergebnis nennt den Grund, die Stückzahl bleibt aus.
+ */
+export function rechneVerlegeplan(
+  flaeche: Pick<FlaecheInfo, "polygon" | "aussparungen">,
+  plan: VerlegeplanGespeichert,
+  material: Material | undefined,
+): VerlegeRechnung {
+  const f = { punkte: flaeche.polygon, aussparungen: flaeche.aussparungen };
+  if (plan.art === "platten") {
+    let e = plan.einstellungen;
+    if (plan.formatQuelle === "vorschlag") {
+      const v = material ? vorschlagAusMaterial(material) : null;
+      e = { ...e, l_mm: v?.status === "ok" ? v.einstellungen.l_mm : 0, b_mm: v?.status === "ok" ? v.einstellungen.b_mm : 0 };
+    }
+    const layout = berechneLayout(f, e);
+    const ok = layout.status === "ok";
+    return {
+      art: "platten",
+      einstellungen: e,
+      layout,
+      reste: ok ? berechneResteAusLayout(layout.stuecke, e) : null,
+      grund: ok ? null : (layout.grund ?? "Verlegeplan nicht berechenbar"),
+      hinweise: layout.hinweise,
+    };
+  }
+  let e = plan.einstellungen;
+  if (plan.achsQuelle === "vorschlag") {
+    e = { ...e, achsabstand_mm: positiv(material?.verarbeitung?.achsabstand_mm) ?? 0 };
+  }
+  const ergebnis = berechneLattung(f, e);
+  const hinweise: string[] = [];
+  const zuLang = ergebnis.bedarf?.zuLang_mm ?? [];
+  if (zuLang.length > 0) {
+    hinweise.push(`${zuLang.length} Stück länger als die Lieferlänge – Stoßen erlauben oder Lieferlänge ändern; keine Stückzahl.`);
+  }
+  return { art: "lattung", einstellungen: e, ergebnis, grund: ergebnis.status === "ok" ? null : (ergebnis.grund ?? "Lattung nicht berechenbar"), hinweise };
+}
+
+// ---------------------------------------------------------------- Mengen
+
+/**
+ * Flächen für `berechneMengen` aufbereiten. Flächen ohne Aufbau (oder mit einem Aufbau, den
+ * es nicht mehr gibt) bekommen `aufbau: null`. Für Schichten mit gespeichertem, berechenbarem
+ * Verlegeplan kommt das Ergebnis mit: Platten als Stück einschließlich angeschnittener Platten
+ * (Reststück-Rechnung), Lattung als Länge und – mit Lieferlänge – Stück.
+ */
+export function mengenFlaechen(
+  flaechen: readonly FlaecheInfo[],
+  aufbauVon: (id: string) => Aufbau | undefined,
+  materialVon: (id: string) => Material | undefined,
+): MengenFlaeche[] {
+  return flaechen.map((f) => {
+    const aufbau = f.aufbauId ? aufbauVon(f.aufbauId) : undefined;
+    const m: MengenFlaeche = {
+      id: f.id,
+      raumName: f.raumName,
+      name: f.name,
+      art: f.art,
+      netto_m2: f.netto_m2,
+      aufbau: aufbau ? aufbau.schichten : null,
+    };
+    if (!aufbau || !f.element) return m;
+    const ergebnisse: Record<number, VerlegeErgebnis | undefined> = {};
+    let hat = false;
+    aufbau.schichten.forEach((s, i) => {
+      const plan = leseVerlegeplan(f.element?.data, i, s.materialId);
+      if (!plan) return;
+      const material = materialVon(s.materialId);
+      if (!material || schichtArt(material.verlegeart) !== plan.art) return;
+      const r = rechneVerlegeplan(f, plan, material);
+      if (r.grund != null) return;
+      if (r.art === "platten" && r.reste) {
+        ergebnisse[i] = { art: "platten", platten_stueck: r.reste.platten_stueck };
+        hat = true;
+      } else if (r.art === "lattung") {
+        ergebnisse[i] = { art: "lattung", laenge_m: r.ergebnis.gesamtlaenge_m, lieferlaengen_stueck: r.ergebnis.bedarf?.stueck ?? null };
+        hat = true;
+      }
+    });
+    if (hat) m.verlegeErgebnisse = ergebnisse;
+    return m;
+  });
+}
+
+// ---------------------------------------------------------------- Signale
+
+const raeumeSignal: ReadonlySignal<RaumInfo[]> = computed(() => berechneRaeume([...sync.elements.value.values()]));
+const flaechenSignal: ReadonlySignal<FlaecheInfo[]> = computed(() => raeumeSignal.value.flatMap((r) => r.flaechen));
+
+/** Alle Räume des geöffneten Speicherstands (alle Geschosse). Liest Signale: Komponenten zeichnen bei Änderungen neu. */
+export function alleRaeume(): RaumInfo[] {
+  return raeumeSignal.value;
+}
+
+/** Alle Flächen aller Räume. */
+export function alleFlaechen(): FlaecheInfo[] {
+  return flaechenSignal.value;
+}

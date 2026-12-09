@@ -1,0 +1,48 @@
+/* Räume – Ergänzungen zu styles.css, nur mit den vorhandenen Variablen.
+   styles.css wird nach dieser Datei eingebunden; Regeln, die Basisklassen ändern, sind deshalb doppelt benannt. */
+
+.rm-unter{display:block}
+.rm-h.rm-h{margin-top:8px}
+.rm-name{font-weight:500;overflow-wrap:anywhere}
+.rm-name.rm-leer{color:var(--muted);font-weight:400}
+.rm-block,.rm-punkt{display:flex;flex-direction:column;gap:5px}
+.rm-punkt + .rm-punkt{border-top:1px dashed var(--line);padding-top:5px}
+.rm-haken{display:flex;align-items:center;gap:7px;font-size:calc(13px*var(--fs));cursor:pointer}
+.rm-haken input{margin:0;accent-color:var(--primary)}
+.rm-dot.rm-dot{display:inline-block;margin-left:7px;vertical-align:middle}
+button.layer.rm-layer{width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit}
+button.layer.rm-layer:hover{border-color:var(--ink)}
+.layers.mini .layer .t{min-width:0;overflow-wrap:anywhere}
+.rm-aus-zeile{display:flex;align-items:center;gap:8px;font-size:calc(13px*var(--fs))}
+.rm-aus-zeile .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.rm-aus-zeile .n{color:var(--muted);white-space:nowrap}
+.rm-details{border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+.rm-details > summary{cursor:pointer;font-size:calc(13px*var(--fs));color:var(--muted)}
+.rm-details[open] > summary{margin-bottom:6px;color:var(--ink)}
+.rm-details .rm-tab{font-size:calc(12px*var(--fs))}
+.rm-details .rm-tab th,.rm-details .rm-tab td{padding:3px 4px}
+.note.rm-eigen{border-style:solid;border-color:var(--accent-strong);color:var(--ink)}
+.rm-hinweise{display:flex;flex-direction:column;gap:4px;padding:6px 14px 0}
+.note.rm-warn{border-color:var(--g-el);color:var(--ink)}
+.note.rm-modus{margin:6px 14px 0;border-style:solid;border-color:var(--accent-strong);color:var(--ink)}
+.btn.rm-zurueck{margin-left:auto}
+
+/* Zeichnungen: Linienstärken unabhängig vom Maßstab */
+.canvas svg .rm-surf{vector-effect:non-scaling-stroke;stroke-width:1.5}
+.canvas svg .rm-surf:focus-visible{stroke:var(--accent-strong);stroke-width:3}
+.rm-grund{fill:var(--surface);stroke:none}
+.rm-umriss{fill:none;stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
+.rm-aus{fill:var(--faint);stroke:var(--muted);stroke-width:1;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;pointer-events:none}
+svg:not(.rm-klick) .rm-aus{pointer-events:auto}
+.rm-aus.nutzer{stroke:var(--ink)}
+.rm-st{fill:var(--surface);stroke:var(--muted);stroke-width:.8;vector-effect:non-scaling-stroke}
+.rm-st.cut{fill:var(--accent-soft)}
+.rm-st.klein{stroke:var(--g-fb);stroke-width:2;fill:color-mix(in srgb,var(--g-fb) 18%,var(--surface))}
+.rm-rand{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:2 4;vector-effect:non-scaling-stroke;pointer-events:none}
+.rm-latte{stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linecap:butt}
+.rm-start{pointer-events:none}
+.rm-start line{stroke:var(--accent-strong);stroke-width:2.5;vector-effect:non-scaling-stroke}
+.rm-start circle{fill:var(--accent-strong);stroke:var(--surface);stroke-width:1.5;vector-effect:non-scaling-stroke}
+svg.rm-klick{cursor:crosshair}
+.rm-lbl{font-weight:500;pointer-events:none}
+.rm-lbl2{fill:var(--muted);pointer-events:none}

@@ -1,0 +1,288 @@
+import type { ComponentChildren } from "preact";
+import type { FlaecheInfo, RaumInfo, VerlegeRechnung } from "../../modell/raumdaten.ts";
+import { aktuellesGeschoss, geschossName } from "../../geschosse.ts";
+import { Karte, Klein, Sec } from "../../ui/index.ts";
+import { flaeche, raum, rechnung, schicht, setzeStart, startpunktModus, waehleFlaeche, waehleSchicht } from "./daten.ts";
+import { abwicklung, pfadText, punkteText, z } from "./logik.ts";
+
+/** Mittlere Spalte: Raumübersicht mit Abwicklung oder die gewählte Fläche mit Verlegeplan. */
+
+function Wert(p: { name: string; children: ComponentChildren }) {
+  return (
+    <span>
+      <i>{p.name}</i>
+      <b>{p.children}</b>
+    </span>
+  );
+}
+
+function Hinweise(p: { texte: readonly string[] }) {
+  if (p.texte.length === 0) return null;
+  return (
+    <div class="rm-hinweise">
+      {p.texte.map((t, i) => (
+        <p key={i} class="note rm-warn">
+          {t}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Raumübersicht
+
+function Raumuebersicht(p: { r: RaumInfo }) {
+  const r = p.r;
+  const k = r.kennwerte;
+  // Erst die Größe schätzen, dann die Lücken so wählen, dass die zweizeilige Beschriftung hineinpasst.
+  const grob = abwicklung(r.flaechen);
+  const fs = Math.max(8, Math.max(grob.breite, grob.hoehe) / 46);
+  const ab = abwicklung(r.flaechen, Math.max(60, fs * 3.2));
+  const rand = Math.max(ab.breite, ab.hoehe) * 0.04 + 10;
+  const hoehe = k.hoeheMin_cm == null || k.hoeheMax_cm == null ? null : k.hoeheMin_cm === k.hoeheMax_cm ? z(k.hoeheMin_cm, 1, "cm") : `${z(k.hoeheMin_cm, 1)} – ${z(k.hoeheMax_cm, 1, "cm")}`;
+  return (
+    <Karte pfad={[geschossName(aktuellesGeschoss.value), r.name]}>
+      <div class="strip">
+        <Wert name="Bodenfläche">{z(k.bodenflaeche_m2, 2, "m²")}</Wert>
+        <Wert name="Wandflächen">{z(k.wandflaeche_m2, 2, "m²")}</Wert>
+        <Wert name="Wände netto">{z(k.wandflaecheNetto_m2, 2, "m²")}</Wert>
+        <Wert name="Decke">{z(k.deckenflaeche_m2, 2, "m²")}</Wert>
+        <Wert name="Rauminhalt">{z(k.volumen_m3, 2, "m³")}</Wert>
+        <Wert name="Umfang">{z(k.umfang_cm / 100, 2, "m")}</Wert>
+        <Wert name="Raumhöhe">{hoehe ?? "–"}</Wert>
+      </div>
+      <Hinweise texte={r.hinweise} />
+      <div class="canvas">
+        <svg
+          viewBox={`${-rand} ${-rand} ${ab.breite + 2 * rand} ${ab.hoehe + 2 * rand + fs * 2.6}`}
+          role="img"
+          aria-label={`Abwicklung ${r.name}: Boden, Decke und Wände`}
+        >
+          {ab.teile.map((t) => {
+            const f = r.flaechen.find((x) => x.flaecheKey === t.flaecheKey);
+            if (!f) return null;
+            return (
+              <g key={f.id} transform={`translate(${t.dx} ${t.dy})`}>
+                <polygon
+                  class="surf rm-surf"
+                  points={punkteText(f.polygon)}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${f.name} öffnen`}
+                  onClick={() => waehleFlaeche(f.flaecheKey)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      waehleFlaeche(f.flaecheKey);
+                    }
+                  }}
+                >
+                  <title>{`${f.name}: ${z(f.netto_m2, 2, "m²")} netto`}</title>
+                </polygon>
+                {f.aussparungen.map((a, i) => (
+                  <polygon key={i} class="rm-aus" points={punkteText(a)} />
+                ))}
+                <text class="rm-lbl" style={{ fontSize: `${fs}px` }} x={t.breite / 2} y={t.hoehe + fs * 1.1} text-anchor="middle">
+                  {f.name}
+                </text>
+                <text class="rm-lbl2" style={{ fontSize: `${fs * 0.8}px` }} x={t.breite / 2} y={t.hoehe + fs * 2.1} text-anchor="middle">
+                  {z(f.netto_m2, 2, "m²")}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      <Sec>
+        <Klein>Abwicklung: oben Boden und Decke, darunter die Wände von innen gesehen. Eine Fläche anklicken, um Aufbau und Verlegeplan festzulegen.</Klein>
+      </Sec>
+    </Karte>
+  );
+}
+
+// ---------------------------------------------------------------- Fläche
+
+function PlanBild(p: { rechnung: VerlegeRechnung }) {
+  const r = p.rechnung;
+  if (r.art === "platten") {
+    return (
+      <g>
+        {r.layout.stuecke.map((s) => (
+          <path key={s.id} class={"rm-st" + (s.ganz ? "" : " cut") + (s.zuKlein ? " klein" : "")} fill-rule="evenodd" d={pfadText(s.punkte, s.loecher)}>
+            <title>
+              {`${s.ganz ? "Ganze Platte" : "Zuschnitt"} ${z(s.laenge_mm, 0)} × ${z(s.breite_mm, 0)} mm${s.zuKlein ? " – kleiner als das Mindest-Reststück" : ""}`}
+            </title>
+          </path>
+        ))}
+        {r.einstellungen.randabstand_mm > 0 && r.layout.belegbar.punkte.length >= 3 ? (
+          <polygon class="rm-rand" points={punkteText(r.layout.belegbar.punkte)} />
+        ) : null}
+      </g>
+    );
+  }
+  return (
+    <g>
+      {r.ergebnis.stuecke.map((s, i) => (
+        <line key={i} class="rm-latte" x1={s.von.x} y1={s.von.y} x2={s.bis.x} y2={s.bis.y}>
+          <title>{`Latte ${z(s.laenge_mm, 0)} mm`}</title>
+        </line>
+      ))}
+    </g>
+  );
+}
+
+function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
+  const { r, f } = p;
+  const d = f.detail;
+  const s = schicht.value;
+  const re = rechnung.value;
+  const klickbar = startpunktModus.value && !!s?.plan;
+  const b = d.breite_cm;
+  const h = d.hoehe_cm;
+  const rand = Math.max(b, h) * 0.05 + 8;
+  const fs = Math.max(6, Math.max(b, h) / 48);
+  const start = re?.einstellungen.start ?? null;
+  const winkel = ((re?.einstellungen.winkel_grad ?? 0) * Math.PI) / 180;
+  const pfeil = Math.max(b, h) * 0.07;
+
+  const klick = (e: MouseEvent): void => {
+    if (!klickbar) return;
+    const svg = e.currentTarget as SVGSVGElement;
+    const m = svg.getScreenCTM();
+    if (!m) return;
+    const pt = svg.createSVGPoint();
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+    const q = pt.matrixTransform(m.inverse());
+    // Nahe an einer Ecke des Umrisses oder einer Aussparung: genau diese Ecke nehmen.
+    const fang = Math.max(b, h) * 0.025;
+    let ziel = { x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10 };
+    let best = fang;
+    for (const ecke of [...f.polygon, ...f.aussparungen.flat()]) {
+      const dist = Math.hypot(ecke.x - q.x, ecke.y - q.y);
+      if (dist < best) {
+        best = dist;
+        ziel = { x: ecke.x, y: ecke.y };
+      }
+    }
+    setzeStart(ziel);
+  };
+
+  const pfad: string[] = [geschossName(aktuellesGeschoss.value), r.name, f.name];
+  if (s) pfad.push(`${s.planArt === "platten" ? "Verlegeplan" : "Lattung"} ${s.material?.name ?? ""}`.trim());
+
+  const kopf = (
+    <button type="button" class="btn sm rm-zurueck" onClick={() => (s ? waehleSchicht(null) : waehleFlaeche(null))}>
+      {s ? "Zur Fläche" : "Zur Raumübersicht"}
+    </button>
+  );
+
+  const planHinweise: string[] = [];
+  if (s && !s.plan) planHinweise.push("Für diese Schicht ist noch kein Verlegeplan angelegt (rechts anlegen).");
+  if (re?.grund) planHinweise.push(re.grund);
+  if (re) planHinweise.push(...re.hinweise);
+
+  return (
+    <Karte pfad={pfad} rechts={kopf}>
+      <div class="strip">
+        <Wert name="Maß">{`${z(b, 1)} × ${z(h, 1)} cm`}</Wert>
+        <Wert name="Brutto">{z(f.brutto_m2, 2, "m²")}</Wert>
+        <Wert name="Netto">{z(f.netto_m2, 2, "m²")}</Wert>
+        <Wert name="Aussparungen">{String(f.aussparungen.length)}</Wert>
+        {d.art === "decke" && d.neigung_grad > 0 ? (
+          <>
+            <Wert name="Neigung">{z(d.neigung_grad, 1, "°")}</Wert>
+            <Wert name="schräge Länge">{z(d.schraegeLaenge_cm, 1, "cm")}</Wert>
+          </>
+        ) : null}
+        {d.art === "wand" && d.hoeheLinks_cm !== d.hoeheRechts_cm ? (
+          <Wert name="Höhe links / rechts">{`${z(d.hoeheLinks_cm, 1)} / ${z(d.hoeheRechts_cm, 1)} cm`}</Wert>
+        ) : null}
+        {re?.art === "platten" && !re.grund ? (
+          <>
+            <Wert name="Platten">{z(re.reste?.platten_stueck, 0)}</Wert>
+            <Wert name="ganze">{z(re.layout.kennzahlen.ganze, 0)}</Wert>
+            <Wert name="Zuschnitte">{z(re.layout.kennzahlen.zuschnitte, 0)}</Wert>
+            <Wert name="zu klein">{z(re.layout.kennzahlen.zuKlein, 0)}</Wert>
+            <Wert name="Verschnitt">{z(re.reste?.verschnitt_prozent, 1, "%")}</Wert>
+          </>
+        ) : null}
+        {re?.art === "lattung" && !re.grund ? (
+          <>
+            <Wert name="Latten">{z(re.ergebnis.anzahl, 0)}</Wert>
+            <Wert name="Länge">{z(re.ergebnis.gesamtlaenge_m, 2, "m")}</Wert>
+            <Wert name="Lieferlängen">{z(re.ergebnis.bedarf?.stueck, 0, "Stück")}</Wert>
+          </>
+        ) : null}
+      </div>
+      <Hinweise texte={planHinweise} />
+      {klickbar ? (
+        <p class="note rm-modus" role="status">
+          Startpunkt setzen: in die Fläche klicken. Nahe an einer Ecke rastet der Punkt auf die Ecke.
+        </p>
+      ) : null}
+      <div class="canvas">
+        <svg
+          class={klickbar ? "rm-klick" : ""}
+          viewBox={`${-rand} ${-rand} ${b + 2 * rand} ${h + 2 * rand + fs * 1.6}`}
+          role="img"
+          aria-label={`${f.name}, ${r.name}${s ? ", mit Verlegeplan" : ""}`}
+          onClick={klick}
+        >
+          <polygon class="rm-grund" points={punkteText(f.polygon)} />
+          {re && !re.grund ? <PlanBild rechnung={re} /> : null}
+          {f.aussparungenInfo.map((a) => (
+            <polygon key={a.id} class={"rm-aus" + (a.quelle === "nutzer" ? " nutzer" : "")} points={punkteText(a.punkte)}>
+              <title>{`${a.name}: ${z(a.flaeche_m2, 2, "m²")}`}</title>
+            </polygon>
+          ))}
+          <polygon class="rm-umriss" points={punkteText(f.polygon)} />
+          {start && re && !re.grund ? (
+            <g class="rm-start">
+              <line x1={start.x} y1={start.y} x2={start.x + Math.cos(winkel) * pfeil} y2={start.y + Math.sin(winkel) * pfeil} />
+              <circle cx={start.x} cy={start.y} r={pfeil * 0.14} />
+              <title>Startpunkt und Verlegerichtung</title>
+            </g>
+          ) : null}
+          <text class="rm-lbl2" style={{ fontSize: `${fs}px` }} x={b / 2} y={h + fs * 1.5} text-anchor="middle">
+            {z(b, 1, "cm")}
+          </text>
+          <text class="rm-lbl2" style={{ fontSize: `${fs}px` }} x={-fs * 0.6} y={h / 2} text-anchor="middle" transform={`rotate(-90 ${-fs * 0.6} ${h / 2})`}>
+            {z(h, 1, "cm")}
+          </text>
+        </svg>
+      </div>
+      <Sec>
+        <Klein>
+          {d.art === "wand"
+            ? "Wand von innen gesehen, Boden unten. "
+            : d.art === "decke"
+              ? "Decke in Draufsicht, bei Schrägen abgewickelt (in echter Länge). "
+              : "Boden in Draufsicht wie im Grundriss. "}
+          Gestrichelt: Öffnungen und Aussparungen.
+          {re?.art === "platten" && !re.grund ? " Weiß: ganze Platten. Getönt: Zuschnitte. Rot umrandet: kleiner als das Mindest-Reststück." : ""}
+          {re?.art === "lattung" && !re.grund ? " Linien: Achsen der Latten." : ""}
+        </Klein>
+      </Sec>
+    </Karte>
+  );
+}
+
+export function Mitte() {
+  const g = aktuellesGeschoss.value;
+  const r = raum.value;
+  const f = flaeche.value;
+  if (!g || !r) {
+    return (
+      <Karte pfad={g ? ["Räume", geschossName(g)] : ["Räume"]}>
+        <Sec>
+          <p>{g ? "In diesem Geschoss gibt es noch keinen Raum." : "In diesem Speicherstand gibt es noch kein Geschoss."}</p>
+          <Klein style="margin-top:4px">
+            Räume werden aus dem Grundriss erkannt: Sobald Wände eine Fläche ganz umschließen, erscheint sie hier mit Boden, Wänden und Decke.
+          </Klein>
+        </Sec>
+      </Karte>
+    );
+  }
+  return f ? <Flaechenansicht r={r} f={f} /> : <Raumuebersicht r={r} />;
+}

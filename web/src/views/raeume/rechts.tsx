@@ -1,0 +1,710 @@
+import { useState } from "preact/hooks";
+import { newId } from "../../../../shared/id.ts";
+import { aufbauKennzahlen } from "../../../../shared/library.ts";
+import { VERBAENDE, VERBAND_NAME, type Verband } from "../../../../shared/verlegeplan/model.ts";
+import { berechneBahn, berechneSchuettung } from "../../../../shared/verlegeplan/schuettung.ts";
+import type { FlaecheInfo, RaumInfo, VerlegeRechnung } from "../../modell/raumdaten.ts";
+import { F, Hinweis, Klein, Knopf, Kv, P, Reihe, Segment, Sel, ZahlFeld, toast } from "../../ui/index.ts";
+import { AufbauAuswahl, bibliothekStand, materialVon, zeigeAufbau, zeigeMaterial } from "../bibliothek/index.tsx";
+import { fehlVermerk, kennzahlenAnzeige } from "../bibliothek/logik.ts";
+import {
+  aendereEinstellungen,
+  aufbau,
+  aussparungAnlegen,
+  aussparungLoeschen,
+  flaeche,
+  planAnlegen,
+  raum,
+  rechnung,
+  schicht,
+  schichten,
+  setzeAufbau,
+  setzeDeckenprofil,
+  setzeRaumHoehe,
+  setzeRaumName,
+  speicherePlan,
+  startpunktModus,
+  waehleFlaeche,
+  waehleSchicht,
+  type SchichtInfo,
+} from "./daten.ts";
+import {
+  bezugsKante,
+  hatFormat,
+  profilMitBezug,
+  profilMitKnick,
+  profilMitPunkt,
+  profilZweiHoehen,
+  rechteckAussparung,
+  stueckliste,
+  z,
+} from "./logik.ts";
+
+/** Rechte Spalte: Eigenschaften des Raums, der Fläche oder des Verlegeplans. */
+
+const ART_NAME = { boden: "Boden", wand: "Wand", decke: "Decke" } as const;
+
+function Haken(p: { label: string; wert: boolean; onChange: (wert: boolean) => void; title?: string }) {
+  return (
+    <label class="rm-haken" title={p.title}>
+      <input type="checkbox" checked={p.wert} onChange={(e) => p.onChange(e.currentTarget.checked)} />
+      <span>{p.label}</span>
+    </label>
+  );
+}
+
+// ---------------------------------------------------------------- Raum
+
+function RaumEigenschaften(p: { r: RaumInfo }) {
+  const r = p.r;
+  const k = r.kennwerte;
+  const profil = r.daten?.data.deckenprofil ?? null;
+  const eigeneHoehe = r.daten?.data.hoehe_cm ?? null;
+  const kante = bezugsKante(r, profil);
+  const kantenName = (i: number): string => `${r.kanten[i]?.wandName ?? `Wand ${i + 1}`} (${z(r.kanten[i]?.laenge_cm, 1, "cm")})`;
+
+  const schraeg = (): void => {
+    if (r.hoehe_cm == null) {
+      toast("Erst eine Raumhöhe eingeben – daraus entstehen die beiden Wandhöhen.");
+      return;
+    }
+    const neu = profilZweiHoehen(r, 0, r.hoehe_cm, r.hoehe_cm);
+    if (neu) setzeDeckenprofil(r, neu);
+  };
+
+  return (
+    <P art="Raum" titel={r.name}>
+      <F label="Name" value={r.benannt ? r.name : ""} placeholder={r.name} maxLength={60} onCommit={(t) => (t.trim() ? setzeRaumName(r, t) : false)} />
+      <ZahlFeld label="Raumhöhe" wert={eigeneHoehe} einheit="cm" min={1} max={2000} leerErlaubt onCommit={(n) => setzeRaumHoehe(r, n)} />
+      <Klein>
+        {eigeneHoehe != null
+          ? `Eigene Höhe dieses Raums. Leer lassen = Höhe des Geschosses (${z(r.geschosshoehe_cm, 1, "cm")}).`
+          : r.geschosshoehe_cm != null
+            ? `Leer = Höhe des Geschosses: ${z(r.geschosshoehe_cm, 1, "cm")}.`
+            : "Im Geschoss ist keine Höhe hinterlegt – bitte hier eingeben."}
+        {profil ? " Mit Dachschräge gelten die Höhen des Deckenprofils." : ""}
+      </Klein>
+
+      <h3 class="rm-h">Decke</h3>
+      <Segment
+        label="Deckenform"
+        optionen={[
+          ["waagrecht", "Waagrecht"],
+          ["schraeg", "Dachschräge"],
+        ]}
+        wert={profil ? "schraeg" : "waagrecht"}
+        onChange={(w) => {
+          if (w === "waagrecht" && profil) setzeDeckenprofil(r, null);
+          else if (w === "schraeg" && !profil) schraeg();
+        }}
+      />
+      {profil ? (
+        <>
+          <Sel
+            label="Bezugswand"
+            optionen={[...(kante < 0 ? ([["-1", "eigene Linie"]] as const) : []), ...r.kanten.map((_, i) => [String(i), kantenName(i)] as const)]}
+            wert={String(kante)}
+            onChange={(w) => {
+              const neu = profilMitBezug(r, profil, Number(w));
+              if (neu) setzeDeckenprofil(r, neu);
+            }}
+          />
+          <Klein>Die Höhe ändert sich nur quer zur Bezugswand (in der Regel die Traufwand); entlang der Bezugswand bleibt sie gleich.</Klein>
+          {profil.punkte.map((pt, i) => {
+            const letzter = i === profil.punkte.length - 1;
+            const zwei = profil.punkte.length === 2;
+            return (
+              <div key={i} class="rm-punkt">
+                {i > 0 ? (
+                  <ZahlFeld
+                    label={zwei ? "Abstand gegenüber" : `Abstand ${i + 1}`}
+                    wert={pt.abstand_cm}
+                    einheit="cm"
+                    min={0.1}
+                    onCommit={(n) => n != null && setzeDeckenprofil(r, profilMitPunkt(profil, i, { abstand_cm: n }))}
+                  />
+                ) : null}
+                <ZahlFeld
+                  label={i === 0 ? "Höhe an der Bezugswand" : zwei ? "Höhe gegenüber" : `Höhe ${i + 1}`}
+                  wert={pt.hoehe_cm}
+                  einheit="cm"
+                  min={0}
+                  max={5000}
+                  onCommit={(n) => n != null && setzeDeckenprofil(r, profilMitPunkt(profil, i, { hoehe_cm: n }))}
+                />
+                {i > 0 && !letzter ? (
+                  <Reihe>
+                    <Knopf klein onClick={() => setzeDeckenprofil(r, { ...profil, punkte: profil.punkte.filter((_, j) => j !== i) })}>
+                      Knickpunkt {i + 1} entfernen
+                    </Knopf>
+                  </Reihe>
+                ) : null}
+              </div>
+            );
+          })}
+          <Reihe>
+            <Knopf klein onClick={() => setzeDeckenprofil(r, profilMitKnick(profil))} title="Fügt in der Mitte des längsten Stücks einen Punkt ein. Ein Knick ergibt einen First, zwei Knicke ein waagrechtes Stück.">
+              Knickpunkt einfügen
+            </Knopf>
+          </Reihe>
+          <h3 class="rm-h">Berechnet</h3>
+          {k.decken.map((d) => (
+            <div key={d.key} class="rm-block">
+              <Kv name={`${d.name}: Dachneigung`}>{z(d.neigung_grad, 1, "°")}</Kv>
+              <Kv name={`${d.name}: schräge Länge`}>{z(d.schraegeLaenge_cm, 1, "cm")}</Kv>
+              <Kv name={`${d.name}: Fläche`}>{z(d.flaeche_m2, 2, "m²")}</Kv>
+            </div>
+          ))}
+          {k.eckhoehen_cm ? <Kv name="Höhe an den Ecken">{k.eckhoehen_cm.map((h) => z(h, 1)).join(" · ")} cm</Kv> : null}
+        </>
+      ) : null}
+
+      <h3 class="rm-h">Kennwerte</h3>
+      <Kv name="Bodenfläche">{z(k.bodenflaeche_m2, 2, "m²")}</Kv>
+      <Kv name="Wandflächen brutto">{z(k.wandflaeche_m2, 2, "m²")}</Kv>
+      <Kv name="Wandflächen netto">{z(k.wandflaecheNetto_m2, 2, "m²")}</Kv>
+      <Kv name="Deckenfläche">{z(k.deckenflaeche_m2, 2, "m²")}</Kv>
+      <Kv name="Rauminhalt">{z(k.volumen_m3, 2, "m³")}</Kv>
+      <Kv name="Umfang">{z(k.umfang_cm / 100, 2, "m")}</Kv>
+      {r.hinweise.map((h, i) => (
+        <Hinweis key={i}>{h}</Hinweis>
+      ))}
+    </P>
+  );
+}
+
+// ---------------------------------------------------------------- Fläche
+
+function SchichtMenge(p: { f: FlaecheInfo; s: SchichtInfo }): string {
+  const { f, s } = p;
+  const art = s.material?.verlegeart;
+  if (art === "schuettung") {
+    const e = berechneSchuettung({ netto_m2: f.netto_m2, dicke_mm: s.schicht.dicke_mm, verdichtung_prozent: s.material?.verarbeitung?.verdichtung_prozent ?? null });
+    return e.verdichtung_prozent == null ? `${z(e.volumen_m3, 3, "m³")}` : `${z(e.bedarf_m3, 3, "m³")} mit ${z(e.verdichtung_prozent, 0, "%")} Verdichtung`;
+  }
+  if (art === "bahn") return z(berechneBahn({ netto_m2: f.netto_m2 }).bedarf_m2, 2, "m²");
+  if (s.planArt) return s.plan ? "Verlegeplan" : "Verlegeplan offen";
+  return "";
+}
+
+function AussparungNeu(p: { f: FlaecheInfo }) {
+  const wand = p.f.detail.art === "wand";
+  const [name, setName] = useState("");
+  const [links, setLinks] = useState<number | null>(null);
+  const [lage, setLage] = useState<number | null>(null);
+  const [breite, setBreite] = useState<number | null>(null);
+  const [hoehe, setHoehe] = useState<number | null>(null);
+  const anlegen = (): void => {
+    if (links == null || lage == null || breite == null || hoehe == null) {
+      toast("Bitte alle vier Maße eingeben.");
+      return;
+    }
+    const a = rechteckAussparung(p.f, { name, links_cm: links, lage_cm: lage, breite_cm: breite, hoehe_cm: hoehe }, newId());
+    if (!a) {
+      toast("Breite und Höhe müssen größer als 0 sein.");
+      return;
+    }
+    aussparungAnlegen(p.f, a);
+    setName("");
+    setLinks(null);
+    setLage(null);
+    setBreite(null);
+    setHoehe(null);
+    toast("Aussparung angelegt");
+  };
+  return (
+    <div class="rm-block">
+      <F label="Name" value={name} placeholder="z. B. Kamin" maxLength={40} onCommit={(t) => setName(t)} />
+      <ZahlFeld label="Abstand links" wert={links} einheit="cm" leerErlaubt onCommit={setLinks} />
+      <ZahlFeld label={wand ? "Unterkante über Boden" : "Abstand oben"} wert={lage} einheit="cm" leerErlaubt onCommit={setLage} />
+      <ZahlFeld label="Breite" wert={breite} einheit="cm" min={0.1} leerErlaubt onCommit={setBreite} />
+      <ZahlFeld label={wand ? "Höhe" : "Tiefe"} wert={hoehe} einheit="cm" min={0.1} leerErlaubt onCommit={setHoehe} />
+      <Reihe>
+        <Knopf klein onClick={anlegen}>
+          Rechteck anlegen
+        </Knopf>
+      </Reihe>
+    </div>
+  );
+}
+
+function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
+  const { r, f } = p;
+  const d = f.detail;
+  const a = aufbau.value;
+  const liste = schichten.value;
+  const [wahlOffen, setWahlOffen] = useState(false);
+  const geladen = bibliothekStand.value === "ja";
+  const kz = a ? kennzahlenAnzeige(aufbauKennzahlen(a, (id) => materialVon(id)), a.schichten.length) : null;
+  const planbar = liste.filter((s) => s.planArt);
+
+  return (
+    <P
+      art={ART_NAME[f.art]}
+      titel={`${f.name}, ${r.name}`}
+      aktionen={
+        <>
+          {planbar.map((s) => (
+            <Knopf key={s.index} art="pri" voll onClick={() => waehleSchicht(s.index)}>
+              {s.planArt === "platten" ? "Verlegeplan" : "Lattung"} {s.material?.name ?? ""}
+            </Knopf>
+          ))}
+          {a ? (
+            <Knopf voll onClick={() => zeigeAufbau(a.id)}>
+              Aufbau in Bibliothek öffnen
+            </Knopf>
+          ) : null}
+          <Knopf voll onClick={() => waehleFlaeche(null)}>
+            Zur Raumübersicht
+          </Knopf>
+        </>
+      }
+    >
+      <F label="Breite" value={z(d.breite_cm, 1)} einheit="cm" readOnly />
+      <F label={d.art === "wand" ? "Höhe" : d.art === "decke" && d.neigung_grad > 0 ? "Länge schräg" : "Tiefe"} value={z(d.hoehe_cm, 1)} einheit="cm" readOnly />
+      <F label="Form" value={d.rechteckig ? "Rechteck" : `${f.polygon.length} Ecken`} readOnly />
+      <F label="Brutto" value={z(f.brutto_m2, 2)} einheit="m²" readOnly />
+      <F label="Netto" value={z(f.netto_m2, 2)} einheit="m²" readOnly />
+
+      <h3 class="rm-h">Aufbau</h3>
+      {a ? (
+        <>
+          <p class="rm-name">{a.name}</p>
+          <div class="layers mini">
+            {liste.map((s) => {
+              const text = (
+                <>
+                  <span class="t">
+                    {s.material?.name ?? (geladen ? `Material fehlt (${s.schicht.materialId})` : "…")}
+                    {s.planArt === "platten" ? <span class="dot rm-dot" title="Plattenmaterial – Verlegeplan möglich" /> : null}
+                    <span class="cap rm-unter">{SchichtMenge({ f, s })}</span>
+                  </span>
+                  <span class="n">{z(s.schicht.dicke_mm, 1, "mm")}</span>
+                </>
+              );
+              return s.planArt ? (
+                <button key={s.index} type="button" class="layer rm-layer" onClick={() => waehleSchicht(s.index)} title="Verlegeplan dieser Schicht öffnen">
+                  {text}
+                </button>
+              ) : (
+                <div key={s.index} class="layer">
+                  {text}
+                </div>
+              );
+            })}
+          </div>
+          <Klein>Reihenfolge wie in der Bibliothek: von {f.art === "wand" ? "außen nach innen" : "unten nach oben"}.</Klein>
+          {kz ? (
+            <>
+              <Kv name="Gesamtdicke">{z(kz.dicke_mm, 1, "mm")}</Kv>
+              <Kv name="Flächengewicht">{z(kz.flaechengewicht.wert, 1, "kg/m²")}</Kv>
+              <Kv name="R (ohne Übergänge)">{z(kz.r.wert, 3, "m²K/W")}</Kv>
+              <Kv name="sd">{kz.sd.min == null ? "–" : kz.sd.min === kz.sd.max ? z(kz.sd.min, 2, "m") : `${z(kz.sd.min, 2)} – ${z(kz.sd.max, 2, "m")}`}</Kv>
+              {[
+                fehlVermerk(kz.flaechengewicht.fehlend, kz.schichten, "Rohdichte"),
+                fehlVermerk(kz.r.fehlend, kz.schichten, "λ"),
+                fehlVermerk(kz.sd.fehlend, kz.schichten, "Diffusionswert"),
+              ]
+                .filter(Boolean)
+                .map((t, i) => (
+                  <Klein key={i}>{t}</Klein>
+                ))}
+            </>
+          ) : null}
+        </>
+      ) : f.aufbauId && geladen ? (
+        <Hinweis>Der gewählte Aufbau ist in der Bibliothek nicht mehr vorhanden. Bitte einen anderen wählen.</Hinweis>
+      ) : f.aufbauId ? (
+        <Klein>Bibliothek wird geladen …</Klein>
+      ) : (
+        <p class="rm-name rm-leer">kein Aufbau</p>
+      )}
+      <Reihe>
+        <Knopf klein onClick={() => setWahlOffen(!wahlOffen)}>
+          {wahlOffen ? "Auswahl schließen" : a || f.aufbauId ? "Aufbau ändern" : "Aufbau wählen"}
+        </Knopf>
+        {f.aufbauId ? (
+          <Knopf klein onClick={() => setzeAufbau(f, null)}>
+            Aufbau entfernen
+          </Knopf>
+        ) : null}
+      </Reihe>
+      {wahlOffen ? (
+        <AufbauAuswahl
+          flaechenart={f.art}
+          gewaehlt={f.aufbauId}
+          onWahl={(x) => {
+            setzeAufbau(f, x.id);
+            setWahlOffen(false);
+          }}
+        />
+      ) : null}
+      {a && planbar.length === 0 ? <Hinweis>Dieser Aufbau enthält weder Platten noch Lattung. Ein Verlegeplan ist nicht nötig; die Mengen kommen aus der Fläche.</Hinweis> : null}
+
+      <h3 class="rm-h">Aussparungen</h3>
+      {f.aussparungenInfo.length === 0 ? <Klein>Keine. Türen und Fenster aus dem Grundriss erscheinen hier von selbst.</Klein> : null}
+      {f.aussparungenInfo.map((x) => (
+        <div key={x.id} class="rm-aus-zeile">
+          <span class="t">
+            {x.name}
+            <span class="cap rm-unter">{x.quelle === "oeffnung" ? "aus dem Grundriss" : x.quelle === "insel" ? "Insel im Raum" : "eigene Aussparung"}</span>
+          </span>
+          <span class="n">{z(x.flaeche_m2, 2, "m²")}</span>
+          {x.quelle === "nutzer" ? (
+            <Knopf klein label={`Aussparung ${x.name} löschen`} onClick={() => aussparungLoeschen(f, x.id)}>
+              Löschen
+            </Knopf>
+          ) : null}
+        </div>
+      ))}
+      <details class="rm-details">
+        <summary>Rechteckige Aussparung anlegen</summary>
+        <AussparungNeu f={f} />
+      </details>
+    </P>
+  );
+}
+
+// ---------------------------------------------------------------- Verlegeplan
+
+function ErgebnisPlatten(p: { re: Extract<VerlegeRechnung, { art: "platten" }> }) {
+  const { re } = p;
+  if (re.grund || !re.reste) return <Hinweis>{re.grund ?? "Nicht berechenbar."}</Hinweis>;
+  const k = re.layout.kennzahlen;
+  const rs = re.reste;
+  const sl = stueckliste(re.layout.stuecke);
+  return (
+    <>
+      <Kv name="Platten zu kaufen">{z(rs.platten_stueck, 0, "Stück")}</Kv>
+      <Kv name="davon ganz verlegt">{z(rs.ganze, 0)}</Kv>
+      <Kv name="für Zuschnitte angeschnitten">{z(rs.angeschnitten, 0)}</Kv>
+      <Kv name="Zuschnitte">{z(k.zuschnitte, 0)}</Kv>
+      <Kv name="davon aus Reststücken">{z(rs.ausRest, 0)}</Kv>
+      <Kv name="zu klein markiert">{z(k.zuKlein, 0)}</Kv>
+      <Kv name="Fläche netto">{z(k.flaeche_m2, 2, "m²")}</Kv>
+      <Kv name="verlegt">{z(rs.verlegt_m2, 2, "m²")}</Kv>
+      <Kv name="eingekauft">{z(rs.plattenflaeche_m2, 2, "m²")}</Kv>
+      <Kv name="Verschnitt">{`${z(rs.verschnitt_m2, 2, "m²")} · ${z(rs.verschnitt_prozent, 1, "%")}`}</Kv>
+      <Kv name="Fugenanteil">{z(k.fugenanteil_prozent, 1, "%")}</Kv>
+      <Kv name="übrige Reststücke">{`${z(rs.reste.length, 0)} · ${z(rs.reste_m2, 2, "m²")}`}</Kv>
+      <Klein>Verschnitt bezogen auf die verlegte Fläche; die übrigen Reststücke sind darin enthalten.</Klein>
+      <details class="rm-details">
+        <summary>Stückliste ({sl.length})</summary>
+        <table class="rm-tab">
+          <thead>
+            <tr>
+              <th>Stück</th>
+              <th class="r">L × B mm</th>
+              <th class="r">Anzahl</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sl.map((s, i) => (
+              <tr key={i}>
+                <td>
+                  {s.ganz ? "ganz" : "Zuschnitt"}
+                  {s.zuKlein > 0 ? ` (${s.zuKlein} zu klein)` : ""}
+                </td>
+                <td class="r">{`${z(s.laenge_mm, 0)} × ${z(s.breite_mm, 0)}`}</td>
+                <td class="r">{s.anzahl}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+      <details class="rm-details">
+        <summary>Schnittliste ({rs.schnittliste.length})</summary>
+        {rs.schnittliste.length === 0 ? (
+          <Klein>Keine Zuschnitte.</Klein>
+        ) : (
+          <table class="rm-tab">
+            <thead>
+              <tr>
+                <th>Nr.</th>
+                <th class="r">L × B mm</th>
+                <th>aus</th>
+                <th>Lage</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rs.schnittliste.map((s) => (
+                <tr key={s.nr}>
+                  <td>{s.nr}</td>
+                  <td class="r">{`${z(s.laenge_mm, 0)} × ${z(s.breite_mm, 0)}`}</td>
+                  <td>{s.quelle === "platte" ? `Platte ${s.platteNr}` : `Rest ${s.restNr} (Platte ${s.platteNr})${s.gedreht ? ", gedreht" : ""}`}</td>
+                  <td>{`R${s.reihe} / S${s.spalte}`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </details>
+      {rs.reste.length > 0 ? (
+        <details class="rm-details">
+          <summary>Übrige Reststücke ({rs.reste.length})</summary>
+          <table class="rm-tab">
+            <thead>
+              <tr>
+                <th>Nr.</th>
+                <th class="r">L × B mm</th>
+                <th>aus</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rs.reste.map((x) => (
+                <tr key={x.nr}>
+                  <td>{x.nr}</td>
+                  <td class="r">{`${z(x.laenge_mm, 0)} × ${z(x.breite_mm, 0)}`}</td>
+                  <td>Platte {x.platteNr}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      ) : null}
+    </>
+  );
+}
+
+function ErgebnisLattung(p: { re: Extract<VerlegeRechnung, { art: "lattung" }> }) {
+  const { re } = p;
+  if (re.grund) return <Hinweis>{re.grund}</Hinweis>;
+  const e = re.ergebnis;
+  const b = e.bedarf;
+  return (
+    <>
+      <Kv name="Latten (Einzelstücke)">{z(e.anzahl, 0)}</Kv>
+      <Kv name="Gesamtlänge">{z(e.gesamtlaenge_m, 2, "m")}</Kv>
+      <Kv name="Lieferlängen">{z(b?.stueck, 0, "Stück")}</Kv>
+      <Kv name="Verschnitt">{b?.verschnitt_m == null ? "–" : `${z(b.verschnitt_m, 2, "m")} · ${z(b.verschnitt_prozent, 1, "%")}`}</Kv>
+      {b && b.stoesse > 0 ? <Kv name="Stöße">{z(b.stoesse, 0)}</Kv> : null}
+      {!b ? <Klein>Ohne Lieferlänge gibt es keine Stückzahl.</Klein> : null}
+      <Klein>Gerechnet wird mit Achslinien; der Querschnitt der Latte bleibt unberücksichtigt.</Klein>
+      <details class="rm-details">
+        <summary>Stückliste ({e.stuecke.length})</summary>
+        <table class="rm-tab">
+          <thead>
+            <tr>
+              <th>Achse</th>
+              <th class="r">Länge mm</th>
+            </tr>
+          </thead>
+          <tbody>
+            {e.stuecke.map((s, i) => (
+              <tr key={i}>
+                <td>{s.achse}</td>
+                <td class="r">{z(s.laenge_mm, 0)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </>
+  );
+}
+
+/** 0 gilt in den Formatfeldern als "nicht eingegeben". */
+const oderLeer = (n: number | null | undefined): number | null => (n != null && n > 0 ? n : null);
+
+function PlanEigenschaften(p: { r: RaumInfo; f: FlaecheInfo; s: SchichtInfo }) {
+  const { f, s } = p;
+  const re = rechnung.value;
+  const m = s.material;
+  const titel = m?.name ?? "Material fehlt";
+  const art = s.planArt === "platten" ? "Verlegeplan" : "Lattung";
+
+  const aktionen = (
+    <>
+      {s.plan ? (
+        <Knopf
+          voll
+          onClick={() => {
+            speicherePlan(f, s.index, null);
+            toast("Verlegeplan gelöscht");
+          }}
+        >
+          Verlegeplan löschen
+        </Knopf>
+      ) : null}
+      {m ? (
+        <Knopf voll onClick={() => zeigeMaterial(m.id)}>
+          Material in Bibliothek öffnen
+        </Knopf>
+      ) : null}
+      <Knopf voll onClick={() => waehleSchicht(null)}>
+        Zur Fläche
+      </Knopf>
+    </>
+  );
+
+  if (!s.plan || !re) {
+    return (
+      <P art={art} titel={titel} aktionen={aktionen}>
+        <Klein>
+          Schicht {s.index + 1}, {z(s.schicht.dicke_mm, 1, "mm")}. Für diese Schicht gibt es noch keinen Verlegeplan; in der Materialliste wird sie überschlägig aus der Fläche gerechnet.
+        </Klein>
+        <Reihe>
+          <Knopf
+            art="pri"
+            disabled={!m}
+            onClick={() => {
+              const h = planAnlegen(f, s);
+              toast(h.length > 0 ? h.join(" · ") : "Verlegeplan angelegt", 5000);
+            }}
+          >
+            Verlegeplan anlegen
+          </Knopf>
+        </Reihe>
+        {s.planArt === "platten" && !hatFormat(m) ? <Hinweis>Im Material ist kein vollständiges Format hinterlegt. Es wird keines angenommen – Länge und Breite bitte nach dem Anlegen hier eingeben.</Hinweis> : null}
+      </P>
+    );
+  }
+
+  const start = re.einstellungen.start ?? { x: 0, y: 0 };
+  const startFelder = (
+    <>
+      <ZahlFeld label="Start X" wert={start.x} einheit="cm" onCommit={(n) => n != null && aendereEinstellungen({ start: { x: n, y: start.y } })} />
+      <ZahlFeld label="Start Y" wert={start.y} einheit="cm" onCommit={(n) => n != null && aendereEinstellungen({ start: { x: start.x, y: n } })} />
+      <Reihe>
+        <Knopf klein art={startpunktModus.value ? "pri" : undefined} onClick={() => (startpunktModus.value = !startpunktModus.value)}>
+          {startpunktModus.value ? "Klick in die Fläche … (abbrechen)" : "Startpunkt in der Fläche klicken"}
+        </Knopf>
+      </Reihe>
+    </>
+  );
+
+  if (re.art === "platten" && s.plan.art === "platten") {
+    const e = re.einstellungen;
+    const vorschlag = s.plan.formatQuelle === "vorschlag";
+    return (
+      <P art={art} titel={titel} aktionen={aktionen}>
+        <Klein>
+          Schicht {s.index + 1}, {z(s.schicht.dicke_mm, 1, "mm")} · {f.name}
+        </Klein>
+        <h3 class="rm-h">Format</h3>
+        <Segment
+          label="Herkunft des Formats"
+          optionen={[
+            ["vorschlag", "Vorschlag"],
+            ["eigen", "Eigene Eingabe"],
+          ]}
+          wert={s.plan.formatQuelle}
+          onChange={(w) => {
+            if (w === "vorschlag") {
+              if (!hatFormat(m)) {
+                toast("Im Material ist kein vollständiges Format hinterlegt.");
+                return;
+              }
+              aendereEinstellungen({}, { formatQuelle: "vorschlag" });
+            } else aendereEinstellungen({ l_mm: e.l_mm, b_mm: e.b_mm }, { formatQuelle: "eigen" });
+          }}
+        />
+        <ZahlFeld label="Plattenlänge" wert={oderLeer(e.l_mm)} einheit="mm" min={1} readOnly={vorschlag} onCommit={(n) => n != null && aendereEinstellungen({ l_mm: n })} />
+        <ZahlFeld label="Plattenbreite" wert={oderLeer(e.b_mm)} einheit="mm" min={1} readOnly={vorschlag} onCommit={(n) => n != null && aendereEinstellungen({ b_mm: n })} />
+        <p class={"note" + (vorschlag ? "" : " rm-eigen")}>
+          {vorschlag
+            ? "Vorschlag aus dem Material der Bibliothek; ändert sich das Format dort, ändert sich dieser Plan mit. Stimmt das Maß nicht (z. B. Deckmaß bei Nut und Feder), auf „Eigene Eingabe“ stellen."
+            : "Eigene Eingabe für diese Schicht – unabhängig vom Material der Bibliothek."}
+        </p>
+
+        <h3 class="rm-h">Verlegung</h3>
+        <ZahlFeld label="Fuge" wert={e.fuge_mm} einheit="mm" min={0} onCommit={(n) => n != null && aendereEinstellungen({ fuge_mm: n })} />
+        <ZahlFeld label="Randabstand" wert={e.randabstand_mm} einheit="mm" min={0} onCommit={(n) => n != null && aendereEinstellungen({ randabstand_mm: n })} />
+        <Sel<Verband> label="Verband" optionen={VERBAENDE.map((v) => [v, VERBAND_NAME[v]] as const)} wert={e.verband} onChange={(v) => aendereEinstellungen({ verband: v })} />
+        {e.verband === "frei" ? (
+          <ZahlFeld label="Versatz je Reihe" wert={e.reihenversatz_mm} einheit="mm" onCommit={(n) => n != null && aendereEinstellungen({ reihenversatz_mm: n })} />
+        ) : null}
+        <ZahlFeld label="Winkel" wert={e.winkel_grad} einheit="°" min={-360} max={360} onCommit={(n) => n != null && aendereEinstellungen({ winkel_grad: n })} />
+        {startFelder}
+        <ZahlFeld label="Versatz längs" wert={e.versatz_x_mm} einheit="mm" onCommit={(n) => n != null && aendereEinstellungen({ versatz_x_mm: n })} />
+        <ZahlFeld label="Versatz quer" wert={e.versatz_y_mm} einheit="mm" onCommit={(n) => n != null && aendereEinstellungen({ versatz_y_mm: n })} />
+        <ZahlFeld label="Mindest-Reststück" wert={e.minRest_mm} einheit="mm" min={0} onCommit={(n) => n != null && aendereEinstellungen({ minRest_mm: n })} />
+        <ZahlFeld label="Sägeschnitt" wert={e.saegeschnitt_mm} einheit="mm" min={0} onCommit={(n) => n != null && aendereEinstellungen({ saegeschnitt_mm: n })} />
+        <Haken label="Reststücke weiterverwenden" wert={e.restNutzen} onChange={(w) => aendereEinstellungen({ restNutzen: w })} />
+        <Haken
+          label="Zuschnitte dürfen gedreht werden"
+          wert={e.drehbar}
+          onChange={(w) => aendereEinstellungen({ drehbar: w })}
+          title="Bei gerichteten Materialien (Maserung, Nut und Feder) ausgeschaltet lassen."
+        />
+        <Klein>Winkel 0° = Plattenlänge entlang der Breite der Fläche. Mindest-Reststück 0 = keine Prüfung.</Klein>
+        {m?.hinweis ? <Hinweis>Hinweis am Material: {m.hinweis}</Hinweis> : null}
+        {re.hinweise.map((h, i) => (
+          <Hinweis key={i}>{h}</Hinweis>
+        ))}
+
+        <h3 class="rm-h">Ergebnis</h3>
+        <ErgebnisPlatten re={re} />
+      </P>
+    );
+  }
+
+  if (re.art === "lattung" && s.plan.art === "lattung") {
+    const e = re.einstellungen;
+    const vorschlag = s.plan.achsQuelle === "vorschlag";
+    const hatAchse = typeof m?.verarbeitung?.achsabstand_mm === "number" && m.verarbeitung.achsabstand_mm > 0;
+    return (
+      <P art={art} titel={titel} aktionen={aktionen}>
+        <Klein>
+          Schicht {s.index + 1}, {z(s.schicht.dicke_mm, 1, "mm")} · {f.name}
+        </Klein>
+        <h3 class="rm-h">Achsabstand</h3>
+        <Segment
+          label="Herkunft des Achsabstands"
+          optionen={[
+            ["vorschlag", "Vorschlag"],
+            ["eigen", "Eigene Eingabe"],
+          ]}
+          wert={s.plan.achsQuelle}
+          onChange={(w) => {
+            if (w === "vorschlag") {
+              if (!hatAchse) {
+                toast("Im Material ist kein Achsabstand hinterlegt.");
+                return;
+              }
+              aendereEinstellungen({}, { achsQuelle: "vorschlag" });
+            } else aendereEinstellungen({ achsabstand_mm: e.achsabstand_mm }, { achsQuelle: "eigen" });
+          }}
+        />
+        <ZahlFeld label="Achsabstand" wert={oderLeer(e.achsabstand_mm)} einheit="mm" min={1} readOnly={vorschlag} onCommit={(n) => n != null && aendereEinstellungen({ achsabstand_mm: n })} />
+        <p class={"note" + (vorschlag ? "" : " rm-eigen")}>
+          {vorschlag ? "Vorschlag aus dem Material der Bibliothek; ändert er sich dort, ändert sich dieser Plan mit." : "Eigene Eingabe für diese Schicht – unabhängig vom Material der Bibliothek."}
+        </p>
+
+        <h3 class="rm-h">Verlegung</h3>
+        <ZahlFeld label="Winkel" wert={e.winkel_grad} einheit="°" min={-360} max={360} onCommit={(n) => n != null && aendereEinstellungen({ winkel_grad: n })} />
+        {startFelder}
+        <ZahlFeld label="Versatz quer" wert={e.versatz_mm ?? 0} einheit="mm" onCommit={(n) => n != null && aendereEinstellungen({ versatz_mm: n })} />
+        <ZahlFeld label="Randabstand" wert={e.randabstand_mm ?? 0} einheit="mm" min={0} onCommit={(n) => n != null && aendereEinstellungen({ randabstand_mm: n })} />
+        <ZahlFeld label="Lieferlänge" wert={oderLeer(e.lieferlaenge_mm)} einheit="mm" min={1} leerErlaubt onCommit={(n) => aendereEinstellungen({ lieferlaenge_mm: n })} />
+        <ZahlFeld label="Sägeschnitt" wert={e.saegeschnitt_mm ?? 0} einheit="mm" min={0} onCommit={(n) => n != null && aendereEinstellungen({ saegeschnitt_mm: n })} />
+        <Haken label="Latten dürfen gestoßen werden" wert={e.stossen ?? false} onChange={(w) => aendereEinstellungen({ stossen: w })} />
+        <Klein>Winkel 0° = Latten entlang der Breite der Fläche. Die erste Achse läuft durch den Startpunkt. Lieferlänge leer = keine Stückzahl.</Klein>
+        {m?.hinweis ? <Hinweis>Hinweis am Material: {m.hinweis}</Hinweis> : null}
+        {re.hinweise.map((h, i) => (
+          <Hinweis key={i}>{h}</Hinweis>
+        ))}
+
+        <h3 class="rm-h">Ergebnis</h3>
+        <ErgebnisLattung re={re} />
+      </P>
+    );
+  }
+  return <P art={art} titel={titel} aktionen={aktionen} />;
+}
+
+export function Rechts() {
+  const r = raum.value;
+  const f = flaeche.value;
+  const s = schicht.value;
+  if (!r) {
+    return (
+      <P art="Auswahl" titel="Kein Raum">
+        <Klein>Räume entstehen im Grundriss aus geschlossenen Wandzügen.</Klein>
+      </P>
+    );
+  }
+  if (f && s) return <PlanEigenschaften key={`${f.id}#${s.index}`} r={r} f={f} s={s} />;
+  if (f) return <FlaecheEigenschaften key={f.id} r={r} f={f} />;
+  return <RaumEigenschaften key={r.raumKey} r={r} />;
+}
