@@ -1,0 +1,299 @@
+import { useEffect } from "preact/hooks";
+import type { Punkt } from "../../../../shared/installation/geo.ts";
+import { artVon, GEWERKE } from "../../../../shared/installation/katalog.ts";
+import { GEWERK_REIHENFOLGE, INST_PUNKT, type Gewerk, type InstElement } from "../../../../shared/installation/model.ts";
+import { fange, type FangKontext } from "../../../../shared/sketch/snap.ts";
+import { aktuellesGeschoss, geschossName } from "../../geschosse.ts";
+import { auswahl, geschossId, zeichnen } from "../../state.ts";
+import * as sync from "../../sync.ts";
+import { Karte, Klein, Knopf, Sec } from "../../ui/index.ts";
+import {
+  ansicht,
+  anzeige,
+  auswahlInst,
+  gewerk,
+  instImGeschoss,
+  melde,
+  raeume,
+  raumBei,
+  rueckgaengig,
+  sichtbar,
+  verlaufInfo,
+  wiederholen,
+  wz,
+} from "./daten.ts";
+import { fmtLaengeCm, stuetzpunkte, svgPunkte, symbolTransform, treffe, type Treffer } from "./logik.ts";
+import { boxAus, fangGeometrie, grundrissBox, GrundrissUnterlage, tipptInFeld, Zeichenflaeche, zeigeAlles, zuBildschirm, type ZeigerInfo } from "./unterlage.tsx";
+import { istKettenWerkzeug, kettenLaenge, kettenStart, zugZiel, type Werkzeug } from "./werkzeug.ts";
+import { ElementBild, Griffe, SymbolBild } from "./zeichnung.tsx";
+
+/** Fangweite und Ziehschwelle in Pixeln (Bedienung, kein Maß im Modell). */
+const FANG_PX = 10;
+const TREFFER_PX = 7;
+const ZIEH_PX = 4;
+
+/** Cursor fangen: Wandkanten und -ecken, Symbole, Raster; in einer Kette auch Winkel und Fluchten. Alt setzt aus. */
+function fang(roh: Punkt, alt: boolean, start: Punkt | null, ohne?: ReadonlySet<string>): Punkt {
+  const g = geschossId.peek();
+  if (!g || alt) return roh;
+  const basis = fangGeometrie(g).peek();
+  const zeigt = sichtbar.peek();
+  const punkte = [...basis.punkte];
+  for (const e of instImGeschoss.peek()) {
+    if (e.type === INST_PUNKT && zeigt[e.data.gewerk] && !ohne?.has(e.id)) punkte.push({ id: e.id, x: e.data.x, y: e.data.y });
+  }
+  const kontext: FangKontext = { punkte, linien: basis.linien };
+  if (start) kontext.start = start;
+  const z = zeichnen.peek();
+  return fange(roh, kontext, {
+    raster_cm: z.raster_cm,
+    radius_cm: FANG_PX / ansicht.zoom.peek(),
+    winkelSchritt_grad: z.winkelfang_grad,
+    mittelpunkte: false,
+    fluchten: start != null,
+    winkel: start != null,
+  }).punkt;
+}
+
+function alleZeigen(): void {
+  const g = geschossId.peek();
+  if (!g) return;
+  const punkte: Punkt[] = [];
+  const box = grundrissBox(g);
+  if (box) punkte.push({ x: box.minX, y: box.minY }, { x: box.maxX, y: box.maxY });
+  for (const e of instImGeschoss.peek()) {
+    if (e.type === INST_PUNKT) punkte.push(e.data);
+    else for (const s of stuetzpunkte(e)) punkte.push(s.punkt);
+  }
+  zeigeAlles(ansicht, boxAus(punkte));
+}
+
+function ankerVon(t: Treffer, elemente: readonly InstElement[]): Punkt | null {
+  const el = elemente.find((e) => e.id === t.id);
+  if (!el) return null;
+  if (t.stuetz) {
+    const s = stuetzpunkte(el).find((q) => q.teil === t.stuetz!.teil && q.index === t.stuetz!.index);
+    return s ? s.punkt : null;
+  }
+  return el.type === INST_PUNKT ? { x: el.data.x, y: el.data.y } : null;
+}
+
+function zeigerAb(z: ZeigerInfo): void {
+  if (z.ev.button !== 0) return;
+  const st = wz.peek();
+  const zoom = ansicht.zoom.peek();
+  const ev = z.ev;
+  const ids = auswahlInst.peek().map((e) => e.id);
+  let treffer: Treffer | null = null;
+  let anker: Punkt | null = null;
+  if (st.werkzeug.art === "auswahl") {
+    const g = gewerk.peek();
+    const liste = sichtbar.peek()[g] ? instImGeschoss.peek() : [];
+    treffer = treffe(liste, z.modell, { tol_cm: TREFFER_PX / zoom, zoom, gewerk: g, auswahl: new Set(ids) });
+    if (treffer) anker = ankerVon(treffer, liste);
+  }
+  const raum = st.werkzeug.art === "heizkreis" && st.werkzeug.modus === "raum" ? raumBei(z.modell) : null;
+  melde({
+    art: "ab",
+    roh: z.modell,
+    punkt: fang(z.modell, ev.altKey, kettenStart(st)),
+    treffer,
+    anker,
+    umschalt: ev.shiftKey,
+    auswahl: ids,
+    raum: raum ? { key: raum.key, punkte: raum.punkte } : null,
+    schwelle_cm: ZIEH_PX / zoom,
+  });
+}
+
+function zeigerBewegt(z: ZeigerInfo): void {
+  const st = wz.peek();
+  const zoom = ansicht.zoom.peek();
+  let punkt: Punkt;
+  if (st.zug) {
+    const ohne = new Set(st.zug.art === "elemente" ? st.zug.ids : [st.zug.id]);
+    punkt = fang(zugZiel(st, z.modell), z.ev.altKey, null, ohne);
+  } else punkt = fang(z.modell, z.ev.altKey, istKettenWerkzeug(st.werkzeug) ? kettenStart(st) : null);
+  melde({ art: "bewegt", roh: z.modell, punkt, schwelle_cm: ZIEH_PX / zoom });
+}
+
+function taste(ev: KeyboardEvent): void {
+  if (tipptInFeld()) return;
+  const strg = ev.ctrlKey || ev.metaKey;
+  const k = ev.key.toLowerCase();
+  if (strg && k === "z") {
+    ev.preventDefault();
+    if (ev.shiftKey) wiederholen();
+    else rueckgaengig();
+    return;
+  }
+  if (strg && k === "y") {
+    ev.preventDefault();
+    wiederholen();
+    return;
+  }
+  if (strg || ev.altKey) return;
+  if (ev.key === "Escape") melde({ art: "esc" });
+  else if (ev.key === "Enter") {
+    if (wz.peek().kette.length === 0) return; // Enter auf einem Knopf soll den Knopf auslösen
+    ev.preventDefault();
+    melde({ art: "enter" });
+  } else if (ev.key === "Backspace") {
+    if (wz.peek().kette.length) {
+      ev.preventDefault();
+      melde({ art: "zurueck" });
+    }
+  } else if (ev.key === "Delete") {
+    melde({
+      art: "entf",
+      auswahl: auswahlInst.peek().map((e) => e.id),
+    });
+  }
+}
+
+function hinweis(w: Werkzeug, kette: number): string {
+  switch (w.art) {
+    case "auswahl":
+      return "Klick wählt aus, Umschalt nimmt hinzu. Symbole und Griffe lassen sich ziehen. Entf löscht.";
+    case "punkt":
+      return `${artVon(w.kennung)?.name ?? "Symbol"}: Klick setzt. Fang auf Raster und Wände, Alt setzt den Fang aus. Esc beendet.`;
+    case "leitung":
+      return kette ? "Weiter klicken. Doppelklick oder Enter beendet, Rücktaste nimmt den letzten Punkt weg, Esc bricht ab." : `${artVon(w.kennung)?.name ?? "Leitung"}: ersten Punkt klicken.`;
+    case "heizkreis":
+      return w.modus === "raum"
+        ? "Klick in einen erkannten Raum übernimmt dessen Fläche."
+        : kette
+          ? "Weiter klicken. Klick auf den ersten Punkt, Doppelklick oder Enter schließt die Fläche, Esc bricht ab."
+          : "Fläche als Vieleck: erste Ecke klicken.";
+    case "anschluss":
+      return "Anschluss am Verteiler: Stelle klicken. Esc bricht ab.";
+    case "zuleitung":
+      return kette ? "Weiter klicken. Doppelklick oder Enter beendet, Esc bricht ab." : "Zuleitung: vom Heizkreis zum Verteiler klicken.";
+  }
+}
+
+export function Mitte() {
+  const g = geschossId.value;
+  const gw = gewerk.value;
+  const zoom = ansicht.zoom.value;
+  const st = wz.value;
+  const zeigt = sichtbar.value;
+  const elemente = anzeige.value;
+  const gewaehlt = new Set(auswahl.value);
+  const groesse = ansicht.groesse.value;
+  const hatFlaeche = groesse.b > 0 && groesse.h > 0;
+  const info = verlaufInfo();
+
+  useEffect(() => {
+    addEventListener("keydown", taste);
+    return () => removeEventListener("keydown", taste);
+  }, []);
+  // Beim ersten Anzeigen und beim Geschosswechsel alles zeigen.
+  useEffect(() => {
+    if (g && hatFlaeche) alleZeigen();
+  }, [g, hatFlaeche]);
+
+  const pfad = ["Installation", geschossName(aktuellesGeschoss.value), GEWERKE[gw].name];
+  if (!g) {
+    return (
+      <Karte pfad={["Installation"]}>
+        <Sec>
+          <p>In diesem Speicherstand gibt es noch kein Geschoss.</p>
+          <Klein style="margin-top:4px">Lege links ein Geschoss an und zeichne im Grundriss die Wände.</Klein>
+        </Sec>
+      </Karte>
+    );
+  }
+
+  const w = st.werkzeug;
+  const reihenfolge: Gewerk[] = [...GEWERK_REIHENFOLGE.filter((k) => k !== gw), gw].filter((k) => zeigt[k]);
+  const farbe = `var(${GEWERKE[gw].farbe})`;
+  const kette = st.kette;
+  const vorschau = st.cursor && istKettenWerkzeug(w) && kette.length ? [...kette, st.cursor] : null;
+  const laenge = kettenLaenge(st);
+  const cursorPx = st.cursor ? zuBildschirm(ansicht.kamera.value, st.cursor) : null;
+  const punktArt = w.art === "punkt" ? artVon(w.kennung) : undefined;
+  const raumUnterCursor = w.art === "heizkreis" && w.modus === "raum" && st.cursor ? raumBei(st.cursor) : null;
+
+  return (
+    <Karte
+      pfad={pfad}
+      rechts={
+        <span class="inst-kopf">
+          <Knopf klein disabled={info.undo == null} onClick={rueckgaengig} title={info.undo != null ? `Rückgängig: ${info.undo} (Strg+Z)` : "Nichts rückgängig zu machen"}>
+            Rückgängig
+          </Knopf>
+          <Knopf klein disabled={info.redo == null} onClick={wiederholen} title={info.redo != null ? `Wiederholen: ${info.redo} (Strg+Y)` : "Nichts zu wiederholen"}>
+            Wiederholen
+          </Knopf>
+          <Knopf klein onClick={alleZeigen} title="Ansicht auf den ganzen Grundriss stellen">
+            Alles zeigen
+          </Knopf>
+        </span>
+      }
+    >
+      <div class="canvas inst-canvas">
+        <Zeichenflaeche
+          ansicht={ansicht}
+          raster_cm={zeichnen.value.raster_cm}
+          label={`Installation ${GEWERKE[gw].name}, ${geschossName(aktuellesGeschoss.value)}`}
+          cursor={st.zug?.bewegt ? "grabbing" : w.art === "auswahl" ? "default" : "crosshair"}
+          onZeigerAb={zeigerAb}
+          onZeigerBewegt={zeigerBewegt}
+          onZeigerAuf={() => melde({ art: "auf" })}
+          onZeigerWeg={() => {
+            if (!wz.peek().zug) melde({ art: "weg" });
+          }}
+          onDoppelklick={() => melde({ art: "doppelklick" })}
+          darueber={
+            laenge && cursorPx ? (
+              <text class="inst-mass" x={cursorPx.x + 14} y={cursorPx.y - 12}>
+                {fmtLaengeCm(laenge.stueck_cm)}
+                {kette.length > 1 ? ` · gesamt ${fmtLaengeCm(laenge.gesamt_cm)}` : ""}
+              </text>
+            ) : null
+          }
+        >
+          <GrundrissUnterlage geschossId={g} zoom={zoom} />
+          {raumUnterCursor ? <polygon class="inst-raum-ziel" points={svgPunkte(raumUnterCursor.punkte)} style={{ "--gf": farbe }} /> : null}
+          {reihenfolge.map((k) => (
+            <g key={k} class={"gw inst-gw" + (k === gw ? "" : " dimmed")} style={{ "--gf": `var(${GEWERKE[k].farbe})` }}>
+              {elemente
+                .filter((e) => e.data.gewerk === k)
+                .map((e) => (
+                  <ElementBild key={e.id} el={e} zoom={zoom} sel={gewaehlt.has(e.id)} fremd={sync.selectedBy(e.id)} />
+                ))}
+            </g>
+          ))}
+          <g class="inst-gw" style={{ "--gf": farbe }}>
+            {elemente
+              .filter((e) => gewaehlt.has(e.id) && e.data.gewerk === gw && zeigt[gw])
+              .map((e) => (
+                <Griffe key={e.id} el={e} zoom={zoom} />
+              ))}
+            {vorschau ? (
+              w.art === "heizkreis" ? (
+                <polygon class="inst-vorschau flaeche" points={svgPunkte(vorschau)} />
+              ) : (
+                <polyline class="inst-vorschau" points={svgPunkte(vorschau)} />
+              )
+            ) : null}
+            {kette.map((p, i) => (
+              <circle key={i} class="inst-vorschau-punkt" cx={p.x} cy={p.y} r={3 / zoom} />
+            ))}
+            {punktArt && st.cursor ? (
+              <g class="inst-geist" transform={symbolTransform(st.cursor, zoom)}>
+                <SymbolBild symbol={punktArt.symbol} />
+              </g>
+            ) : null}
+            {!punktArt && w.art !== "auswahl" && st.cursor ? <circle class="inst-fangpunkt" cx={st.cursor.x} cy={st.cursor.y} r={4 / zoom} /> : null}
+          </g>
+        </Zeichenflaeche>
+      </div>
+      <p class="cap inst-hinweis">
+        {hinweis(w, kette.length)}
+        {raeume.value.length === 0 && w.art === "heizkreis" && w.modus === "raum" ? " In diesem Geschoss ist noch kein geschlossener Raum gezeichnet." : ""}
+      </p>
+    </Karte>
+  );
+}

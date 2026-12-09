@@ -1,0 +1,346 @@
+import { useEffect, useState } from "preact/hooks";
+import { auswerten } from "../../../../shared/installation/auswertung.ts";
+import { artenVon, GEWERKE, leereEigenschaften, type Feld, type KatalogArt } from "../../../../shared/installation/katalog.ts";
+import {
+  INST_HEIZKREIS,
+  INST_LEITUNG,
+  INST_PUNKT,
+  type Eigenschaften,
+  type HeizkreisMuster,
+  type InstElement,
+  type InstHeizkreisData,
+  type InstLeitungData,
+  type InstPunktData,
+} from "../../../../shared/installation/model.ts";
+import { heizkreisRechnen, leitungLaenge, raumKeyVonPunkt } from "../../../../shared/installation/rechnen.ts";
+import { schwerpunkt } from "../../../../shared/installation/geo.ts";
+import { geheZu, geschossId, setzeAuswahl } from "../../state.ts";
+import { F, Hinweis, Klein, Knopf, Kv, P, Reihe, Sel, ZahlFeld, type Option } from "../../ui/index.ts";
+import { ladeBibliothek, MaterialAuswahl, materialVon, zeigeMaterial } from "../bibliothek/index.tsx";
+import { aendere, auswahlInst, dupliziere, gewerk, instImGeschoss, loesche, raumFlaechen, raumName, setzeWerkzeug, wz } from "./daten.ts";
+import { artName, artVonElement, elementName, fmtZahl, LEER, normWinkel } from "./logik.ts";
+
+type PunktEl = Extract<InstElement, { type: typeof INST_PUNKT }>;
+type LeitungEl = Extract<InstElement, { type: typeof INST_LEITUNG }>;
+type HeizkreisEl = Extract<InstElement, { type: typeof INST_HEIZKREIS }>;
+
+const textOderNull = (t: string): string | null => t.trim() || null;
+
+/* ---------- gemeinsame Felder ---------- */
+
+function KatalogFelder(p: { felder: readonly Feld[]; werte: Eigenschaften; onChange: (e: Eigenschaften) => void }) {
+  const setze = (key: string, v: string | number | null) => p.onChange({ ...p.werte, [key]: v });
+  return (
+    <>
+      {p.felder.map((f) => {
+        const v = p.werte[f.key] ?? null;
+        if (f.art === "zahl") {
+          return <ZahlFeld key={f.key} label={f.name} wert={typeof v === "number" ? v : null} einheit={f.einheit} leerErlaubt onCommit={(n) => setze(f.key, n)} />;
+        }
+        if (f.art === "auswahl") {
+          const optionen: Option[] = [["", LEER], ...(f.optionen ?? []).map((o) => [o, o] as const)];
+          const wert = v == null ? "" : String(v);
+          if (wert && !optionen.some(([k]) => k === wert)) optionen.push([wert, wert]);
+          return <Sel key={f.key} label={f.name} optionen={optionen} wert={wert} onChange={(w) => setze(f.key, w || null)} />;
+        }
+        return <F key={f.key} label={f.name} value={v == null ? "" : String(v)} onCommit={(t) => setze(f.key, textOderNull(t))} />;
+      })}
+    </>
+  );
+}
+
+/** Art wechseln: vorhandene Angaben bleiben, Felder der neuen Art kommen leer dazu. */
+function ArtWahl<T extends PunktEl | LeitungEl>(p: { el: T; form: "punkt" | "leitung" }) {
+  const arten: KatalogArt[] = artenVon(p.el.data.gewerk, p.form);
+  const optionen: Option[] = arten.map((a) => [a.kennung, a.name] as const);
+  if (!arten.some((a) => a.kennung === p.el.data.art)) optionen.push([p.el.data.art, `${p.el.data.art} (nicht im Katalog)`]);
+  return (
+    <Sel
+      label="Art"
+      optionen={optionen}
+      wert={p.el.data.art}
+      onChange={(art) => aendere(p.el, { ...p.el.data, art, eigenschaften: { ...leereEigenschaften(art), ...p.el.data.eigenschaften } }, "Art ändern")}
+    />
+  );
+}
+
+/** Optionaler Verweis auf ein Material der Bibliothek (nur Zuordnung, keine Werte werden übernommen). */
+function MaterialFeld(p: { el: InstElement; label?: string }) {
+  const [offen, setOffen] = useState(false);
+  const id = p.el.data.materialId ?? null;
+  useEffect(() => {
+    if (id) void ladeBibliothek(); // für den Namen des zugeordneten Materials
+  }, [id]);
+  const m = materialVon(id);
+  const setze = (materialId: string | null) => {
+    aendere(p.el, { ...p.el.data, materialId }, materialId ? "Material zuordnen" : "Material entfernen");
+    setOffen(false);
+  };
+  return (
+    <div class="inst-material">
+      <Kv name={p.label ?? "Material"}>{id ? (m ? m.name : "nicht in der Bibliothek") : LEER}</Kv>
+      <Reihe>
+        <Knopf klein onClick={() => setOffen(!offen)}>
+          {offen ? "Schließen" : id ? "Ändern" : "Aus Bibliothek wählen"}
+        </Knopf>
+        {id && m ? (
+          <Knopf
+            klein
+            title="Material in der Bibliothek öffnen"
+            onClick={() => {
+              zeigeMaterial(id);
+              geheZu("bibliothek");
+            }}
+          >
+            Zeigen
+          </Knopf>
+        ) : null}
+        {id ? (
+          <Knopf klein onClick={() => setze(null)}>
+            Entfernen
+          </Knopf>
+        ) : null}
+      </Reihe>
+      {offen ? <MaterialAuswahl gewaehlt={id} onWahl={(mat) => setze(mat.id)} autoFocus /> : null}
+    </div>
+  );
+}
+
+function Aktionen(p: { el: InstElement }) {
+  return (
+    <>
+      <Knopf voll onClick={() => dupliziere(p.el)}>
+        Duplizieren
+      </Knopf>
+      <Knopf voll onClick={() => loesche([p.el.id])}>
+        Löschen
+      </Knopf>
+    </>
+  );
+}
+
+/* ---------- Symbol ---------- */
+
+function PunktEigenschaften(p: { el: PunktEl }) {
+  const el = p.el;
+  const d = el.data;
+  const setze = (teil: Partial<InstPunktData>, name?: string) => aendere(el, { ...d, ...teil }, name);
+  const raumFest = d.raumKey ? raumName(d.raumKey) : null;
+  const raumLage = raumName(raumKeyVonPunkt(d, raumFlaechen.value));
+  const winkel = d.winkel_grad ?? 0;
+  return (
+    <P art={artName(el)} titel={elementName(el)} aktionen={<Aktionen el={el} />}>
+      <F label="Name" value={d.name} maxLength={80} onCommit={(t) => setze({ name: t.trim() }, "Umbenennen")} />
+      <ArtWahl el={el} form="punkt" />
+      <ZahlFeld label="Winkel" wert={winkel} einheit="°" nachkomma={1} onCommit={(n) => n != null && setze({ winkel_grad: normWinkel(n) }, "Drehen")} />
+      <Reihe>
+        <Knopf klein title="Um 90° gegen den Uhrzeigersinn drehen" onClick={() => setze({ winkel_grad: normWinkel(winkel - 90) }, "Drehen")}>
+          ↺ 90°
+        </Knopf>
+        <Knopf klein title="Um 90° im Uhrzeigersinn drehen" onClick={() => setze({ winkel_grad: normWinkel(winkel + 90) }, "Drehen")}>
+          ↻ 90°
+        </Knopf>
+      </Reihe>
+      <ZahlFeld label="Montagehöhe" wert={d.hoehe_cm ?? null} einheit="cm" leerErlaubt min={0} onCommit={(n) => setze({ hoehe_cm: n })} />
+      <F label="Kreis" value={d.kreis ?? ""} maxLength={60} onCommit={(t) => setze({ kreis: textOderNull(t) })} />
+      <KatalogFelder felder={artVonElement(el)?.felder ?? []} werte={d.eigenschaften} onChange={(eigenschaften) => setze({ eigenschaften })} />
+      <Kv name="Raum">{raumFest ?? raumLage ?? LEER}</Kv>
+      <Klein>{raumFest ? "Raum fest zugeordnet." : raumLage ? "Raum aus der Lage im Grundriss." : "Das Symbol liegt in keinem erkannten Raum."}</Klein>
+      <MaterialFeld el={el} />
+      <F label="Notiz" value={d.notiz ?? ""} maxLength={400} onCommit={(t) => setze({ notiz: t.trim() })} />
+    </P>
+  );
+}
+
+/* ---------- Leitung ---------- */
+
+function LeitungEigenschaften(p: { el: LeitungEl }) {
+  const el = p.el;
+  const d = el.data;
+  const setze = (teil: Partial<InstLeitungData>, name?: string) => aendere(el, { ...d, ...teil }, name);
+  const l = leitungLaenge(d);
+  return (
+    <P art={artName(el)} titel={elementName(el)} aktionen={<Aktionen el={el} />}>
+      <F label="Name" value={d.name} maxLength={80} onCommit={(t) => setze({ name: t.trim() }, "Umbenennen")} />
+      <ArtWahl el={el} form="leitung" />
+      <F label="Dimension" value={d.dimension ?? ""} maxLength={60} onCommit={(t) => setze({ dimension: textOderNull(t) })} />
+      <F label="Verlegung" value={d.verlegung ?? ""} maxLength={80} onCommit={(t) => setze({ verlegung: textOderNull(t) })} />
+      <F label="Kreis" value={d.kreis ?? ""} maxLength={60} onCommit={(t) => setze({ kreis: textOderNull(t) })} />
+      <ZahlFeld label="Senkrechter Anteil" wert={d.senkrecht_cm ?? null} einheit="cm" leerErlaubt min={0} onCommit={(n) => setze({ senkrecht_cm: n })} />
+      <ZahlFeld label="Zuschlag" wert={d.zuschlag_prozent ?? null} einheit="%" leerErlaubt min={0} onCommit={(n) => setze({ zuschlag_prozent: n })} />
+      <KatalogFelder felder={artVonElement(el)?.felder ?? []} werte={d.eigenschaften} onChange={(eigenschaften) => setze({ eigenschaften })} />
+      <MaterialFeld el={el} />
+      <F label="Notiz" value={d.notiz ?? ""} maxLength={400} onCommit={(t) => setze({ notiz: t.trim() })} />
+      <div class="inst-ergebnis">
+        <h3>Länge (berechnet)</h3>
+        <Kv name="Im Plan">{fmtZahl(l.waagrecht_m)} m</Kv>
+        <Kv name="Senkrecht">{d.senkrecht_cm == null ? LEER : `${fmtZahl(l.senkrecht_m)} m`}</Kv>
+        <Kv name="Zuschlag">{d.zuschlag_prozent == null ? LEER : `${fmtZahl(l.zuschlag_m)} m`}</Kv>
+        <Kv name="Gesamt">
+          <b>{fmtZahl(l.gesamt_m)} m</b>
+        </Kv>
+        <Klein>{d.punkte.length} Stützpunkte. Ohne eingetragenen Zuschlag wird keiner gerechnet.</Klein>
+      </div>
+    </P>
+  );
+}
+
+/* ---------- Heizkreis ---------- */
+
+const MUSTER: readonly Option<HeizkreisMuster>[] = [
+  ["maeander", "Mäander"],
+  ["schnecke", "Schnecke"],
+];
+
+function HeizkreisEigenschaften(p: { el: HeizkreisEl }) {
+  const el = p.el;
+  const d = el.data;
+  const setze = (teil: Partial<InstHeizkreisData>, name?: string) => aendere(el, { ...d, ...teil }, name);
+  const e = heizkreisRechnen(d);
+  const w = wz.value.werkzeug;
+  const setztAnschluss = w.art === "anschluss" && w.id === el.id;
+  const zeichnetZuleitung = w.art === "zuleitung" && w.id === el.id;
+  const raum = raumName(d.raumKey) ?? (d.flaeche.length ? raumName(raumKeyVonPunkt(schwerpunkt(d.flaeche), raumFlaechen.value)) : null);
+  return (
+    <P art={artName(el)} titel={elementName(el)} aktionen={<Aktionen el={el} />}>
+      <F label="Name" value={d.name} maxLength={80} onCommit={(t) => setze({ name: t.trim() }, "Umbenennen")} />
+      <ZahlFeld label="Verlegeabstand" wert={d.verlegeabstand_cm} einheit="cm" leerErlaubt min={0.1} onCommit={(n) => setze({ verlegeabstand_cm: n })} />
+      <ZahlFeld label="Randabstand" wert={d.randabstand_cm} einheit="cm" leerErlaubt min={0} onCommit={(n) => setze({ randabstand_cm: n })} />
+      <Sel label="Muster" optionen={MUSTER} wert={d.muster} onChange={(muster) => setze({ muster })} />
+      <ZahlFeld label="Winkel" wert={d.winkel_grad} einheit="°" nachkomma={1} onCommit={(n) => n != null && setze({ winkel_grad: normWinkel(n) })} />
+      <Kv name="Anschluss">{d.anschluss ? "gesetzt" : LEER}</Kv>
+      <Reihe>
+        <Knopf klein art={setztAnschluss ? "pri" : undefined} onClick={() => setzeWerkzeug(setztAnschluss ? { art: "auswahl" } : { art: "anschluss", id: el.id })}>
+          {setztAnschluss ? "Im Plan klicken …" : d.anschluss ? "Anschluss neu setzen" : "Anschluss per Klick setzen"}
+        </Knopf>
+        {d.anschluss ? (
+          <Knopf klein onClick={() => setze({ anschluss: null }, "Anschluss entfernen")}>
+            Entfernen
+          </Knopf>
+        ) : null}
+      </Reihe>
+      <Kv name="Zuleitung">{d.zuleitung.length >= 2 ? "gezeichnet" : d.anschluss ? "gerade zum Anschluss" : LEER}</Kv>
+      <Reihe>
+        <Knopf klein art={zeichnetZuleitung ? "pri" : undefined} onClick={() => setzeWerkzeug(zeichnetZuleitung ? { art: "auswahl" } : { art: "zuleitung", id: el.id })}>
+          {zeichnetZuleitung ? "Im Plan zeichnen …" : d.zuleitung.length >= 2 ? "Zuleitung neu zeichnen" : "Zuleitung zeichnen"}
+        </Knopf>
+        {d.zuleitung.length ? (
+          <Knopf klein onClick={() => setze({ zuleitung: [] }, "Zuleitung entfernen")}>
+            Entfernen
+          </Knopf>
+        ) : null}
+      </Reihe>
+      <KatalogFelder felder={artVonElement(el)?.felder ?? []} werte={d.eigenschaften} onChange={(eigenschaften) => setze({ eigenschaften })} />
+      <Kv name="Raum">{raum ?? LEER}</Kv>
+      <MaterialFeld el={el} label="Rohr (Material)" />
+      <F label="Notiz" value={d.notiz ?? ""} maxLength={400} onCommit={(t) => setze({ notiz: t.trim() })} />
+      <div class="inst-ergebnis">
+        <h3>Ergebnis (berechnet)</h3>
+        {e.ok ? (
+          <>
+            <Kv name="Fläche">{fmtZahl(e.flaeche_m2)} m²</Kv>
+            <Kv name="Bahnen">{e.bahnen}</Kv>
+            <Kv name="Rohr im Feld">{fmtZahl(e.rohr_m)} m</Kv>
+            <Kv name="Zuleitung">{fmtZahl(e.zuleitung_m)} m</Kv>
+            <Kv name="Gesamt">
+              <b>{fmtZahl(e.gesamt_m)} m</b>
+            </Kv>
+            <div class="inst-ueberschlag">
+              <Kv name="Überschlag">{fmtZahl(e.ueberschlag_m)} m</Kv>
+              <Klein>Nur Vergleichswert: Fläche geteilt durch Verlegeabstand, ohne Zuleitung. Nicht der gerechnete Rohrverlauf.</Klein>
+            </div>
+            {e.hinweise.map((h, i) => (
+              <Hinweis key={i}>{h}</Hinweis>
+            ))}
+          </>
+        ) : (
+          <Hinweis>{e.meldung}</Hinweis>
+        )}
+      </div>
+    </P>
+  );
+}
+
+/* ---------- ohne Auswahl / mehrere ---------- */
+
+function Zusammenfassung() {
+  const g = gewerk.value;
+  const gid = geschossId.value;
+  const zeilen = gid ? auswerten(instImGeschoss.value, { geschossId: gid, gewerke: [g] }) : [];
+  return (
+    <P art="Ebene" titel={GEWERKE[g].name}>
+      {zeilen.length === 0 ? (
+        <Klein>In dieser Ebene gibt es in diesem Geschoss noch keine Elemente. Wähle links ein Werkzeug und klicke in den Plan.</Klein>
+      ) : (
+        <>
+          <Klein>Zusammenfassung dieses Geschosses. Klick auf eine Zeile wählt die Elemente aus.</Klein>
+          <div class="inst-summe">
+            {zeilen.map((z, i) => (
+              <button
+                key={i}
+                type="button"
+                class={"inst-zeile" + (z.istSumme ? " summe" : "")}
+                title={z.details || undefined}
+                onClick={() => {
+                  setzeWerkzeug({ art: "auswahl" });
+                  setzeAuswahl(z.elementIds);
+                }}
+              >
+                <span class="t">
+                  {z.bezeichnung}
+                  {z.details ? <span class="cap inst-details">{z.details}</span> : null}
+                </span>
+                <span class="n">{z.menge == null ? LEER : z.einheit === "Stück" ? `${z.menge} Stück` : `${fmtZahl(z.menge)} m`}</span>
+              </button>
+            ))}
+          </div>
+          <Klein>Stückzahlen und Längen; Leitungen mit senkrechtem Anteil und eingetragenem Zuschlag.</Klein>
+        </>
+      )}
+    </P>
+  );
+}
+
+function Mehrere(p: { elemente: readonly InstElement[] }) {
+  const n = p.elemente.length;
+  return (
+    <P
+      art="Auswahl"
+      titel={`${n} Elemente ausgewählt`}
+      aktionen={
+        <Knopf voll onClick={() => loesche(p.elemente.map((e) => e.id))}>
+          Alle {n} löschen
+        </Knopf>
+      }
+    >
+      <div class="list">
+        {p.elemente.map((e) => (
+          <button key={e.id} type="button" class="li" onClick={() => setzeAuswahl([e.id])}>
+            <span class="t">{elementName(e)}</span>
+            <span class="n">{artName(e)}</span>
+          </button>
+        ))}
+      </div>
+      <Klein>Ausgewählte Symbole lassen sich gemeinsam ziehen.</Klein>
+    </P>
+  );
+}
+
+export function Rechts() {
+  const sel = auswahlInst.value;
+  if (!geschossId.value) {
+    return (
+      <P art="Installation" titel="Kein Geschoss">
+        <Klein>Lege zuerst ein Geschoss an.</Klein>
+      </P>
+    );
+  }
+  const el = sel[0];
+  if (!el) return <Zusammenfassung />;
+  if (sel.length > 1) return <Mehrere elemente={sel} />;
+  // `key`: Eingabefelder eines anderen Elements nicht weiterverwenden.
+  if (el.type === INST_PUNKT) return <PunktEigenschaften key={el.id} el={el} />;
+  if (el.type === INST_LEITUNG) return <LeitungEigenschaften key={el.id} el={el} />;
+  return <HeizkreisEigenschaften key={el.id} el={el} />;
+}
+

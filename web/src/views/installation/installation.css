@@ -1,0 +1,58 @@
+/* Installation. styles.css wird NACH dieser Datei eingebunden: Regeln, die Basisklassen
+   überschreiben, tragen deshalb eine zweite Klasse (höhere Spezifität).
+   Die Gewerkfarben --g-el/--g-wa/--g-fb/--g-lu stehen in styles.css (hell/dunkel). */
+
+/* ---------- Zeichenfläche ---------- */
+.canvas.inst-canvas{padding:0;position:relative;min-height:260px;overflow:hidden}
+/* Die Zeichenfläche (.zf) hält alle Striche in Bildschirmgröße; Symbole sollen mit ihrer Größe mitgehen. */
+.zf-modell .inst-sym,.zf-modell .inst-sym *,.zf-modell .inst-el .halo,.zf-modell .inst-fremd-kreis{vector-effect:none}
+.inst-kopf{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.cap.inst-hinweis{margin:0;padding:6px 14px;border-top:1px solid var(--line)}
+
+/* ---------- Elemente ---------- */
+.inst-gw{--gf:var(--ink)}
+.inst-sym{stroke:var(--gf);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.inst-sym text.inst-sym-unbekannt{font-size:16px;stroke:none;fill:var(--gf)}
+.inst-leitung{fill:none;stroke:var(--gf);stroke-width:3px;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.inst-leitung.gestrichelt{stroke-dasharray:9 6;stroke-linecap:butt}
+.inst-el.sel .inst-leitung{stroke-width:4.5px}
+.inst-halo-linie{fill:none;stroke:var(--accent-strong);stroke-width:11px;opacity:.28;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.inst-hk-flaeche{fill:var(--gf);fill-opacity:.06;stroke:var(--gf);stroke-width:1px;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.inst-el.sel .inst-hk-flaeche{fill-opacity:.12;stroke:var(--accent-strong);stroke-width:2px;stroke-dasharray:none}
+.inst-hk-rohr{fill:none;stroke:var(--gf);stroke-width:1.6px;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.inst-hk-zuleitung{fill:none;stroke:var(--gf);stroke-width:2.2px;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.inst-hk-anschluss{fill:var(--gf);stroke:var(--surface);stroke-width:1.5px;vector-effect:non-scaling-stroke}
+
+/* Auswahl anderer Personen */
+.inst-fremd{fill:none;stroke-width:2.5}
+.inst-fremd.inst-fremd-linie{stroke-width:9px;opacity:.4;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.inst-canvas text.inst-fremd-name{font-size:11px;font-weight:500;paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+
+/* Griffe, Vorschau */
+.inst-griff{fill:var(--surface);stroke:var(--accent-strong);stroke-width:1.5px;vector-effect:non-scaling-stroke}
+.inst-vorschau{fill:none;stroke:var(--gf);stroke-width:2px;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+.inst-vorschau.flaeche{fill:var(--gf);fill-opacity:.08}
+.inst-vorschau-punkt{fill:var(--gf)}
+.inst-fangpunkt{fill:none;stroke:var(--gf);stroke-width:1.5px;vector-effect:non-scaling-stroke}
+.inst-geist{opacity:.55}
+.inst-raum-ziel{fill:var(--gf);fill-opacity:.12;stroke:var(--gf);stroke-width:1.5px;vector-effect:non-scaling-stroke}
+.inst-canvas text.inst-mass{font-size:12px;font-weight:500;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+
+/* ---------- Linke Spalte ---------- */
+.li.inst-wz{padding:3px 8px}
+.li.inst-wz.on{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
+.inst-ico{width:22px;height:22px;flex:none;border-radius:5px;background:var(--surface)}
+.inst-ico.leer{background:none;border:1px dashed var(--line)}
+.cap.inst-gruppe{margin:8px 0 3px}
+
+/* ---------- Rechte Spalte ---------- */
+.inst-ergebnis{display:flex;flex-direction:column;gap:4px;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}
+.inst-ueberschlag{border:1px dashed var(--line);border-radius:8px;padding:5px 8px;display:flex;flex-direction:column;gap:2px}
+.inst-material{display:flex;flex-direction:column;gap:5px}
+.inst-summe{display:flex;flex-direction:column;gap:1px}
+.inst-zeile{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:8px;padding:4px 6px;cursor:pointer}
+.inst-zeile:hover{background:var(--faint)}
+.inst-zeile .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.inst-zeile .n{white-space:nowrap;font-size:calc(13px*var(--fs))}
+.inst-zeile.summe{border-top-color:var(--line);border-radius:0;font-weight:500}
+.cap.inst-details{display:block}

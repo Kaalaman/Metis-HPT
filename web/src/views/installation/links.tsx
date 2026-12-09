@@ -1,0 +1,147 @@
+import { artenVon, GEWERKE, type KatalogArt } from "../../../../shared/installation/katalog.ts";
+import { GEWERK_REIHENFOLGE, type Gewerk } from "../../../../shared/installation/model.ts";
+import { auswahl, geschossId, setzeAuswahl } from "../../state.ts";
+import { GeschossWahl, Klein, Li, Liste, Sec } from "../../ui/index.ts";
+import { anzahlJeGewerk, gewerk, instDerEbene, setzeGewerk, setzeSichtbar, setzeWerkzeug, sichtbar, wz } from "./daten.ts";
+import { artName, elementName } from "./logik.ts";
+import type { Werkzeug } from "./werkzeug.ts";
+import { SymbolIcon } from "./zeichnung.tsx";
+
+function Ebenen() {
+  const aktiv = gewerk.value;
+  const zeigt = sichtbar.value;
+  const n = anzahlJeGewerk.value;
+  return (
+    <Sec titel="Ebenen">
+      <Liste>
+        {GEWERK_REIHENFOLGE.map((k: Gewerk) => (
+          <div
+            key={k}
+            class={"li" + (aktiv === k ? " on" : "")}
+            role="button"
+            tabIndex={0}
+            aria-pressed={aktiv === k}
+            title={`${GEWERKE[k].name} bearbeiten`}
+            onClick={() => setzeGewerk(k)}
+            onKeyDown={(e) => {
+              if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                setzeGewerk(k);
+              }
+            }}
+          >
+            <span class="sw" style={{ background: `var(${GEWERKE[k].farbe})` }} />
+            <span class="t">{GEWERKE[k].name}</span>
+            <span class="n">{n[k]}</span>
+            <input
+              type="checkbox"
+              aria-label={`${GEWERKE[k].name} anzeigen`}
+              title="Ebene ein- oder ausblenden"
+              checked={zeigt[k]}
+              onClick={(e) => e.stopPropagation()}
+              onChange={(e) => setzeSichtbar(k, e.currentTarget.checked)}
+            />
+          </div>
+        ))}
+      </Liste>
+      <Klein style="margin-top:8px">Die markierte Ebene wird bearbeitet. Der Haken blendet eine Ebene ein oder aus.</Klein>
+    </Sec>
+  );
+}
+
+function gleich(a: Werkzeug, b: Werkzeug): boolean {
+  if (a.art !== b.art) return false;
+  if ((a.art === "punkt" || a.art === "leitung") && (b.art === "punkt" || b.art === "leitung")) return a.kennung === b.kennung;
+  if (a.art === "heizkreis" && b.art === "heizkreis") return a.modus === b.modus;
+  return true;
+}
+
+function WzKnopf(p: { werkzeug: Werkzeug; name: string; symbol?: string; farbe: string }) {
+  const an = gleich(wz.value.werkzeug, p.werkzeug);
+  return (
+    <button type="button" class={"li inst-wz" + (an ? " on" : "")} aria-pressed={an} onClick={() => setzeWerkzeug(p.werkzeug)}>
+      {p.symbol ? <SymbolIcon symbol={p.symbol} farbe={p.farbe} /> : <span class="inst-ico leer" aria-hidden="true" />}
+      <span class="t">{p.name}</span>
+    </button>
+  );
+}
+
+function Werkzeuge() {
+  const g = gewerk.value;
+  const farbe = GEWERKE[g].farbe;
+  const symbole = artenVon(g, "punkt");
+  const leitungen = artenVon(g, "leitung");
+  const heizkreis = artenVon(g, "heizkreis")[0];
+  const knopf = (a: KatalogArt, art: "punkt" | "leitung") => <WzKnopf key={a.kennung} werkzeug={{ art, kennung: a.kennung }} name={a.name} symbol={a.symbol} farbe={farbe} />;
+  return (
+    <Sec titel={`Werkzeuge ${GEWERKE[g].name}`}>
+      <Liste>
+        <WzKnopf werkzeug={{ art: "auswahl" }} name="Auswahl" farbe={farbe} />
+      </Liste>
+      {symbole.length ? (
+        <>
+          <p class="cap inst-gruppe">Symbole</p>
+          <Liste>{symbole.map((a) => knopf(a, "punkt"))}</Liste>
+        </>
+      ) : null}
+      {heizkreis ? (
+        <>
+          <p class="cap inst-gruppe">Heizkreis</p>
+          <Liste>
+            <WzKnopf werkzeug={{ art: "heizkreis", modus: "raum" }} name="Heizkreis aus Raum" symbol={heizkreis.symbol} farbe={farbe} />
+            <WzKnopf werkzeug={{ art: "heizkreis", modus: "vieleck" }} name="Heizkreis als Vieleck" symbol={heizkreis.symbol} farbe={farbe} />
+          </Liste>
+        </>
+      ) : null}
+      {leitungen.length ? (
+        <>
+          <p class="cap inst-gruppe">Leitungen</p>
+          <Liste>{leitungen.map((a) => knopf(a, "leitung"))}</Liste>
+        </>
+      ) : null}
+    </Sec>
+  );
+}
+
+function Elemente() {
+  const g = gewerk.value;
+  const liste = instDerEbene.value;
+  const gewaehlt = new Set(auswahl.value);
+  return (
+    <Sec titel={`${GEWERKE[g].name} in diesem Geschoss`}>
+      {liste.length === 0 ? (
+        <Klein>Noch keine Elemente in dieser Ebene.</Klein>
+      ) : (
+        <Liste>
+          {liste.map((e) => (
+            <Li
+              key={e.id}
+              titel={elementName(e)}
+              n={artName(e)}
+              an={gewaehlt.has(e.id)}
+              onClick={() => {
+                setzeWerkzeug({ art: "auswahl" });
+                setzeAuswahl([e.id]);
+              }}
+            />
+          ))}
+        </Liste>
+      )}
+    </Sec>
+  );
+}
+
+export function Links() {
+  return (
+    <>
+      <GeschossWahl />
+      {geschossId.value ? (
+        <>
+          <Ebenen />
+          <Werkzeuge />
+          <Elemente />
+        </>
+      ) : null}
+    </>
+  );
+}
