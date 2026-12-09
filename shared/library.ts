@@ -102,7 +102,11 @@ export interface Material {
   [zusatz: string]: unknown;
 }
 
-/** Bekannte Zusatzfelder mit Beschriftung und Einheit, in der Reihenfolge der Anzeige. */
+/**
+ * Bekannte Zusatzfelder mit Beschriftung und Einheit, in der Reihenfolge der Anzeige.
+ * Ein Wert ist eine Zahl, null oder – wenn er von der Dicke abhängt – ein Objekt
+ * { "<Dicke in mm>": Zahl }, z. B. die dynamische Steifigkeit je Plattendicke.
+ */
 export const ZUSATZFELDER: readonly { feld: string; name: string; einheit: string }[] = [
   { feld: "rohdichte_min_kg_m3", name: "Rohdichte von", einheit: "kg/m³" },
   { feld: "rohdichte_max_kg_m3", name: "Rohdichte bis", einheit: "kg/m³" },

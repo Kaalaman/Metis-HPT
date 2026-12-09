@@ -264,7 +264,19 @@ export function parseMaterial(input: unknown, opts?: ParseOptions): Material {
       }
       material[feld] = wert;
     } else if (BEKANNTE_ZUSATZFELDER.has(feld)) {
-      material[feld] = zahl(wert, feld);
+      if (isObj(wert)) {
+        // Wert hängt von der Dicke ab, z. B. { "20": 40, "30": 30 } (Dicke in mm → Wert).
+        const jeDicke: Record<string, number | null> = {};
+        for (const [dicke, w] of Object.entries(wert)) {
+          if (!/^\d+(\.\d+)?$/.test(dicke)) {
+            throw badRequest(`Feld "${feld}": "${dicke}" ist keine Dicke in mm.`);
+          }
+          jeDicke[dicke] = zahl(w, `${feld}.${dicke}`);
+        }
+        material[feld] = jeDicke;
+      } else {
+        material[feld] = zahl(wert, feld);
+      }
     } else {
       material[feld] = wert;
     }
