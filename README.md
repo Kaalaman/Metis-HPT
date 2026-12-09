@@ -44,5 +44,7 @@ JSON exportieren und importieren.
 
 ## Stand
 
-Etappen 2 bis 8 sind umgesetzt: Grundgerüst, Grundriss, Bibliothek, Räume, Verlegeplan, Material, Installation.
-Die 3D-Ansicht (Etappe 9) ist noch nicht begonnen; der Reiter ist ein Platzhalter.
+Etappen 2 bis 9 sind umgesetzt: Grundgerüst, Grundriss, Bibliothek, Räume, Verlegeplan, Material, Installation
+und das einfache 3D (Umschalter 2D/3D in Grundriss, Räume und Installation; eigener kleiner Renderer in
+`web/src/drei/`, nur Ansicht und Auswahl). Das volle 3D-Modell ist noch nicht begonnen; der Reiter
+„3D-Modell“ ist ein Platzhalter.
