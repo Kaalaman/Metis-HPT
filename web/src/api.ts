@@ -93,7 +93,7 @@ const e = encodeURIComponent;
 // ---------- Projekte ----------
 
 export const listProjects = () => ruf<ProjectDto[]>("GET", "/api/projects");
-export const createProject = (daten: { name: string; description?: string }) =>
+export const createProject = (daten: { name: string; description?: string; geschosshoehe_cm?: number }) =>
   ruf<ProjectDto>("POST", "/api/projects", daten);
 export const updateProject = (id: string, daten: { name?: string; description?: string }) =>
   ruf<ProjectDto>("PATCH", `/api/projects/${e(id)}`, daten);

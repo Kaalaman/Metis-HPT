@@ -148,10 +148,13 @@ export function getProject(db: Db, id: string): ProjectDto {
   return toProjectDto(db, projectRow(db, id));
 }
 
-/** Legt ein Projekt mit dem Speicherstand "Erster Stand" an; darin die Standard-Geschosse. */
+/**
+ * Legt ein Projekt mit dem Speicherstand "Erster Stand" an; darin die Standard-Geschosse.
+ * `geschosshoehe_cm` (aus den Einstellungen des Nutzers) ersetzt deren Raumhöhe.
+ */
 export function createProject(
   db: Db,
-  input: { name: string; description?: string },
+  input: { name: string; description?: string; geschosshoehe_cm?: number },
   user: string,
 ): ProjectDto {
   const name = cleanName(input.name, "Das Projekt");
@@ -163,7 +166,11 @@ export function createProject(
     insertElements(
       db,
       saveId,
-      STANDARD_GESCHOSSE.map((g) => ({ id: newId(), type: GESCHOSS, data: { ...g } })),
+      STANDARD_GESCHOSSE.map((g) => ({
+        id: newId(),
+        type: GESCHOSS,
+        data: input.geschosshoehe_cm == null ? { ...g } : { ...g, hoehe_cm: input.geschosshoehe_cm },
+      })),
       user,
     );
     return getProject(db, projectId);

@@ -1,3 +1,4 @@
+import { waehrung } from "../../state.ts";
 import { GEWERKE } from "../../../../shared/installation/index.ts";
 import { VERLEGEART_NAME } from "../../../../shared/library.ts";
 import {
@@ -68,13 +69,13 @@ function Kennzahlen() {
         <b>
           {g.mitKosten > 0 ? (
             <>
-              {fmt(g.summe, 2)} <small>€</small>
+              {fmt(g.summe, 2)} <small>{waehrung.value}</small>
             </>
           ) : (
             <small>keine Preise</small>
           )}
         </b>
-        {g.summeZubehoer > 0 ? <p class="cap">davon Zubehör aus Verlegeregeln {fmt(g.summeZubehoer, 2)} €</p> : null}
+        {g.summeZubehoer > 0 ? <p class="cap">davon Zubehör aus Verlegeregeln {fmt(g.summeZubehoer, 2)} {waehrung.value}</p> : null}
         {g.ohneKosten > 0 ? <p class="cap">{anzahl(g.ohneKosten, "Zeile", "Zeilen")} ohne Kosten</p> : null}
       </div>
     </div>
@@ -154,7 +155,7 @@ function Zeile(p: { z: KostenZeile }) {
           <span class="mat-fehlt">kein Preis</span>
         )}
       </td>
-      <td class="r">{z.kosten != null ? `${fmt(z.kosten, 2)} €` : <span class="mat-fehlt">{ohneKostenText(z)}</span>}</td>
+      <td class="r">{z.kosten != null ? `${fmt(z.kosten, 2)} ${waehrung.value}` : <span class="mat-fehlt">{ohneKostenText(z)}</span>}</td>
     </tr>
   );
 }
@@ -230,7 +231,7 @@ function ZubehoerPosition(p: { x: ZubehoerKostenZeile }) {
           <span class="mat-fehlt">kein Preis</span>
         )}
       </td>
-      <td class="r">{x.kosten != null ? `${fmt(x.kosten, 2)} €` : <span class="mat-fehlt">{x.statusText || "keine Kosten"}</span>}</td>
+      <td class="r">{x.kosten != null ? `${fmt(x.kosten, 2)} ${waehrung.value}` : <span class="mat-fehlt">{x.statusText || "keine Kosten"}</span>}</td>
     </tr>
   );
 }
@@ -257,7 +258,7 @@ function MaterialTabelle() {
               <th class="r">Verschnitt</th>
               <th class="r">Bedarf</th>
               <th>Weitere Mengen</th>
-              <th class="r">Preis €</th>
+              <th class="r">Preis {waehrung.value}</th>
               <th class="r">Kosten</th>
             </tr>
           </thead>
@@ -281,9 +282,9 @@ function MaterialTabelle() {
             <tr>
               <td colSpan={7}>
                 Summe, nur Materialpreise ({anzahl(g.mitKosten, "Zeile", "Zeilen")} mit Kosten
-                {zk.zeilen.length > 0 ? `; Schichten ${fmt(g.summeSchichten, 2)} € + Zubehör ${fmt(g.summeZubehoer, 2)} €` : ""})
+                {zk.zeilen.length > 0 ? `; Schichten ${fmt(g.summeSchichten, 2)} ${waehrung.value} + Zubehör ${fmt(g.summeZubehoer, 2)} ${waehrung.value}` : ""})
               </td>
-              <td class="r">{g.mitKosten > 0 ? `${fmt(g.summe, 2)} €` : "–"}</td>
+              <td class="r">{g.mitKosten > 0 ? `${fmt(g.summe, 2)} ${waehrung.value}` : "–"}</td>
             </tr>
             <tr>
               <td colSpan={7}>

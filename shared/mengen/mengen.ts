@@ -6,8 +6,9 @@
  *    Fuge, Rohdichte …), wird die Menge in dieser Einheit NICHT berechnet und
  *    der Grund unter `nichtBerechnet` genannt.
  *  - Verschnittzuschlag je Material: eingestellter Wert, sonst
- *    `verarbeitung.verschnitt_prozent`, sonst 0 % mit Kennzeichen
- *    "kein Zuschlag hinterlegt".
+ *    `verarbeitung.verschnitt_prozent`, sonst die Vorgabe aus den Einstellungen
+ *    (`verschnitt_vorgabe`, getrennt für Plattenmaterial und übriges Material),
+ *    sonst 0 % mit Kennzeichen "kein Zuschlag hinterlegt".
  *  - Stückzahlen und Längen aus einem Verlegeplan enthalten den echten
  *    Verschnitt; auf sie kommt kein Zuschlag. Überschlägige Werte (aus
  *    Fläche und Format bzw. Achsabstand) sind als solche gekennzeichnet.
@@ -62,6 +63,11 @@ export interface MengenFlaeche {
 export interface MengenOptionen {
   /** Eingestellter Verschnittzuschlag in % je Material-ID; hat Vorrang vor dem Material. */
   verschnitt_prozent?: Record<string, number | undefined>;
+  /**
+   * Vorgabe aus den Einstellungen für Material ohne eigenen Wert: `platten` gilt für
+   * Verlegeart "platten", `uebrige` für alles andere (auch Material ohne Verlegeart). null = keine.
+   */
+  verschnitt_vorgabe?: { platten?: number | null; uebrige?: number | null };
 }
 
 export type MengenHerkunft =
@@ -141,8 +147,11 @@ export interface MaterialMenge {
   /** Netto-Volumen der Schichten (Fläche × Dicke), ohne Zuschläge. */
   volumen_m3: number;
   verschnitt_prozent: number;
-  /** "eingestellt" = vom Nutzer, "material" = aus der Bibliothek, "keine" = kein Zuschlag hinterlegt (0 %). */
-  verschnittQuelle: "eingestellt" | "material" | "keine";
+  /**
+   * "eingestellt" = vom Nutzer in der Übersicht, "material" = aus der Bibliothek,
+   * "vorgabe" = Vorgabe aus den Einstellungen, "keine" = kein Zuschlag hinterlegt (0 %).
+   */
+  verschnittQuelle: "eingestellt" | "material" | "vorgabe" | "keine";
   /** Netto-m² mit Verschnittzuschlag. */
   brutto_m2: number;
   /** Alle berechneten Mengen, höchstens eine je Einheit. */
@@ -231,7 +240,13 @@ export function berechneMengen(
     } else if (istZahl(ausMaterial)) {
       verschnitt_prozent = ausMaterial;
       verschnittQuelle = "material";
-    } else hinweise.push("kein Zuschlag hinterlegt");
+    } else {
+      const vorgabe = art === "platten" ? optionen.verschnitt_vorgabe?.platten : optionen.verschnitt_vorgabe?.uebrige;
+      if (istZahl(vorgabe)) {
+        verschnitt_prozent = vorgabe;
+        verschnittQuelle = "vorgabe";
+      } else hinweise.push("kein Zuschlag hinterlegt");
+    }
     const zu = 1 + verschnitt_prozent / 100;
     const brutto_m2 = netto_m2 * zu;
 

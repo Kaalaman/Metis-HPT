@@ -65,11 +65,13 @@ export function leseEinheit(text: string): GeleseneEinheit | null {
 /**
  * Preiseinheit lesen: "€/m²", "EUR/m2", "€/m³", "€/m", "€/lfm", "€/Stück",
  * "€/Stk", "€/kg", "€/t", "€/l", "€/Sack", auch "Euro je m²" oder nur "m²".
+ * Statt € gehen auch die anderen Währungen der Einstellungen: "CHF/m²", "$/m²", "USD/m²",
+ * "£/m²", "GBP/m²" (nur das Zeichen wird überlesen, es wird nichts umgerechnet).
  * null, wenn die Einheit nicht auswertbar ist (z. B. "€/Rolle").
  */
 export function lesePreisEinheit(text: string | null | undefined): GeleseneEinheit | null {
   if (text == null) return null;
-  const m = /^\s*(?:€|eur(?:o)?)?\s*(?:\/|je\s|pro\s)?\s*(.+?)\s*$/i.exec(text);
+  const m = /^\s*(?:€|eur(?:o)?|chf|fr\.|\$|usd|£|gbp)?\s*(?:\/|je\s|pro\s)?\s*(.+?)\s*$/i.exec(text);
   if (!m) return null;
   return leseEinheit(m[1]!);
 }

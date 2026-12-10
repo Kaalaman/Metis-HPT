@@ -28,6 +28,11 @@ export const CSV_SPALTEN = [
   "Hinweise",
 ] as const;
 
+/** Kopfzeile mit dem Zeichen der eingestellten Währung in den Preis- und Kostenspalten (nur Anzeige, keine Umrechnung). */
+export function csvSpalten(waehrung = "€"): string[] {
+  return CSV_SPALTEN.map((s) => (s === "Preis €" || s === "Kosten €" ? s.replace("€", waehrung) : s));
+}
+
 const HERKUNFT_NAME: Record<Menge["herkunft"], string> = {
   flaeche: "aus Fläche",
   verlegeplan: "aus Verlegeplan",
@@ -58,8 +63,8 @@ export function bedarfDerZeile(z: KostenZeile): Menge | null {
  * zugeordnetem Material) als eigene Zeilen unter den Schicht-Positionen: Verlegeart "Zubehör",
  * Herkunft "Zubehör aus Verlegeregel …". Die Summe enthält dann beide; darunter steht die Aufteilung.
  */
-export function materiallisteCsv(k: KostenErgebnis, zk?: ZubehoerKostenErgebnis): string {
-  const zeilen: string[][] = [[...CSV_SPALTEN]];
+export function materiallisteCsv(k: KostenErgebnis, zk?: ZubehoerKostenErgebnis, waehrung = "€"): string {
+  const zeilen: string[][] = [csvSpalten(waehrung)];
   for (const z of k.zeilen) {
     const m = z.material;
     const bedarf = bedarfDerZeile(z);
@@ -117,6 +122,8 @@ export interface MateriallisteExport {
   version: 1;
   exportiertAm: string;
   /** Summe über Schicht-Positionen UND Zubehör-Positionen (nur Zeilen mit Kosten). */
+  /** Zeichen der Währung, in der die Preise der Bibliothek gemeint sind (Einstellung, keine Umrechnung). Die Feldnamen `*_eur` bleiben aus Verträglichkeit. */
+  waehrung: string;
   summe_eur: number;
   summeSchichten_eur: number;
   summeZubehoer_eur: number;
@@ -154,13 +161,14 @@ export interface MateriallisteExport {
 }
 
 /** Materialliste als JSON-Objekt. `exportiertAm` kommt vom Aufrufer (ISO-Zeit), damit die Funktion rein bleibt. */
-export function materiallisteJson(k: KostenErgebnis, exportiertAm: string, zk?: ZubehoerKostenErgebnis): MateriallisteExport {
+export function materiallisteJson(k: KostenErgebnis, exportiertAm: string, zk?: ZubehoerKostenErgebnis, waehrung = "€"): MateriallisteExport {
   const g = gesamtKosten(k, zk);
   return {
     format: "metis-hpt",
     art: "materialliste",
     version: 1,
     exportiertAm,
+    waehrung,
     summe_eur: g.summe,
     summeSchichten_eur: g.summeSchichten,
     summeZubehoer_eur: g.summeZubehoer,

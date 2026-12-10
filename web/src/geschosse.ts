@@ -1,8 +1,8 @@
 import { computed } from "@preact/signals";
 import type { ElementOp, ElementRecord } from "../../shared/element.ts";
 import { newId } from "../../shared/id.ts";
-import { GESCHOSS, STANDARD_GESCHOSSE, type GeschossData } from "../../shared/model.ts";
-import { geschossId, setzeGeschoss } from "./state.ts";
+import { GESCHOSS, neuesGeschoss, STANDARD_GESCHOSSE, type GeschossData } from "../../shared/model.ts";
+import { geschossId, setzeGeschoss, werte } from "./state.ts";
 import * as sync from "./sync.ts";
 
 /**
@@ -49,23 +49,12 @@ export function geschossName(g: Geschoss | null): string {
   return d.name || d.kuerzel || "Geschoss ohne Namen";
 }
 
-/** Neues Geschoss oben anlegen und auswählen. Das erste bekommt die Standardwerte (Erdgeschoss). */
+/** Neues Geschoss oben anlegen und auswählen. Raumhöhe = Vorgabe aus den Einstellungen. */
 export function geschossAnlegen(): string {
   const alle = geschosse.peek();
   const oben = alle[alle.length - 1];
   const id = newId();
-  let daten: GeschossData;
-  const standard = STANDARD_GESCHOSSE[0];
-  if (!oben && standard) daten = { ...standard };
-  else {
-    const o = oben ? geschossDaten(oben) : null;
-    daten = {
-      name: "Neues Geschoss",
-      kuerzel: "G" + (alle.length + 1),
-      reihenfolge: (o?.reihenfolge ?? -1) + 1,
-      hoehe_cm: o?.hoehe_cm ?? 250,
-    };
-  }
+  const daten = neuesGeschoss(oben ? geschossDaten(oben) : null, alle.length, werte.peek().raumhoehe_cm);
   sync.put(id, GESCHOSS, daten);
   setzeGeschoss(id);
   return id;

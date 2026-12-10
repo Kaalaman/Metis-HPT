@@ -1,7 +1,8 @@
 import type { ObjektArt, WandBezug } from "../../../../shared/sketch/index.ts";
 import { ist3D } from "../../drei/index.ts";
 import { geschosse } from "../../geschosse.ts";
-import { auswahl, geschossId, setzeZeichnen, zeichnen } from "../../state.ts";
+import { auswahl, geschossId, setzeZeichnen, werte, zeichnen } from "../../state.ts";
+import type { WandArt } from "../../werte.ts";
 import { GeschossWahl, Klein, Knopf, Li, Liste, Reihe, Sec, Sel, ZahlFeld, F } from "../../ui/index.ts";
 import { fmt } from "../../ui/zahl.ts";
 import { raeume, skizze } from "./daten.ts";
@@ -12,6 +13,7 @@ import {
   setzeVorgaben,
   setzeWerkzeug,
   vorgaben,
+  wandDicke,
   waehle,
   waehleRaum,
   wandBezug,
@@ -40,7 +42,24 @@ function WerkzeugVorgaben() {
     felder = (
       <>
         <Sel label="Maßbezug" optionen={BEZUG} wert={wandBezug.value} onChange={(bezug) => setzeVorgaben({ wand: { ...v.wand, bezug } })} />
-        <ZahlFeld label="Dicke" wert={v.wand.dicke_cm} einheit="cm" min={1} max={200} onCommit={(n) => n != null && setzeVorgaben({ wand: { ...v.wand, dicke_cm: n } })} />
+        <Sel<WandArt>
+          label="Wandart"
+          optionen={[
+            ["aussen", "Außenwand"],
+            ["innen", "Innenwand"],
+          ]}
+          wert={v.wand.art}
+          onChange={(art) => setzeVorgaben({ wand: { ...v.wand, art, dicke_cm: null } })}
+        />
+        <ZahlFeld
+          label="Dicke"
+          wert={wandDicke.value}
+          einheit="cm"
+          min={1}
+          max={200}
+          leerErlaubt
+          onCommit={(n) => setzeVorgaben({ wand: { ...v.wand, dicke_cm: n } })}
+        />
         <ZahlFeld
           label="Höhe"
           wert={v.wand.hoehe_cm}
@@ -50,6 +69,9 @@ function WerkzeugVorgaben() {
           leerErlaubt
           onCommit={(n) => setzeVorgaben({ wand: { ...v.wand, hoehe_cm: n } })}
         />
+        <Klein>
+          Dicke leer = Vorgabe für {v.wand.art === "aussen" ? "Außenwände" : "Innenwände"} aus den Einstellungen ({werte.value[v.wand.art === "aussen" ? "wand_aussen_cm" : "wand_innen_cm"]} cm).
+        </Klein>
         <Klein>Höhe leer = Raumhöhe des Geschosses. Körper liegt {wandSeite.value === 1 ? "rechts" : "links"} der Zeichenrichtung, bis die Kette eine Ecke hat; die Leertaste kehrt um.</Klein>
       </>
     );

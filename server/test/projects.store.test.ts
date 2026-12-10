@@ -116,6 +116,16 @@ test("Projekt anlegen: Erster Stand mit Standard-Geschossen", (t) => {
   assert.deepEqual(getProject(db, p.id), p);
 });
 
+test("Projekt anlegen: Raumhöhe aus den Einstellungen ersetzt die des Erdgeschosses", (t) => {
+  const db = testDb(t);
+  const p = createProject(db, { name: "Testhaus", geschosshoehe_cm: 265 }, "Anna");
+  const elements = listElements(db, p.saves[0]!.id);
+  assert.deepEqual(
+    elements.map((e) => e.data),
+    STANDARD_GESCHOSSE.map((g) => ({ ...g, hoehe_cm: 265 })),
+  );
+});
+
 test("Projekt anlegen: leerer Name wird abgelehnt, zu langer gekürzt", (t) => {
   const db = testDb(t);
   assert.throws(() => createProject(db, { name: "   " }, "Anna"), isHttpError(400));

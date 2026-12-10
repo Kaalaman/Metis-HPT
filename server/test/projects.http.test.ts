@@ -108,6 +108,20 @@ test("Projekte: anlegen, auflisten, umbenennen, löschen", async (t) => {
   assert.deepEqual((await app.inject({ method: "GET", url: "/api/projects" })).json(), []);
 });
 
+test("Projekt anlegen mit Raumhöhe aus den Einstellungen", async (t) => {
+  const app = await testApp(t);
+  // Zahl von 1 bis 2000, sonst 400.
+  for (const geschosshoehe_cm of [0, 5000, "250"]) {
+    fehler(await app.inject({ method: "POST", url: "/api/projects", payload: { name: "X", geschosshoehe_cm } }), 400, "bad_request");
+  }
+  const res = await app.inject({ method: "POST", url: "/api/projects", payload: { name: "Mit Höhe", geschosshoehe_cm: 270 } });
+  assert.equal(res.statusCode, 200, res.body);
+  const p = res.json() as ProjectDto;
+  const exp = (await app.inject({ method: "GET", url: `/api/projects/${p.id}/export` })).json() as ProjectExport;
+  const geschosse = exp.projekt.saves[0]!.elements.filter((e) => e.type === "geschoss");
+  assert.deepEqual(geschosse.map((e) => (e.data as { hoehe_cm: number }).hoehe_cm), [270]);
+});
+
 test("Speicherstände: anlegen, kopieren, umbenennen, duplizieren, löschen", async (t) => {
   const app = await testApp(t);
   const p = await neuesProjekt(app);

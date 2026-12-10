@@ -9,7 +9,9 @@ import {
   seitenleistenZuruecksetzen,
   setzeEinstellungen,
   setzeNutzerName,
+  setzeWerte,
   setzeZeichnen,
+  werte,
   zeichnen,
   type Farbschema,
   type Massbezug,
@@ -31,8 +33,10 @@ import {
   toast,
   toastFehler,
   ZahlEingabe,
+  ZahlFeld,
 } from "../ui/index.ts";
 import { LIMITS } from "../../../shared/protocol.ts";
+import { GRENZEN, WAEHRUNGEN, type Waehrung } from "../werte.ts";
 import type { Ansicht } from "./typ.ts";
 
 /** Einstellungen: alles an einer Stelle, erreichbar von der Startseite. */
@@ -150,14 +154,77 @@ function Zeichnen() {
 }
 
 function Werte() {
+  const w = werte.value;
+  const G = GRENZEN;
   return (
     <>
       <Zeile titel="Längen" text="Einheit für Maße im Grundriss und an Flächen. Zurzeit fest: Zentimeter." spaeter />
       <Zeile titel="Schichtdicken" text="Einheit für Aufbauten. Zurzeit fest: Millimeter." spaeter />
-      <Zeile titel="Raumhöhe" text="Vorgabe für neue Geschosse. Zurzeit stellst du die Raumhöhe je Geschoss in der Geschosswahl ein." spaeter />
-      <Zeile titel="Wanddicken" text="Vorgabe für neue Außen- und Innenwände." spaeter />
-      <Zeile titel="Verschnitt" text="Vorgabe für Plattenmaterial und für übriges Material." spaeter />
-      <Zeile titel="Währung" text="Für Preise in Bibliothek und Materialübersicht." spaeter />
+      <Zeile titel="Raumhöhe" text="Vorgabe für neue Geschosse, auch für das Erdgeschoss eines neuen Projekts. Bestehende Geschosse änderst du in der Geschosswahl.">
+        <ZahlEingabe
+          label="Raumhöhe in cm"
+          wert={w.raumhoehe_cm}
+          einheit="cm"
+          min={G.raumhoehe_cm[0]}
+          max={G.raumhoehe_cm[1]}
+          onCommit={(n) => n != null && setzeWerte({ raumhoehe_cm: n })}
+        />
+      </Zeile>
+      <Zeile titel="Wanddicken" text="Vorgabe für neue Wände. Im Wandwerkzeug wählst du Außen- oder Innenwand; dort lässt sich die Dicke für die nächsten Wände auch abweichend eintragen.">
+        <div style="display:flex;flex-direction:column;gap:6px;min-width:220px">
+          <ZahlFeld
+            label="Außenwand"
+            wert={w.wand_aussen_cm}
+            einheit="cm"
+            min={G.wand_cm[0]}
+            max={G.wand_cm[1]}
+            onCommit={(n) => n != null && setzeWerte({ wand_aussen_cm: n })}
+          />
+          <ZahlFeld
+            label="Innenwand"
+            wert={w.wand_innen_cm}
+            einheit="cm"
+            min={G.wand_cm[0]}
+            max={G.wand_cm[1]}
+            onCommit={(n) => n != null && setzeWerte({ wand_innen_cm: n })}
+          />
+        </div>
+      </Zeile>
+      <Zeile
+        titel="Verschnitt"
+        text="Zuschlag in der Materialübersicht für Material, das selbst keinen Verschnitt hinterlegt hat. Leer = kein Zuschlag. Mit Verlegeplan zählt bei Platten der echte Verschnitt des Plans."
+      >
+        <div style="display:flex;flex-direction:column;gap:6px;min-width:220px">
+          <ZahlFeld
+            label="Platten"
+            wert={w.verschnitt_platten_prozent}
+            einheit="%"
+            min={G.verschnitt_prozent[0]}
+            max={G.verschnitt_prozent[1]}
+            nachkomma={1}
+            leerErlaubt
+            onCommit={(n) => setzeWerte({ verschnitt_platten_prozent: n })}
+          />
+          <ZahlFeld
+            label="Übriges"
+            wert={w.verschnitt_uebrige_prozent}
+            einheit="%"
+            min={G.verschnitt_prozent[0]}
+            max={G.verschnitt_prozent[1]}
+            nachkomma={1}
+            leerErlaubt
+            onCommit={(n) => setzeWerte({ verschnitt_uebrige_prozent: n })}
+          />
+        </div>
+      </Zeile>
+      <Zeile titel="Währung" text="Zeichen für Preise und Kosten in Materialübersicht und Export. Es wird nichts umgerechnet: Die Preise der Bibliothek gelten als in dieser Währung eingetragen.">
+        <Auswahl<Waehrung>
+          label="Währung"
+          optionen={(Object.keys(WAEHRUNGEN) as Waehrung[]).map((k) => [k, `${WAEHRUNGEN[k].name} (${WAEHRUNGEN[k].zeichen})`] as const)}
+          wert={w.waehrung}
+          onChange={(waehrung) => setzeWerte({ waehrung })}
+        />
+      </Zeile>
     </>
   );
 }
@@ -260,7 +327,7 @@ const INHALT: Record<Kategorie, () => ComponentChildren> = {
 const UNTERTITEL: Record<Kategorie, string> = {
   darstellung: "",
   zeichnen: "Wird auf diesem Gerät gemerkt und gilt für den Grundriss-Editor.",
-  werte: "Noch ohne Wirkung",
+  werte: "Wird auf diesem Gerät gemerkt und gilt für neue Geschosse, neue Wände und die Materialübersicht.",
   nutzer: "",
   daten: "",
 };
@@ -298,7 +365,7 @@ function Mitte() {
 
 function Rechts() {
   const k = kategorie.value;
-  const lokal = k === "darstellung" || k === "nutzer" || k === "zeichnen";
+  const lokal = k === "darstellung" || k === "nutzer" || k === "zeichnen" || k === "werte";
   return (
     <P
       art="Einstellungen"
@@ -310,7 +377,7 @@ function Rechts() {
       }
     >
       <Klein>Alle Einstellungen der App stehen hier an einer Stelle. In den Planungsansichten gibt es keine versteckten Optionen.</Klein>
-      <Kv name="Gilt für">{k === "werte" ? "noch offen" : lokal ? "dich, auf diesem Gerät" : "alle Nutzer"}</Kv>
+      <Kv name="Gilt für">{lokal ? "dich, auf diesem Gerät" : "alle Nutzer"}</Kv>
       <Hinweis>Was mit „kommt später“ markiert ist, hat noch keine Wirkung und deshalb auch kein Eingabefeld.</Hinweis>
     </P>
   );

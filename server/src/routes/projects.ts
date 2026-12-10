@@ -3,6 +3,7 @@ import type { ProjectDto, ProjectExport, SaveDto, UserDto } from "../../../share
 import { LIMITS } from "../../../shared/protocol.ts";
 import {
   badRequest,
+  optionalNumber,
   optionalString,
   requireString,
   userOf,
@@ -89,6 +90,7 @@ export async function projectRoutes(app: FastifyInstance, ctx: AppContext): Prom
       {
         name: requireString(body, "name", NAME_MAX),
         description: optionalString(body, "description", TEXT_MAX),
+        geschosshoehe_cm: optionalNumber(body, "geschosshoehe_cm", 1, 2000),
       },
       userOf(request),
     );

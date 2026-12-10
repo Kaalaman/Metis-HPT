@@ -406,3 +406,41 @@ test("Platten mit Verlegeplan: Menge und Kosten nach gekauften Platten, Netto da
   // Andere Verlegearten tragen kein Kennzeichen.
   assert.equal(berechneMengen([boden("a", "Raum A", 7.2)], bib(PLATTE, SCHUETT)).materialien.find((x) => x.materialId === SCHUETT.id)!.plattenKauf, undefined);
 });
+
+test("Verschnitt-Vorgabe aus den Einstellungen: nur ohne eigenen Wert, getrennt nach Platten und übrigem Material", () => {
+  const flaechen = [boden("a", "Raum A", 7.2), boden("b", "Raum B", 10)];
+  const ohne = { ...PLATTE, verarbeitung: {} };
+  const vorgabe = { platten: 5, uebrige: 3 };
+  // Platte ohne eigenen Wert → Vorgabe für Platten; Schüttung → Vorgabe für übriges Material.
+  const A = berechneMengen(flaechen, bib(ohne, SCHUETT), { verschnitt_vorgabe: vorgabe });
+  const p = A.materialien.find((x) => x.materialId === PLATTE.id)!;
+  const s = A.materialien.find((x) => x.materialId === SCHUETT.id)!;
+  assert.equal(p.verschnitt_prozent, 5);
+  assert.equal(p.verschnittQuelle, "vorgabe");
+  nah(p.brutto_m2, 17.2 * 1.05);
+  assert.equal(s.verschnitt_prozent, 3);
+  assert.equal(s.verschnittQuelle, "vorgabe");
+  assert.ok(!s.hinweise.includes("kein Zuschlag hinterlegt"));
+  // Wert des Materials (10 %) geht vor; eingestellter Wert geht vor beiden.
+  const B = berechneMengen(flaechen, bib(PLATTE, SCHUETT), { verschnitt_vorgabe: vorgabe, verschnitt_prozent: { [SCHUETT.id]: 0 } });
+  assert.equal(B.materialien.find((x) => x.materialId === PLATTE.id)!.verschnittQuelle, "material");
+  assert.equal(B.materialien.find((x) => x.materialId === PLATTE.id)!.verschnitt_prozent, 10);
+  assert.equal(B.materialien.find((x) => x.materialId === SCHUETT.id)!.verschnittQuelle, "eingestellt");
+  // Vorgabe leer (null) → wie bisher 0 % mit Kennzeichen.
+  const C = berechneMengen(flaechen, bib(ohne, SCHUETT), { verschnitt_vorgabe: { platten: null, uebrige: 3 } });
+  assert.equal(C.materialien.find((x) => x.materialId === PLATTE.id)!.verschnittQuelle, "keine");
+  assert.equal(C.materialien.find((x) => x.materialId === PLATTE.id)!.verschnitt_prozent, 0);
+});
+
+test("Währung: Preiseinheit mit anderem Zeichen, Kopfzeile und JSON mit eingestellter Währung", () => {
+  for (const text of ["CHF/m²", "chf / m2", "$/m²", "USD/m²", "£/m²", "GBP/m²", "Fr./m²"]) {
+    assert.equal(lesePreisEinheit(text)?.einheit, "m2", text);
+  }
+  const m = bib(PLATTE, SCHUETT);
+  const k = berechneKosten(berechneMengen([boden("a", "Raum A", 7.2)], m), m);
+  const kopf = materiallisteCsv(k, undefined, "CHF").slice(1).split("\r\n")[0]!;
+  assert.ok(kopf.includes(";Preis CHF;Preiseinheit;Kosten CHF;"), kopf);
+  assert.ok(materiallisteCsv(k).includes(";Preis €;Preiseinheit;Kosten €;"));
+  assert.equal(materiallisteJson(k, "2000-01-01T00:00:00.000Z", undefined, "$").waehrung, "$");
+  assert.equal(materiallisteJson(k, "2000-01-01T00:00:00.000Z").waehrung, "€");
+});

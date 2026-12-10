@@ -1,5 +1,41 @@
 [
   {
+    "version": "0.17.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Einstellungen: Raumhöhe für neue Geschosse",
+        "beschreibung": "Unter „Einheiten und Standardwerte“ einstellbar (vorbelegt 250 cm wie bisher). Gilt für das Erdgeschoss eines neuen Projekts und für jedes neu angelegte Geschoss; bestehende Geschosse bleiben.",
+        "art": "neu",
+        "link": "#/einstellungen"
+      },
+      {
+        "titel": "Einstellungen: Wanddicken für Außen- und Innenwände",
+        "beschreibung": "Zwei Vorgaben (vorbelegt je 20 cm wie bisher). Im Wandwerkzeug wählst du Außen- oder Innenwand; die Dicke kommt aus den Einstellungen und lässt sich dort für die nächsten Wände abweichend eintragen, leer = wieder die Vorgabe.",
+        "art": "neu",
+        "link": "#/einstellungen"
+      },
+      {
+        "titel": "Einstellungen: Verschnitt-Vorgabe",
+        "beschreibung": "Zuschlag für Plattenmaterial und für übriges Material, wenn das Material selbst keinen Verschnitt hinterlegt hat (vorbelegt leer = kein Zuschlag wie bisher). In der Materialübersicht steht als Quelle „Vorgabe“; ein Wert des Materials und ein in der Übersicht eingestellter Wert gehen vor.",
+        "art": "neu",
+        "link": "#/einstellungen"
+      },
+      {
+        "titel": "Einstellungen: Währung",
+        "beschreibung": "Euro, Schweizer Franken, US-Dollar oder Pfund für die Anzeige von Preisen und Kosten in Materialübersicht und Export (Spaltenköpfe, Feld „waehrung“ im JSON). Es wird nichts umgerechnet. Preiseinheiten wie „CHF/m²“, „$/m²“ oder „£/m²“ werden jetzt erkannt.",
+        "art": "neu",
+        "link": "#/einstellungen"
+      },
+      {
+        "titel": "Neues Geschoss übernimmt die eingestellte Raumhöhe",
+        "beschreibung": "Bisher bekam ein neues Geschoss die Raumhöhe des Geschosses darunter.",
+        "art": "geaendert",
+        "link": "#/einstellungen"
+      }
+    ]
+  },
+  {
     "version": "0.16.0",
     "datum": "2026-12-10",
     "eintraege": [

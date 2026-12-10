@@ -25,6 +25,7 @@ import {
   taste,
   tasteAuf,
   vorgaben,
+  wandDicke,
   waehle,
   waehleRaum,
   wandBezug,
@@ -130,7 +131,7 @@ function Vorschau() {
     const start = ziel.start;
     const koerper =
       w === "wand" && start && ziel.laenge > 0.5
-        ? wandPolygonEinfach(start, ziel.punkt, { dicke_cm: v.dicke_cm, hoehe_cm: v.hoehe_cm, bezug: wandBezug.value, seite: ziel.seite })
+        ? wandPolygonEinfach(start, ziel.punkt, { dicke_cm: wandDicke.value, hoehe_cm: v.hoehe_cm, bezug: wandBezug.value, seite: ziel.seite })
         : null;
     return (
       <g class="gr-vorschau">

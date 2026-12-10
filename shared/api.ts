@@ -11,7 +11,8 @@ import type { Verlegeregel } from "./verlegeregeln.ts";
  *
  * Projekte und Speicherstände
  *   GET    /api/projects                       → ProjectDto[]
- *   POST   /api/projects                       { name, description? } → ProjectDto (mit einem leeren Speicherstand "Erster Stand")
+ *   POST   /api/projects                       { name, description?, geschosshoehe_cm? } → ProjectDto (mit einem leeren Speicherstand "Erster Stand",
+ *                                              darin das Erdgeschoss; geschosshoehe_cm ersetzt dessen Raumhöhe)
  *   PATCH  /api/projects/:id                   { name?, description? } → ProjectDto
  *   DELETE /api/projects/:id                   → 204
  *   POST   /api/projects/:id/duplicate         → ProjectDto (Kopie mit allen Speicherständen, Name + " (Kopie)")

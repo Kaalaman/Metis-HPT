@@ -1,5 +1,6 @@
 import { computed, effect, signal } from "@preact/signals";
 import { LIMITS } from "../../shared/protocol.ts";
+import { normiereWerte, STANDARD_WERTE, waehrungsZeichen, type StandardWerte } from "./werte.ts";
 
 /**
  * Zustand der Oberfläche als Signale: Ansicht (über den URL-Hash), aktuelles
@@ -211,6 +212,8 @@ export interface Einstellungen {
   breiteLinks: number;
   breiteRechts: number;
   zeichnen: ZeichenEinstellungen;
+  /** Einheiten und Standardwerte (Vorgaben für neue Geschosse und Wände, Verschnitt, Währung). */
+  werte: StandardWerte;
 }
 
 export const STANDARD_EINSTELLUNGEN: Einstellungen = {
@@ -221,6 +224,7 @@ export const STANDARD_EINSTELLUNGEN: Einstellungen = {
   breiteLinks: 0,
   breiteRechts: 0,
   zeichnen: { raster_cm: 10, winkelfang_grad: 15, massbezug: "innen", autoBedingungen: true },
+  werte: STANDARD_WERTE,
 };
 
 function ladeEinstellungen(): Einstellungen {
@@ -242,6 +246,7 @@ function ladeEinstellungen(): Einstellungen {
       massbezug: z.massbezug === "achse" || z.massbezug === "aussen" ? z.massbezug : "innen",
       autoBedingungen: z.autoBedingungen !== false,
     },
+    werte: normiereWerte(g.werte),
   };
 }
 
@@ -255,6 +260,15 @@ export function setzeEinstellungen(teil: Partial<Einstellungen>): void {
 
 export function setzeZeichnen(teil: Partial<ZeichenEinstellungen>): void {
   setzeEinstellungen({ zeichnen: { ...einstellungen.peek().zeichnen, ...teil } });
+}
+
+/** Einheiten und Standardwerte. */
+export const werte = computed(() => einstellungen.value.werte);
+/** Zeichen der eingestellten Währung, z. B. "€". Nur Anzeige, keine Umrechnung. */
+export const waehrung = computed(() => waehrungsZeichen(einstellungen.value.werte));
+
+export function setzeWerte(teil: Partial<StandardWerte>): void {
+  setzeEinstellungen({ werte: { ...einstellungen.peek().werte, ...teil } });
 }
 
 export function seitenleistenZuruecksetzen(): void {

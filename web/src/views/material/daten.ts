@@ -1,7 +1,8 @@
 import { computed, effect, signal } from "@preact/signals";
 import { bauphysikZeilen, berechneKosten, berechneMengen, berechneZubehoerKosten, gesamtKosten, summiereZubehoer } from "../../../../shared/mengen/index.ts";
 import { ladeProjekte, findeProjekt, findeSave, projekteStand } from "../../projekte.ts";
-import { projektId, saveId } from "../../state.ts";
+import { projektId, saveId, waehrung, werte } from "../../state.ts";
+import { verschnittVorgabe } from "../../werte.ts";
 import { toast, toastFehler } from "../../ui/index.ts";
 import {
   ALLES,
@@ -72,7 +73,10 @@ const material = (id: string) => quelle.materialVon(id);
 
 export const mengen = computed(() => {
   const ids = new Set(flaechenGewaehlt.value.map((f) => f.id));
-  return berechneMengen(quelle.mengenFlaechenFuer(ids), material, { verschnitt_prozent: auswahl.value.verschnitt });
+  return berechneMengen(quelle.mengenFlaechenFuer(ids), material, {
+    verschnitt_prozent: auswahl.value.verschnitt,
+    verschnitt_vorgabe: verschnittVorgabe(werte.value),
+  });
 });
 
 export const kosten = computed(() => berechneKosten(mengen.value, material));
@@ -140,7 +144,7 @@ export function exportiere(art: "csv" | "json"): void {
     const k = kosten.peek();
     const inst = installation.peek().zeilen;
     const zub = zubehoer.peek();
-    const zusatz = { zubehoerKosten: zubehoerKosten.peek(), bauphysik: bauphysik.peek() };
+    const zusatz = { zubehoerKosten: zubehoerKosten.peek(), bauphysik: bauphysik.peek(), waehrung: waehrung.peek() };
     if (art === "csv") ladeDatei(name, listeCsv(k, inst, zub, zusatz), "text/csv;charset=utf-8");
     else {
       const daten = listeJson(k, inst, { exportiertAm: jetzt.toISOString(), ...n, ohneAufbau: mengen.peek().ohneAufbau, zubehoer: zub, ...zusatz });

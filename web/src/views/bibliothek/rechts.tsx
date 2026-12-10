@@ -1,3 +1,4 @@
+import { waehrung } from "../../state.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { UEBERGANG_KENNZEICHNUNG, UEBERGANGSWIDERSTAENDE, vorgabeWaermestrom, WAERMESTROM_NAME } from "../../../../shared/bauphysik/index.ts";
 import {
@@ -350,7 +351,7 @@ function MaterialRechts(p: { m: MaterialRecord }) {
 
       <Titel>Preis (nur Material)</Titel>
       <Nz label="Preis" wert={m.preis?.wert} onCommit={(w) => preis({ wert: w })} />
-      <F label="Einheit" value={m.preis?.einheit ?? ""} maxLength={40} placeholder="z. B. €/m²" onCommit={(t) => preis({ einheit: textOderNull(t) })} />
+      <F label="Einheit" value={m.preis?.einheit ?? ""} maxLength={40} placeholder={`z. B. ${waehrung.value}/m²`} onCommit={(t) => preis({ einheit: textOderNull(t) })} />
       <F label="Stand" value={m.preis?.stand ?? ""} maxLength={40} placeholder="z. B. 2026-12" onCommit={(t) => preis({ stand: textOderNull(t) })} />
       <F label="Quelle" value={m.preis?.quelle_url ?? ""} maxLength={2000} placeholder="https://…" onCommit={(t) => preis({ quelle_url: textOderNull(t) })} />
 

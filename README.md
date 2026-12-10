@@ -75,6 +75,9 @@ Nach den ersten Tests ergänzt:
 - Grundriss und Fläche bedienen sich gleich: dieselbe Zeichenfläche (Zoom, Verschieben, Raster), Werkzeuge mit
   denselben Tasten (Auswahl V, Hilfslinie H, Maß D; in der Fläche Aussparung A), Esc/Enter/Doppelklick/Rücktaste/Alt
   wie beim Wandzeichnen.
+- Einstellungen „Einheiten und Standardwerte“: Raumhöhe für neue Geschosse, Wanddicken für Außen- und Innenwände
+  (Wahl im Wandwerkzeug), Verschnitt-Vorgabe für Platten und übriges Material, Währungszeichen für Preise. Gemerkt je
+  Gerät (`web/src/werte.ts`). Die Einheiten für Längen (cm) und Schichtdicken (mm) sind noch fest.
 - Installation in Wand und Decke: Leitungen tragen eine Höhe je Stützpunkt (gerechnet als Strecke im Raum,
   senkrechte Stücke an derselben Stelle), Senkrechte zu Symbolen mit Montagehöhe am Leitungsende werden ergänzt,
   Fang auf die Wandmitte, Hinweis bei Abschnitten frei im Raum; 3D zeigt die Leitungen auf ihrer Höhe.

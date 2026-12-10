@@ -3,7 +3,7 @@ import { useEffect } from "preact/hooks";
 import type { ProjectDto, SaveDto } from "../../../shared/api.ts";
 import * as api from "../api.ts";
 import { ladeProjekte, projekte, projekteFehler, projekteStand, setzeProjekt, setzeSave } from "../projekte.ts";
-import { oeffneSpeicherstand } from "../state.ts";
+import { oeffneSpeicherstand, werte } from "../state.ts";
 import { StartBereiche } from "./start/bereiche.tsx";
 import { anzahl, bestaetige, F, fmtDatum, Klein, Knopf, Li, Liste, P, Reihe, Sec, toast, toastFehler } from "../ui/index.ts";
 import type { Ansicht } from "./typ.ts";
@@ -61,7 +61,7 @@ function oeffne(p: ProjectDto, s: SaveDto | undefined | null): void {
 
 const neuesProjekt = () =>
   tu(async () => {
-    const p = await api.createProject({ name: "Neues Projekt" });
+    const p = await api.createProject({ name: "Neues Projekt", geschosshoehe_cm: werte.peek().raumhoehe_cm });
     await ladeProjekte();
     waehleProjekt(p.id);
     toast("Projekt angelegt. Den Namen änderst du rechts.");

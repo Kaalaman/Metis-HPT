@@ -1,3 +1,4 @@
+import { waehrung } from "../../state.ts";
 import { VERLEGEART_NAME } from "../../../../shared/library.ts";
 import { EINHEIT_NAME, mengeText } from "../../../../shared/mengen/index.ts";
 import { fmt, Klein, Knopf, Kv, P, ZahlFeld } from "../../ui/index.ts";
@@ -88,6 +89,7 @@ export function Rechts() {
         <Klein>
           Quelle: {VERSCHNITT_QUELLE_TEXT[m.verschnittQuelle]}
           {m.verschnittQuelle === "keine" ? " (kein Zuschlag hinterlegt, gerechnet mit 0 %)" : ""}
+          {m.verschnittQuelle === "vorgabe" ? ` aus den Einstellungen für ${m.verlegeart === "platten" ? "Plattenmaterial" : "übriges Material"}` : ""}
           {m.verschnittQuelle === "eingestellt" ? " – gilt nur in dieser Übersicht auf diesem Gerät" : ""}
         </Klein>
         {m.verschnittQuelle === "eingestellt" ? (
@@ -129,7 +131,7 @@ export function Rechts() {
             {fmt(z.menge, z.einheit === "stueck" ? 0 : z.einheit === "m3" ? 3 : 2)} {EINHEIT_NAME[z.einheit]}
           </Kv>
         ) : null}
-        <Kv name="Kosten">{z.kosten != null ? `${fmt(z.kosten, 2)} €` : ohneKostenText(z)}</Kv>
+        <Kv name="Kosten">{z.kosten != null ? `${fmt(z.kosten, 2)} ${waehrung.value}` : ohneKostenText(z)}</Kv>
         <Klein>Nur Materialpreis, keine Lohnkosten.</Klein>
         {preisUrl ? (
           <a class="mat-pquelle" href={preisUrl} target="_blank" rel="noopener noreferrer" title="Preisquelle (öffnet in neuem Fenster)">

@@ -48,7 +48,8 @@ import {
   type Vec,
   type WandBezug,
 } from "../../../../shared/sketch/index.ts";
-import { auswahl, geschossId, setzeAuswahl, zeichnen } from "../../state.ts";
+import { auswahl, geschossId, setzeAuswahl, werte, zeichnen } from "../../state.ts";
+import { wandDickeVorgabe, type WandArt } from "../../werte.ts";
 import { toast } from "../../ui/toast.tsx";
 import {
   beschaeftigt,
@@ -95,7 +96,15 @@ const OBJEKT_ARTEN: readonly ObjektArt[] = ["moebel", "treppe", "kamin", "schach
 export const istObjektWerkzeug = (w: Werkzeug): w is ObjektArt => (OBJEKT_ARTEN as readonly string[]).includes(w);
 
 export interface Vorgaben {
-  wand: { dicke_cm: number; hoehe_cm: number | null; /** null = Maßbezug aus den Einstellungen. */ bezug: WandBezug | null };
+  wand: {
+    /** Außen- oder Innenwand: wählt die Dicke aus den Einstellungen. */
+    art: WandArt;
+    /** Eigene Dicke im Werkzeug; null = Vorgabe der Wandart aus den Einstellungen. */
+    dicke_cm: number | null;
+    hoehe_cm: number | null;
+    /** null = Maßbezug aus den Einstellungen. */
+    bezug: WandBezug | null;
+  };
   tuer: { breite_cm: number; hoehe_cm: number };
   fenster: { breite_cm: number; hoehe_cm: number; bruestung_cm: number };
   objekt: Record<ObjektArt, { name: string; breite_cm: number; tiefe_cm: number }>;
@@ -103,7 +112,7 @@ export interface Vorgaben {
 
 /** Startwerte für neue Bauteile. Reine Eingabe-Vorgaben, links beim Werkzeug änderbar. */
 export const vorgaben = signal<Vorgaben>({
-  wand: { dicke_cm: 20, hoehe_cm: null, bezug: null },
+  wand: { art: "aussen", dicke_cm: null, hoehe_cm: null, bezug: null },
   tuer: { breite_cm: 90, hoehe_cm: 200 },
   fenster: { breite_cm: 120, hoehe_cm: 120, bruestung_cm: 90 },
   objekt: {
@@ -119,6 +128,8 @@ export function setzeVorgaben(teil: Partial<Vorgaben>): void {
 }
 
 export const wandBezug = computed<WandBezug>(() => vorgaben.value.wand.bezug ?? zeichnen.value.massbezug);
+/** Dicke der nächsten Wand: eigene Eingabe, sonst Vorgabe für Außen- bzw. Innenwand aus den Einstellungen. */
+export const wandDicke = computed<number>(() => wandDickeVorgabe(werte.value, vorgaben.value.wand.art, vorgaben.value.wand.dicke_cm));
 
 // ---------------------------------------------------------------- Auswahl
 
@@ -446,7 +457,7 @@ function kettenVorgabe() {
   const v = vorgaben.peek().wand;
   return {
     art: werkzeug.peek() === "hilfslinie" ? ("hilfslinie" as const) : ("wand" as const),
-    wand: { dicke_cm: v.dicke_cm, hoehe_cm: v.hoehe_cm, bezug: wandBezug.peek(), seite: wandSeite.peek() },
+    wand: { dicke_cm: wandDicke.peek(), hoehe_cm: v.hoehe_cm, bezug: wandBezug.peek(), seite: wandSeite.peek() },
     autoBedingungen: zeichnen.peek().autoBedingungen,
   };
 }

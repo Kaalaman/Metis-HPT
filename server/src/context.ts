@@ -67,6 +67,16 @@ export function optionalString(body: unknown, field: string, maxLength = 2000): 
   return value.trim().slice(0, maxLength);
 }
 
+/** Liest eine freiwillige Zahl im Bereich [min, max]; undefined, wenn sie fehlt. */
+export function optionalNumber(body: unknown, field: string, min: number, max: number): number | undefined {
+  const value = (body as Record<string, unknown> | null | undefined)?.[field];
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) {
+    throw badRequest(`Feld "${field}" muss eine Zahl von ${min} bis ${max} sein.`);
+  }
+  return value;
+}
+
 export function sendError(reply: FastifyReply, error: HttpError): FastifyReply {
   const body: ApiError = { error: { code: error.code, message: error.message } };
   return reply.status(error.status).send(body);

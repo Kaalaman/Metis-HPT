@@ -190,6 +190,7 @@ export const HERKUNFT_TEXT: Record<MengenHerkunft, string> = {
 export const VERSCHNITT_QUELLE_TEXT: Record<MaterialMenge["verschnittQuelle"], string> = {
   eingestellt: "eingestellt",
   material: "Material",
+  vorgabe: "Vorgabe",
   keine: "keiner",
 };
 
@@ -388,6 +389,8 @@ export interface ListeZusatz {
   zubehoerKosten?: ZubehoerKostenErgebnis;
   /** Bauphysik je verwendetem Aufbau (eigener Abschnitt). */
   bauphysik?: readonly BauphysikZeile[];
+  /** Zeichen der eingestellten Währung für Preis- und Kostenspalten; Standard "€". */
+  waehrung?: string;
 }
 
 /**
@@ -396,7 +399,7 @@ export interface ListeZusatz {
  * Verlegeregeln (alle, mit Rechenweg), Installation, Bauphysik je Aufbau. Leere Blöcke entfallen.
  */
 export function listeCsv(k: KostenErgebnis, installation: readonly AuswertungsZeile[], zubehoer: readonly ZubehoerZeile[] = [], zusatz: ListeZusatz = {}): string {
-  let csv = materiallisteCsv(k, zusatz.zubehoerKosten);
+  let csv = materiallisteCsv(k, zusatz.zubehoerKosten, zusatz.waehrung);
   // Zubehör aus Verlegeregeln als eigener Block: Rechenweg und Herkunft; Kosten stehen oben, wenn ein Material zugeordnet ist.
   if (zubehoer.length > 0) csv += "\r\n" + zubehoerCsvBlock(zubehoer, new Set((zusatz.zubehoerKosten?.zeilen ?? []).map((x) => x.schluessel)));
   if (installation.length > 0) csv += "\r\n" + installationCsvBlock(installation);
@@ -441,10 +444,11 @@ export function listeJson(
     zubehoer?: readonly ZubehoerZeile[];
     zubehoerKosten?: ZubehoerKostenErgebnis;
     bauphysik?: readonly BauphysikZeile[];
+    waehrung?: string;
   },
 ): ListeExport {
   return {
-    ...materiallisteJson(k, kopf.exportiertAm, kopf.zubehoerKosten),
+    ...materiallisteJson(k, kopf.exportiertAm, kopf.zubehoerKosten, kopf.waehrung),
     projekt: kopf.projekt,
     speicherstand: kopf.speicherstand,
     kostenHinweis: KOSTEN_HINWEIS,

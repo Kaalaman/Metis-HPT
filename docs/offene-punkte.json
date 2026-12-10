@@ -417,7 +417,7 @@
     "titel": "Einstellungen mit dem Vermerk „kommt später“ haben keine Wirkung",
     "art": "einschraenkung",
     "bereich": "Einstellungen",
-    "beschreibung": "Ohne Eingabefeld sind: Standard für 3D, Einheiten für Längen und Schichtdicken, Vorgaben für Raumhöhe, Wanddicken, Verschnitt und Währung, eigene Farbe, Sicherung, Wiederherstellen, automatische Sicherung.",
+    "beschreibung": "Ohne Eingabefeld sind: Standard für 3D, Einheiten für Längen und Schichtdicken (zurzeit fest cm bzw. mm), eigene Farbe, Sicherung, Wiederherstellen, automatische Sicherung. Raumhöhe, Wanddicken, Verschnitt und Währung sind seit 0.17.0 einstellbar.",
     "link": "#/einstellungen",
     "seit_version": "0.2.0"
   },
@@ -616,5 +616,23 @@
     "beschreibung": "Seit 0.16 arbeiten beide Zeichner mit denselben Werkzeugtasten, Zoom und Raster. Noch unterschiedlich: Die Fläche kennt keine Mehrfachauswahl mit Umschalt; ihre Werkzeuge gibt es nur im Modus „Fläche bearbeiten“; Maße der Fläche sind Felder rechts, keine Maßlinien in der Zeichnung; Abstände nur von Aussparungs-Ecken zum umschließenden Rechteck; die Leertaste verschiebt in der Fläche nur (im Grundriss kehrt sie beim Zeichnen die Wandseite um); eine Hilfslinien-Kette der Fläche sind einzelne Strecken ohne gemeinsame Punkte. Im Browser geprüft: Zoom, Aussparung mit Rücktaste, Hilfslinien-Kette, Maß an Kante und Diagonale, Rücktaste im Grundriss. Nicht durchgespielt: Abstand über das Maß-Werkzeug, Verlegeplan-Startpunkt mit Zoom.",
     "link": "#/p/{projekt}/s/{stand}/raum",
     "seit_version": "0.16.0"
+  },
+  {
+    "id": "standardwerte-geraet",
+    "titel": "Standardwerte gelten je Gerät, Währung ist nur ein Zeichen",
+    "art": "einschraenkung",
+    "bereich": "Einstellungen",
+    "beschreibung": "Raumhöhe, Wanddicken, Verschnitt und Währung merkt sich der Browser wie die Zeichen-Einstellungen; zwei Nutzer können also verschiedene Vorgaben haben. Die Währung ändert nur das angezeigte Zeichen in Materialübersicht und Export, rechnet nichts um und ändert keine Preiseinheit der Bibliothek (dort steht weiter, was eingetragen ist, z. B. „€/m²“). Ob die Währung besser je Projekt oder für alle gelten soll, ist zu entscheiden. Vorbelegung nur aus bisher festen Werten (Raumhöhe 250 cm, Wanddicke 20 cm für Außen- und Innenwand, kein Verschnittzuschlag, Euro), keine Norm- oder Herstellerwerte.",
+    "link": "#/einstellungen",
+    "seit_version": "0.17.0"
+  },
+  {
+    "id": "standardwerte-browser",
+    "titel": "Standardwerte im Browser nur teilweise geprüft",
+    "art": "pruefen",
+    "bereich": "Einstellungen",
+    "beschreibung": "Im Browser geprüft: Werte eintragen und merken, neues Projekt mit eingestellter Raumhöhe des Erdgeschosses, „Neues Geschoss“ mit eingestellter Raumhöhe, Wandwerkzeug mit Wahl Außen-/Innenwand und gespeicherter Dicke. Nicht durchgespielt: Verschnitt-Vorgabe und Währungszeichen in der Materialübersicht und im Export (nur durch Tests geprüft). Neu: Ein weiteres Geschoss bekommt die eingestellte Raumhöhe statt der des Geschosses darunter.",
+    "link": "#/einstellungen",
+    "seit_version": "0.17.0"
   }
 ]
