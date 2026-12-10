@@ -266,6 +266,17 @@ export interface SystemOptionen {
   geometrieErzwingen?: boolean;
 }
 
+/** Prüfgrenzen, deren Quelle je Grenze abweichen kann (z. B. "Hersteller (Beleg 2)" neben einer eigenen Voreinstellung). */
+export type GrenzSchluessel = "randabstand_mm" | "leistenStossfuge_mm" | "leistenWandabstandMin_mm" | "plattenVersatzMin_mm" | "leistenVersatzMin_mm" | "leistenJeM2" | "randreiheMindestbreite_mm";
+
+/**
+ * Prüfgrenzen mit eigener Quelle je Grenze (Ergänzung zum Original): Steht für eine Grenze ein
+ * Eintrag in `quellen`, erscheint er in der Klammer hinter dem Hinweis; sonst gilt `quelle`.
+ */
+export interface PruefgrenzenMitQuellen extends Pruefgrenzen {
+  quellen?: Partial<Record<GrenzSchluessel, string>>;
+}
+
 const KEINE_GRENZEN: Pruefgrenzen = {
   quelle: "",
   randabstand_mm: null,
@@ -278,10 +289,11 @@ const KEINE_GRENZEN: Pruefgrenzen = {
 };
 
 /** Original: compute */
-export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pruefgrenzen | null = null, opt: SystemOptionen = {}): SystemErgebnis | SystemFehler {
+export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: PruefgrenzenMitQuellen | null = null, opt: SystemOptionen = {}): SystemErgebnis | SystemFehler {
   const schnell = !!opt.schnell;
-  const gz = grenzen ?? KEINE_GRENZEN;
-  const quelle = gz.quelle;
+  const gz: PruefgrenzenMitQuellen = grenzen ?? KEINE_GRENZEN;
+  /** Quelle einer Grenze: die eigene, sonst die allgemeine (Original: sys.src). */
+  const quelleVon = (k?: GrenzSchluessel): string => (k ? gz.quellen?.[k] : undefined) ?? gz.quelle;
   const warn: string[] = [];
   if (!raum.punkte || raum.punkte.length < 3) return { ok: false, grund: "Noch kein Raum gezeichnet." };
   const swap = p.reihenrichtung === "y";
@@ -627,16 +639,21 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
   const edge = (umfang(rawRoom) + rawObs.reduce((s, o) => s + umfang(o), 0)) / 1000;
 
   // Hinweise
-  const klammer = (zusatz = ""): string => " (" + quelle + zusatz + ").";
-  if (gz.randabstand_mm && (gap < gz.randabstand_mm[0] || gap > gz.randabstand_mm[1])) warn.push("Randabstand außerhalb " + gz.randabstand_mm.join("–") + " mm" + klammer());
+  // Klammer mit der Quelle der Grenze; ohne Quelle (keine Prüfgrenzen übergeben) entfällt sie.
+  const klammer = (k?: GrenzSchluessel, zusatz = ""): string => {
+    const q = quelleVon(k);
+    return q || zusatz ? " (" + q + zusatz + ")." : ".";
+  };
+  if (gz.randabstand_mm && (gap < gz.randabstand_mm[0] || gap > gz.randabstand_mm[1])) warn.push("Randabstand außerhalb " + gz.randabstand_mm.join("–") + " mm" + klammer("randabstand_mm"));
   if (gz.leistenStossfuge_mm && (p.leistenStossfuge_mm < gz.leistenStossfuge_mm[0] || p.leistenStossfuge_mm > gz.leistenStossfuge_mm[1]))
-    warn.push("Stirnfuge der Leisten außerhalb " + gz.leistenStossfuge_mm.join("–") + " mm" + klammer());
-  if (gz.leistenWandabstandMin_mm != null && (p.leistenWandabstand_mm || 0) < gz.leistenWandabstandMin_mm) warn.push("Leisten-Wandabstand kleiner als " + gz.leistenWandabstandMin_mm + " mm" + klammer());
+    warn.push("Stirnfuge der Leisten außerhalb " + gz.leistenStossfuge_mm.join("–") + " mm" + klammer("leistenStossfuge_mm"));
+  if (gz.leistenWandabstandMin_mm != null && (p.leistenWandabstand_mm || 0) < gz.leistenWandabstandMin_mm) warn.push("Leisten-Wandabstand kleiner als " + gz.leistenWandabstandMin_mm + " mm" + klammer("leistenWandabstandMin_mm"));
   if (gz.plattenVersatzMin_mm != null && p.plattenVersatz_mm < gz.plattenVersatzMin_mm)
-    warn.push("Platten-Stoßversatz kleiner als " + gz.plattenVersatzMin_mm + " mm" + klammer(gz.plattenVersatzIstAnnahme ? ", dort Annahme" : ""));
-  if (gz.leistenVersatzMin_mm != null && p.leistenVersatz_mm < gz.leistenVersatzMin_mm) warn.push("Leisten-Stoßversatz kleiner als " + gz.leistenVersatzMin_mm + " mm" + klammer());
+    warn.push("Platten-Stoßversatz kleiner als " + gz.plattenVersatzMin_mm + " mm" + klammer("plattenVersatzMin_mm", gz.plattenVersatzIstAnnahme ? ", dort Annahme" : ""));
+  if (gz.leistenVersatzMin_mm != null && p.leistenVersatz_mm < gz.leistenVersatzMin_mm) warn.push("Leisten-Stoßversatz kleiner als " + gz.leistenVersatzMin_mm + " mm" + klammer("leistenVersatzMin_mm"));
   const mer = p.randreiheMindestbreite_mm || 0;
-  if (mer && Math.min(fr, vmax - vmin) < mer - EPS) warn.push("Erste Plattenreihe schmaler als " + mer + " mm" + klammer());
+  const merQuelle = quelleVon("randreiheMindestbreite_mm");
+  if (mer && Math.min(fr, vmax - vmin) < mer - EPS) warn.push("Erste Plattenreihe schmaler als " + mer + " mm" + klammer("randreiheMindestbreite_mm"));
   if (badP) warn.push(badP + " Plattenstoß/-stöße mit weniger als " + p.plattenVersatz_mm + " mm Versatz zur Vorreihe – Geometrie lässt es nicht anders zu, bitte prüfen.");
   if (shortP) warn.push(shortP + " Plattenstück(e) kürzer als " + p.plattenMindestlaenge_mm + " mm.");
   if (badS) warn.push(badS + " Leistenstoß/-stöße mit weniger als " + p.leistenVersatz_mm + " mm Versatz zur vorhergehenden Leistenreihe.");
@@ -691,7 +708,7 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
     }
   }
   if (lastB.art === "leiste") warn.push("Die Verlegung endet mit einer Leiste direkt am Rand" + (lh < SW - EPS ? " (nur " + Math.round(lh) + " mm Platz)" : "") + ". Breite der 1. Plattenreihe anpassen." + sug);
-  else if (lh < Math.max(50, mer) - EPS) warn.push("Letzte Plattenreihe nur " + Math.round(lh) + " mm breit" + (mer ? " (mind. " + mer + " mm, " + quelle + ")" : "") + ". Breite der 1. Plattenreihe anpassen." + sug);
+  else if (lh < Math.max(50, mer) - EPS) warn.push("Letzte Plattenreihe nur " + Math.round(lh) + " mm breit" + (mer ? " (mind. " + mer + " mm" + (merQuelle ? ", " + merQuelle : "") + ")" : "") + ". Breite der 1. Plattenreihe anpassen." + sug);
   const isCutP = (x: SystemPlatte): boolean => x.type !== "full" || x.h < W - EPS || x.form.art !== "gerade";
   // Ergänzung (nur bei echter Geometrie): Leisten, die in eine Stufe laufen; nicht exakt schneidbare Stücke.
   const leistenGeklinkt = strips.filter((x) => x.form.ausklinkungen.length > 0).length;
@@ -788,7 +805,7 @@ const merkErsteReihe = new Map<string, number>();
  * (Suche in 2-mm-Schritten). Ergebnis je Geometrie und Einstellung gemerkt.
  * Original: plan
  */
-export function planeSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pruefgrenzen | null = null, opt: SystemOptionen = {}): SystemErgebnis | SystemFehler {
+export function planeSystem(raum: SystemRaum, p: SystemParameter, grenzen: PruefgrenzenMitQuellen | null = null, opt: SystemOptionen = {}): SystemErgebnis | SystemFehler {
   const lim = p.mindestStreifenbreite_mm;
   if (!(p.schmaleStreifenVermeiden && lim > 0) || !raum.punkte || raum.punkte.length < 3) return berechneSystem(raum, p, grenzen, opt);
   const key = JSON.stringify([raum.punkte.map((q) => [Math.round(q.x), Math.round(q.y)]), raum.hindernisse.map((o) => o.map((q) => [Math.round(q.x), Math.round(q.y)])), p]);

@@ -719,7 +719,8 @@ export function planRegelId(plan: VerlegeplanGespeichert | null | undefined): st
 
 /** Wirksame Parameter eines System-Plans (Regel + Voreinstellung + eigene Eingaben). */
 export function systemVorgaben(plan: Extract<VerlegeplanGespeichert, { art: "platten" }>, material: Material | undefined, zusatz: VerlegeZusatz = {}): SystemVorgaben {
-  return vorgabenAusRegel(zusatz.regel ?? null, plan.system ?? null, { format: material?.format ?? null, dicke_mm: zusatz.dicke_mm ?? null });
+  // Die gespeicherte Regel-Kennung geht mit: Gibt es den Satz nicht mehr, meldet der Plan das (`vorgaben.meldungen`).
+  return vorgabenAusRegel(zusatz.regel ?? null, { ...(plan.system ?? {}), regelId: planRegelId(plan) }, { format: material?.format ?? null, dicke_mm: zusatz.dicke_mm ?? null });
 }
 
 /**
@@ -743,7 +744,8 @@ export function rechneVerlegeplan(
       vorgaben,
       verlegung,
       grund: verlegung.status === "ok" ? null : (verlegung.grund ?? "Verlegeplan nicht berechenbar"),
-      hinweise: verlegung.hinweise,
+      // Verweise, die es nicht mehr gibt (Voreinstellung, Regelsatz), stehen vor den Hinweisen der Rechnung.
+      hinweise: [...vorgaben.meldungen.map((m) => m.text), ...verlegung.hinweise],
     };
   }
   if (plan.art === "platten") {
@@ -785,12 +787,12 @@ export function rechneVerlegeplan(
  * (Reststück-Rechnung), Lattung als Länge und – mit Lieferlänge – Stück.
  *
  * Verfahren "system": Platten zählen mit der Bestellmenge des Plans (Stückgut einschließlich
- * Verschnittzuschlag des Plans). LEISTEN zählen nur, wenn das Zubehör der Verlegeregel einem
- * Material zugeordnet ist (`material_id`): Dann bekommt die Fläche eine zusätzliche Schicht
- * dieses Materials mit Dicke 0 und dem Leistenbedarf als Lattungs-Ergebnis (Länge und Stück) –
- * so zählt die Material-Ansicht sie ohne eigene Sonderregel (das Leisten-Material braucht dafür
- * die Verlegeart "Lattung" oder "Profile"). Ohne Zuordnung erscheinen die Leisten nur in der
- * Stückliste des Plans ("Leisten (ohne Material)") und nicht in Mengen und Kosten.
+ * Verschnittzuschlag des Plans). LEISTEN laufen NICHT über die Schichten, sondern über das Zubehör
+ * der Verlegeregel (`zubehoerSchichten` → shared/mengen/zubehoer.ts und zubehoerkosten.ts): Ist der
+ * Leiste dort ein Material zugeordnet (`material_id`), steht sie als eigene Zeile "Zubehör aus
+ * Verlegeregel …" mit Stück und Länge in der Materialliste – unabhängig von der Verlegeart des
+ * Leisten-Materials. Ohne Zuordnung erscheinen die Leisten nur in der Stückliste des Plans
+ * ("Leisten (ohne Material)") und nicht in Mengen und Kosten.
  * `regelVon` liefert die Verlegeregel je Material; fehlt es, wird ohne Regel gerechnet.
  * Plattenpläne geben ihr Plattenmaß mit (`platte_mm`): Ersatz für die Kosten nach gekauften
  * Platten, wenn das Material kein Format hat (siehe shared/mengen/mengen.ts).
@@ -814,7 +816,6 @@ export function mengenFlaechen(
     if (!aufbau || !f.element) return m;
     const ergebnisse: Record<number, VerlegeErgebnis | undefined> = {};
     let hat = false;
-    const leisten: { materialId: string; laenge_m: number; stueck: number }[] = [];
     aufbau.schichten.forEach((s, i) => {
       const plan = leseVerlegeplan(f.element?.data, i, s.materialId);
       if (!plan) return;
@@ -827,8 +828,6 @@ export function mengenFlaechen(
         if (!e) return;
         ergebnisse[i] = { art: "platten", platten_stueck: e.plattenBestellung, platte_mm: plattenmass(e.parameter.plattenlaenge_mm, e.parameter.plattenbreite_mm) };
         hat = true;
-        const lm = r.vorgaben.leiste?.materialId;
-        if (lm && e.leistenAnzahl > 0) leisten.push({ materialId: lm, laenge_m: e.leistenMeter, stueck: e.leistenBestellung });
         return;
       }
       if (r.art === "platten" && r.reste) {
@@ -839,15 +838,6 @@ export function mengenFlaechen(
         hat = true;
       }
     });
-    if (leisten.length > 0) {
-      // Leisten als zusätzliche Schichten (Dicke 0) mit Lattungs-Ergebnis, siehe Kopfkommentar.
-      const schichten = [...aufbau.schichten];
-      for (const l of leisten) {
-        ergebnisse[schichten.length] = { art: "lattung", laenge_m: l.laenge_m, lieferlaengen_stueck: l.stueck };
-        schichten.push({ materialId: l.materialId, dicke_mm: 0 });
-      }
-      m.aufbau = schichten;
-    }
     if (hat) m.verlegeErgebnisse = ergebnisse;
     return m;
   });
@@ -872,6 +862,8 @@ export function umfang_m(polygon: readonly Pkt[]): number {
  * Verlegeplans (Plattenzahl, Leisten). Der Regelsatz ist derselbe wie im Verlegeplan
  * (`regelVon` mit der im Plan gewählten Kennung; ohne Plan der erste passende).
  * Ein Plan, der nicht gerechnet werden kann oder nicht zum Material passt, gilt als "kein Plan".
+ * Leisten des Verlegeplans zählen nur hier (nicht mehr über eine Zusatzschicht in `mengenFlaechen`),
+ * deshalb ist `leistenInMaterialliste` immer false – die Zubehörkosten führen sie als eigene Zeile.
  */
 export function zubehoerSchichten(
   flaechen: readonly FlaecheInfo[],
@@ -891,7 +883,6 @@ export function zubehoerSchichten(
       const regel = regelVon(s.materialId, f.art, planRegelId(plan));
       if (!regel || !Array.isArray(regel.zubehoer) || regel.zubehoer.length === 0) return;
       let zp: ZubehoerPlan | null = null;
-      let leistenInMaterialliste = false;
       if (plan && plan.art === "platten") {
         const r = rechneVerlegeplan(f, plan, material, { regel, dicke_mm: s.dicke_mm });
         if (r.grund == null && r.art === "system" && r.verlegung.ergebnis) {
@@ -902,7 +893,6 @@ export function zubehoerSchichten(
             platten_stueck: e.plattenAnzahl,
             leisten: mitLeisten ? { stueck: e.leistenBestellung, laenge_m: e.leistenMeter, lieferlaenge_mm: positiv(e.parameter.leistenlaenge_mm) } : null,
           };
-          leistenInMaterialliste = mitLeisten && !!r.vorgaben.leiste?.materialId;
         } else if (r.grund == null && r.art === "platten" && r.reste) {
           zp = { verfahren: "raster", platten_stueck: r.reste.platten_stueck, leisten: null };
         }
@@ -919,7 +909,7 @@ export function zubehoerSchichten(
         materialName: material?.name ?? s.materialId,
         regel,
         plan: zp,
-        leistenInMaterialliste,
+        leistenInMaterialliste: false,
       });
     });
   }

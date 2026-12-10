@@ -116,8 +116,9 @@ test("Stoßfuge: einzelne Zahl wird vorbelegt, ein Bereich nicht (leer + Bereich
   assert.equal(bereichAbweichung(bereich, "leistenStossfuge_mm"), null);
   assert.ok(bereich.hinweise.some((h) => /Stoßfuge ist leer – der Hersteller nennt 2 bis 6 mm \(Beleg 2\); bitte einen Wert wählen/.test(h)));
   assert.ok(!bereich.hinweise.includes("Leisten: Stoßfuge ist leer – gerechnet wird mit 0 mm."));
-  // Als Prüfgrenze des Rechenkerns wird der Bereich nicht gesetzt (sonst doppelte Meldung).
-  assert.equal(bereich.grenzen?.leistenStossfuge_mm ?? null, null);
+  // Der Bereich ist auch Prüfgrenze des Rechenkerns – aus der Regel, ohne Voreinstellung, mit dem Beleg als Quelle.
+  assert.deepEqual(bereich.grenzen?.leistenStossfuge_mm, [2, 6]);
+  assert.equal(bereich.grenzen?.quellen?.leistenStossfuge_mm, "Hersteller (Beleg 2)");
 
   // Eigene Eingabe im Bereich: kein Hinweis. Außerhalb: Hinweis, aber der Wert gilt (keine Sperre).
   const innen = vorgabenAusRegel(regel(), { eigene: { leistenStossfuge_mm: 4 } }, { dicke_mm: 30 });
@@ -134,6 +135,23 @@ test("Stoßfuge: einzelne Zahl wird vorbelegt, ein Bereich nicht (leer + Bereich
   const null0 = vorgabenAusRegel(regel(), { eigene: { leistenStossfuge_mm: 0 } }, { dicke_mm: 30 });
   assert.ok(!null0.leer.includes("leistenStossfuge_mm"));
   assert.ok(bereichAbweichung(null0, "leistenStossfuge_mm"));
+
+  // Randabstand und Wandabstand der Leiste als Bereich: ebenso leer, Bereich am Feld, Prüfgrenze aus der Regel.
+  const abstaende = regel({ randabstand_mm: { min: 4, max: 9 }, belege: [{ felder: ["randabstand_mm", "zubehoer[1].abstand_wand_mm"], titel: "Testbeleg D" }] });
+  abstaende.zubehoer[1]!.abstand_wand_mm = { min: 4, max: 9 };
+  const ab = vorgabenAusRegel(abstaende, null, { dicke_mm: 30 });
+  for (const k of ["randabstand_mm", "leistenWandabstand_mm"] as const) {
+    assert.ok(ab.leer.includes(k), k);
+    assert.equal(ab.herkunft[k], "ohne Vorgabe");
+    assert.equal(ab.parameter[k], 0);
+    assert.equal(bereichHerkunftText(ab, k), "Hersteller: 4 bis 9 mm (Beleg 1)");
+  }
+  assert.ok(ab.hinweise.includes("Randabstand ist leer – der Hersteller nennt 4 bis 9 mm (Beleg 1); bitte einen Wert wählen. Bis dahin wird mit 0 mm gerechnet."), ab.hinweise.join(" | "));
+  assert.deepEqual(ab.grenzen?.randabstand_mm, [4, 9]);
+  assert.equal(ab.grenzen?.leistenWandabstandMin_mm, 4);
+  assert.equal(ab.grenzen?.quellen?.randabstand_mm, "Hersteller (Beleg 1)");
+  // Eine einzelne Zahl wird weiter vorbelegt.
+  assert.equal(vorgabenAusRegel(regel({ randabstand_mm: 6 }), null, { dicke_mm: 30 }).parameter.randabstand_mm, 6);
 
   // Bereich als Liste [min, max] und ohne Beleg.
   const liste = regel({ belege: [] });

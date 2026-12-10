@@ -2,30 +2,46 @@
  * Parameter der System-Verlegung zusammenstellen – mit Herkunft je Wert.
  *
  * Quellen und Vorrang je Wert:
- *   1. "eigene Eingabe"      – im Plan überschrieben
- *   2. "aus planer.html"     – vom Nutzer gewählte Voreinstellung (eigene Einstellungen des
- *                              Eigentümers aus seinem früheren Planer, KEINE Herstellerangabe)
- *   3. "Hersteller (Beleg)"  – Regelsatz der Verlegeregeln (eigener Datensatz, siehe
- *                              shared/verlegeregeln.ts), wenn ein Beleg den Wert trägt
- *                              (`belegeFuerFeld`); Anzeige mit Nummer: "Hersteller (Beleg 2)"
+ *   1. "eigene Eingabe"        – im Plan überschrieben
+ *   2. gewählte Voreinstellung – eigene Einstellungen des Eigentümers, KEINE Herstellerangabe
+ *                                (siehe voreinstellungen.ts). Ist dazu eine Verlegeregel gewählt, gilt je Wert:
+ *        a) Regel nennt denselben Wert mit Beleg   → "Hersteller (Beleg n)"
+ *        b) Regel nennt einen BEREICH, der eigene Wert liegt darin → der eigene Wert bleibt:
+ *           "Eigene Voreinstellung, innerhalb der Herstellerangabe 5 bis 12 mm (Beleg 2)"
+ *        c) Regel nennt mit Beleg einen anderen Wert (Zahl) oder einen Bereich, in dem der eigene
+ *           Wert nicht liegt → der Herstellerwert geht vor (beim Bereich: die nächstliegende
+ *           Grenze); die Abweichung steht in den Hinweisen ("… – gerechnet wird mit …")
+ *        d) sonst → "Eigene Voreinstellung" (nie als Herstellerangabe oder belegt ausgegeben).
+ *           Weicht der Wert von einem UNBELEGTEN Wert der Regel ab, bleibt er und es steht ein Hinweis da.
+ *        Allgemeine Arbeitsvorgaben, die dem Standard entsprechen, heißen auch hier "Standard der App".
+ *   3. "Hersteller (Beleg)"    – Regelsatz der Verlegeregeln (eigener Datensatz, siehe
+ *                                shared/verlegeregeln.ts), wenn ein Beleg den Wert trägt
+ *                                (`belegeFuerFeld`); Anzeige mit Nummer: "Hersteller (Beleg 2)"
  *      "Hersteller (ohne Beleg)" – der Regelsatz nennt den Wert, aber kein Beleg nennt das Feld
- *   4. "Material (Format)"   – nur das Plattenmaß: Format des Materials, wenn kein Deckmaß belegt ist
- *   5. "aus planer.html"     – nur allgemeine Schalter ohne Herstellerbezug (Sägeschnitt, Reste
- *                              nutzen, optimieren …), siehe GRUNDEINSTELLUNG
- *   6. "ohne Vorgabe"        – nichts hinterlegt: Der Wert ist LEER (in `leer` aufgeführt). Der
- *                              Rechenkern braucht eine Zahl und rechnet dann mit dem neutralen
- *                              Wert 0 bzw. "aus" (= keine Prüfung, kein Abstand); das wird als
- *                              Hinweis gemeldet und nie als Herstellerangabe ausgegeben.
- * Ein unbekannter Wert der Regel (null) wird nie als 0 übernommen. Werte aus planer.html
- * erscheinen nur, wenn der Nutzer eine Voreinstellung gewählt hat, und sind so gekennzeichnet.
- * Eine ausdrücklich gewählte Voreinstellung geht der Regel vor (bewusste Wahl für diesen Plan);
- * weicht sie von der Regel ab, steht das in den Hinweisen.
+ *   4. "Material (Format)"     – nur das Plattenmaß: Format des Materials, wenn kein Deckmaß belegt ist
+ *   5. "Standard der App"      – nur allgemeine Arbeitsvorgaben ohne Herstellerbezug (Sägeschnitt, Reste
+ *                                nutzen, optimieren …), siehe GRUNDEINSTELLUNG
+ *   6. "ohne Vorgabe"          – nichts hinterlegt: Der Wert ist LEER (in `leer` aufgeführt). Der
+ *                                Rechenkern braucht eine Zahl und rechnet dann mit dem neutralen
+ *                                Wert 0 bzw. "aus" (= keine Prüfung, kein Abstand); das wird als
+ *                                Hinweis gemeldet und nie als Herstellerangabe ausgegeben.
+ * Ein unbekannter Wert der Regel (null) wird nie als 0 übernommen. Nennt die Regel für einen Wert
+ * einen Bereich (Randabstand, Wandabstand und Stoßfuge der Leisten), wird ohne Voreinstellung
+ * nichts daraus gewählt: Das Feld bleibt leer, der Bereich steht am Feld.
+ *
+ * Prüfgrenzen und der Richtwert für Leisten kommen aus der Regel, soweit sie dort stehen (auch
+ * ohne Voreinstellung); nur was die Regel nicht nennt, bleibt bei einer gewählten Voreinstellung
+ * deren eigene Grenze. Jede Grenze führt ihre Quelle (`grenzen.quellen`).
+ *
+ * Gespeicherte Pläne rechnen nie still um: Zeigt der Plan auf eine Voreinstellung oder einen
+ * Regelsatz, den es nicht mehr gibt, steht das in `meldungen`.
  */
-import { belegeFuerFeld, bereichText, bereichVon, unsicherText, type Verlegeregel, type VerlegeregelBeleg, type VerlegeregelZubehoer } from "../../verlegeregeln.ts";
-import { PARAMETER_NAME, PARAMETER_SCHLUESSEL, type Kantenart, type Pruefgrenzen, type SystemParameter } from "./parameter.ts";
-import { GRUNDEINSTELLUNG, voreinstellung } from "./voreinstellungen.ts";
+import { belegeFuerFeld, bereichText, bereichVon, regelTitel, unsicherText, type Verlegeregel, type VerlegeregelBeleg, type VerlegeregelZubehoer } from "../../verlegeregeln.ts";
+import type { PruefgrenzenMitQuellen } from "./kern.ts";
+import { PARAMETER_NAME, PARAMETER_SCHLUESSEL, type Kantenart, type SystemParameter } from "./parameter.ts";
+import { GRUNDEINSTELLUNG, QUELLE_VOREINSTELLUNG, voreinstellung, voreinstellungName } from "./voreinstellungen.ts";
 
-export type WertHerkunft = "eigene Eingabe" | "aus planer.html" | "Hersteller (Beleg)" | "Hersteller (ohne Beleg)" | "Material (Format)" | "ohne Vorgabe";
+export type WertHerkunft = "eigene Eingabe" | "Eigene Voreinstellung" | "Standard der App" | "Hersteller (Beleg)" | "Hersteller (ohne Beleg)" | "Material (Format)" | "ohne Vorgabe";
 
 /** Beleg zu einem Wert: Nummer (Stelle in `regel.belege`, ab 1) und der Beleg selbst. */
 export interface WertBeleg {
@@ -68,16 +84,27 @@ export interface SystemVorgaben {
   belege: Partial<Record<keyof SystemParameter, WertBeleg>>;
   /** Werte ohne Vorgabe (leer); gerechnet wird dort mit dem neutralen Wert. */
   leer: (keyof SystemParameter)[];
-  /** Prüfgrenzen: aus der Voreinstellung, sonst aus der Regel, sonst null. */
-  grenzen: Pruefgrenzen | null;
+  /**
+   * Prüfgrenzen: aus der Regel, soweit sie dort stehen; was die Regel nicht nennt, aus der gewählten
+   * Voreinstellung. Jede Grenze führt ihre Quelle (`quellen`). null = keine Grenze bekannt.
+   */
+  grenzen: PruefgrenzenMitQuellen | null;
   /** Fehlende Werte, nicht abgebildete Regeln, Abweichungen Voreinstellung ↔ Regel, Hinweise der Regel. */
   hinweise: string[];
+  /**
+   * Deutliche Meldungen zum gespeicherten Plan: Er zeigt auf eine Voreinstellung oder einen Regelsatz,
+   * den es nicht mehr gibt – gerechnet wird dann mit etwas anderem (steht im Text). Sonst leer.
+   */
+  meldungen: PlanMeldung[];
+  /** Richtwert für den Leistenbedarf (Stück je m²) mit Quelle; null = keiner bekannt oder keine Leisten. */
+  richtwert: LeistenRichtwert | null;
   /** Die Leiste des Plans aus dem Zubehör der Regel (`leisteAusRegel`: Name und – falls geführt – Material), sonst null. */
   leiste: { name: string; materialId: string | null } | null;
   /**
-   * Werte, für die der Hersteller keinen einzelnen Wert, sondern einen BEREICH nennt (bisher: Stoßfuge
-   * der Leisten). Ein solcher Wert wird NICHT vorbelegt: Er bleibt leer (`leer`), der Bereich steht
-   * hier und wird am Feld gezeigt; der Nutzer wählt. Eine Eingabe außerhalb wird gemeldet, nicht gesperrt.
+   * Werte, für die der Hersteller keinen einzelnen Wert, sondern einen BEREICH nennt (Randabstand,
+   * Wandabstand und Stoßfuge der Leisten). Ein solcher Wert wird NICHT vorbelegt: Er bleibt leer
+   * (`leer`), der Bereich steht hier und wird am Feld gezeigt; der Nutzer wählt. Eine Eingabe
+   * außerhalb wird gemeldet, nicht gesperrt. Mit Voreinstellung: siehe Kopf (Vorrang 2 b/c).
    */
   bereiche: Partial<Record<keyof SystemParameter, HerstellerBereich>>;
 }
@@ -87,6 +114,22 @@ export interface HerstellerBereich {
   min: number | null;
   max: number | null;
   beleg: WertBeleg | null;
+}
+
+/** Meldung zu einem gespeicherten Verweis, den es nicht mehr gibt. */
+export interface PlanMeldung {
+  art: "voreinstellung" | "regel";
+  text: string;
+}
+
+/** Richtwert für den Leistenbedarf. */
+export interface LeistenRichtwert {
+  /** Stück je m² Fläche. */
+  jeM2: number;
+  /** "Hersteller (Beleg 6)", "Verlegeregel …, ohne Beleg" oder "eigene Voreinstellung, kein Herstellerbeleg". */
+  quelle: string;
+  /** Belege der Regel, die einen abweichenden Verbrauch nennen: "Beleg 7: „…“". */
+  abweichend: string[];
 }
 
 const zahl = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
@@ -170,8 +213,16 @@ interface RegelWerte {
   belege: Partial<Record<keyof SystemParameter, WertBeleg>>;
   /** Werte, die die Regel nur als Bereich nennt (nicht in `werte`). */
   bereiche: Partial<Record<keyof SystemParameter, HerstellerBereich>>;
+  /** Verbrauch der Leiste des Plans in Stück je m² (nur wenn so angegeben), mit Beleg und abweichenden Belegen. */
+  leistenJeM2: { wert: number; beleg: WertBeleg | null; abweichend: string[] } | null;
   hinweise: string[];
 }
+
+/** Zahl mit Dezimalkomma für Hinweistexte. */
+const z = (n: number): string => String(n).replace(".", ",");
+
+/** Einheit "Stück/m²" (auch "Stk je m2", "St. pro qm"). */
+const STUECK_JE_M2 = /^(?:stück|stueck|stck\.?|stk\.?|st\.?)\s*(?:\/|je|pro)\s*(?:m²|m2|qm)$/i;
 
 /** Werte, die die Regel nennt (nur vorhandene; nichts wird angenommen), je mit Beleg. */
 export function parameterAusRegel(regel: RegelEingang | null | undefined, material?: MaterialEingang | null): RegelWerte {
@@ -179,11 +230,21 @@ export function parameterAusRegel(regel: RegelEingang | null | undefined, materi
   const belege: RegelWerte["belege"] = {};
   const bereiche: RegelWerte["bereiche"] = {};
   const hinweise: string[] = [];
-  if (!regel) return { werte, belege, bereiche, hinweise };
+  let leistenJeM2: RegelWerte["leistenJeM2"] = null;
+  if (!regel) return { werte, belege, bereiche, leistenJeM2, hinweise };
   const nimm = <K extends keyof SystemParameter>(k: K, wert: SystemParameter[K], felder: readonly string[]): void => {
     werte[k] = wert;
     const b = belegFuer(regel, felder);
     if (b) belege[k] = b;
+  };
+  // Eine einzelne Zahl wird vorbelegt. Nennt der Hersteller einen BEREICH, wird keine Zahl daraus
+  // gemacht – der Wert bleibt leer, der Bereich wird am Feld gezeigt, der Nutzer wählt.
+  const nimmZahlOderBereich = (k: "randabstand_mm" | "leistenWandabstand_mm" | "leistenStossfuge_mm", wert: unknown, felder: readonly string[]): void => {
+    const b = bereichVon(wert);
+    if (!b) return;
+    if (b.min !== null && b.min === b.max) {
+      if (b.min >= 0) nimm(k, b.min, felder);
+    } else bereiche[k] = { min: b.min, max: b.max, beleg: belegFuer(regel, felder) };
   };
   // Deckmaß: allgemein oder je Dicke.
   let deck = mass(regel.deckmass);
@@ -210,8 +271,7 @@ export function parameterAusRegel(regel: RegelEingang | null | undefined, materi
   if (versatz != null) nimm("plattenVersatz_mm", versatz, ["mindestversatz_mm"]);
   const minLaenge = zahl(regel.mindestlaenge_reststueck_mm);
   if (minLaenge != null) nimm("plattenMindestlaenge_mm", minLaenge, ["mindestlaenge_reststueck_mm"]);
-  const rand = zahl(regel.randabstand_mm);
-  if (rand != null) nimm("randabstand_mm", rand, ["randabstand_mm"]);
+  nimmZahlOderBereich("randabstand_mm", regel.randabstand_mm, ["randabstand_mm"]);
   const fugeB = bereichVon(regel.fugenbreite_mm);
   const fuge = fugeB ? (fugeB.min === fugeB.max ? String(fugeB.min) : `${fugeB.min ?? "?"}–${fugeB.max ?? "?"}`) : null;
   if (fugeB && ((fugeB.max ?? fugeB.min ?? 0) > 0)) hinweise.push(`Fugenbreite ${fuge} mm ist in der Regel genannt, wird im Reihenverfahren aber nicht gerechnet (Platten stoßen dicht). Für Beläge mit Fuge das einfache Raster verwenden.`);
@@ -228,15 +288,22 @@ export function parameterAusRegel(regel: RegelEingang | null | undefined, materi
     if (l != null) nimm("leistenlaenge_mm", l, zf("laenge_mm"));
     if (b != null && l != null) nimm("mitLeisten", true, zf("art"));
     else hinweise.push(`Leiste „${text(leiste.name)}“: Breite oder Lieferlänge ist nicht genannt – Leisten werden erst gerechnet, wenn beide Werte da sind.`);
-    const wand = zahl(leiste.abstand_wand_mm);
-    if (wand != null) nimm("leistenWandabstand_mm", wand, zf("abstand_wand_mm"));
-    // Stoßfuge: eine einzelne Zahl wird vorbelegt. Nennt der Hersteller einen BEREICH, wird keine Zahl
-    // daraus gemacht – der Wert bleibt leer, der Bereich wird am Feld gezeigt, der Nutzer wählt.
-    const sfB = bereichVon(leiste.stossfuge_mm);
-    if (sfB && sfB.min !== null && sfB.min === sfB.max) {
-      if (sfB.min >= 0) nimm("leistenStossfuge_mm", sfB.min, zf("stossfuge_mm"));
-    } else if (sfB) {
-      bereiche.leistenStossfuge_mm = { min: sfB.min, max: sfB.max, beleg: belegFuer(regel, zf("stossfuge_mm")) };
+    nimmZahlOderBereich("leistenWandabstand_mm", leiste.abstand_wand_mm, zf("abstand_wand_mm"));
+    nimmZahlOderBereich("leistenStossfuge_mm", leiste.stossfuge_mm, zf("stossfuge_mm"));
+    // Verbrauch in Stück je m²: Richtwert zum Vergleich mit dem gerechneten Leistenbedarf.
+    const vb = leiste.verbrauch;
+    const vw = istObj(vb) ? positiv(vb["wert"]) : null;
+    if (istObj(vb) && vw != null && STUECK_JE_M2.test(text(vb["einheit"]))) {
+      const feld = zf("verbrauch")[0]!;
+      const alle = Array.isArray(regel.belege) ? regel.belege.filter((x) => istObj(x) && Array.isArray(x.felder)) : [];
+      // Ein Beleg, der das Feld mit dem Zusatz "(abweichend …)" nennt, widerspricht dem Wert.
+      const widerspricht = (x: VerlegeregelBeleg): boolean => x.felder.some((f) => /verbrauch\s*\(\s*abweich/i.test(f));
+      const treffer = belegeFuerFeld({ belege: alle }, feld).map((t) => ({ nr: regel.belege!.indexOf(t.beleg) + 1, beleg: t.beleg }));
+      leistenJeM2 = {
+        wert: vw,
+        beleg: treffer.find((t) => !widerspricht(t.beleg)) ?? null,
+        abweichend: treffer.filter((t) => widerspricht(t.beleg)).map((t) => `Beleg ${t.nr}: „${text(t.beleg.zitat) || text(t.beleg.titel) || "ohne Zitat"}“`),
+      };
     }
     const ml = zahl(leiste.mindestlaenge_mm);
     if (ml != null) nimm("leistenMindestlaenge_mm", ml, zf("mindestlaenge_mm"));
@@ -251,7 +318,7 @@ export function parameterAusRegel(regel: RegelEingang | null | undefined, materi
   if (Array.isArray(regel.hinweise)) for (const h of regel.hinweise) if (text(h)) hinweise.push(`Verlegeregel: ${text(h)}`);
   const unsicher = unsicherText({ unsicher: regel.unsicher });
   if (unsicher) hinweise.push(`Verlegeregel unsicher: ${unsicher}`);
-  return { werte, belege, bereiche, hinweise };
+  return { werte, belege, bereiche, leistenJeM2, hinweise };
 }
 
 /** Neutrale Rechenwerte für leere Werte. Maße 0 = "fehlt" (der Rechenkern meldet das). */
@@ -297,7 +364,10 @@ const MELDEN: readonly [keyof SystemParameter, string, (p: SystemParameter) => b
   ["leistenVersatz_mm", "Leisten: Mindestversatz der Stöße ist leer – gerechnet wird ohne Prüfung (0 mm).", (p) => p.mitLeisten],
 ];
 
-/** Werte, bei denen eine Abweichung der gewählten Voreinstellung von der Regel gemeldet wird. */
+/**
+ * Zahlenwerte, bei denen die gewählte Voreinstellung mit der Regel verglichen wird: Ein belegter
+ * Wert der Regel geht vor, eine Abweichung von einem unbelegten Wert wird gemeldet.
+ */
 const VERGLEICHEN: readonly (keyof SystemParameter)[] = [
   "plattenlaenge_mm",
   "plattenbreite_mm",
@@ -312,21 +382,53 @@ const VERGLEICHEN: readonly (keyof SystemParameter)[] = [
   "leistenVersatz_mm",
 ];
 
+/** Liegt der Wert im Bereich (offene Grenze = keine Grenze)? */
+function imBereich(wert: number, b: { min: number | null; max: number | null }): boolean {
+  return (b.min === null || wert >= b.min - 1e-9) && (b.max === null || wert <= b.max + 1e-9);
+}
+
 /**
  * Parameter für einen Plan aus Regelsatz, gewählter Voreinstellung und eigenen Eingaben.
  * @param regel  Regelsatz der Verlegeregeln oder null (keiner zugeordnet)
- * @param wahl   id einer Voreinstellung oder { voreinstellung, eigene }; fehlt = reiner Vorschlag aus der Regel
+ * @param wahl   id einer Voreinstellung oder { voreinstellung, eigene }; fehlt = reiner Vorschlag aus der Regel.
+ *               `regelId`: die im Plan gespeicherte Kennung des Regelsatzes – ist sie gesetzt und `regel` ein
+ *               anderer Satz (oder keiner), wird das gemeldet (`meldungen`).
  * @param material  Format des Materials (Ersatz für ein fehlendes Deckmaß) und Schichtdicke
  */
-export function vorgabenAusRegel(regel: RegelEingang | null | undefined, wahl?: Partial<SystemWahl> | string | null, material?: MaterialEingang | null): SystemVorgaben {
-  const w: Partial<SystemWahl> = typeof wahl === "string" ? { voreinstellung: wahl } : (wahl ?? {});
-  const vor = voreinstellung(w.voreinstellung ?? null);
+export function vorgabenAusRegel(
+  regel: RegelEingang | null | undefined,
+  wahl?: (Partial<SystemWahl> & { regelId?: string | null }) | string | null,
+  material?: MaterialEingang | null,
+): SystemVorgaben {
+  const w: Partial<SystemWahl> & { regelId?: string | null } = typeof wahl === "string" ? { voreinstellung: wahl } : (wahl ?? {});
+  const vorId = text(w.voreinstellung);
+  const vor = voreinstellung(vorId || null);
   const eigene = w.eigene ?? {};
   const ausRegel = parameterAusRegel(regel, material);
+  const regelName = regel ? regelTitel({ hersteller: regel.hersteller ?? null, produkt: regel.produkt ?? null }) : "";
+
+  // Gespeicherte Verweise, die es nicht mehr gibt: deutlich melden, nie still umrechnen.
+  const meldungen: PlanMeldung[] = [];
+  if (vorId && !vor) {
+    meldungen.push({
+      art: "voreinstellung",
+      text: `Die gespeicherte Voreinstellung „${vorId}“ gibt es nicht mehr – es wird ohne Voreinstellung gerechnet (Werte der Verlegeregel; was dort fehlt, bleibt leer). Bitte prüfen.`,
+    });
+  }
+  const regelId = text(w.regelId);
+  if (regelId && text(regel?.id) !== regelId) {
+    meldungen.push({
+      art: "regel",
+      text: `Die gespeicherte Verlegeregel „${regelId}“ gibt es nicht mehr (oder sie passt nicht mehr zu Material und Fläche) – es wird ${regel ? `mit der Verlegeregel „${regelName}“ gerechnet` : "ohne Verlegeregel gerechnet"}. Bitte prüfen.`,
+    });
+  }
+
   const parameter = { ...NEUTRAL } as SystemParameter;
   const herkunft = {} as Record<keyof SystemParameter, WertHerkunft>;
   const belege: SystemVorgaben["belege"] = {};
   const leer: (keyof SystemParameter)[] = [];
+  /** Abweichungen der Voreinstellung von der Regel (nur mit Voreinstellung). */
+  const abweichungen: string[] = [];
   const setze = <K extends keyof SystemParameter>(k: K, wert: SystemParameter[K], h: WertHerkunft): void => {
     parameter[k] = wert;
     herkunft[k] = h;
@@ -335,15 +437,53 @@ export function vorgabenAusRegel(regel: RegelEingang | null | undefined, wahl?: 
   const fl = positiv(material?.format?.l_mm);
   const fb = positiv(material?.format?.b_mm);
   const format: Partial<SystemParameter> = fl != null && fb != null ? { plattenlaenge_mm: fl, plattenbreite_mm: fb } : {};
+  /** Wert der Voreinstellung übernehmen – mit Vorrang belegter Herstellerangaben (siehe Kopf, 2 a–d). */
+  const ausVoreinstellung = (k: keyof SystemParameter, eigen: SystemParameter[keyof SystemParameter]): void => {
+    const eigenH: WertHerkunft = allgemein[k] !== undefined && allgemein[k] === eigen ? "Standard der App" : "Eigene Voreinstellung";
+    // Leistenwerte ohne Leisten: nichts zu vergleichen.
+    if (k.startsWith("leisten") && !parameter.mitLeisten) return setze(k, eigen as never, eigenH);
+    const r = ausRegel.werte[k];
+    const rb = ausRegel.belege[k];
+    const ber = ausRegel.bereiche[k];
+    const name = PARAMETER_NAME[k];
+    if (r !== undefined) {
+      const gleich = typeof r === "number" && typeof eigen === "number" ? Math.abs(r - eigen) <= 1e-9 : r === eigen;
+      if (gleich && rb) {
+        setze(k, r as never, "Hersteller (Beleg)");
+        belege[k] = rb;
+      } else if (!gleich && rb && typeof r === "number" && typeof eigen === "number" && VERGLEICHEN.includes(k)) {
+        setze(k, r as never, "Hersteller (Beleg)");
+        belege[k] = rb;
+        abweichungen.push(`${name}: eigene Voreinstellung ${z(eigen)} mm, Hersteller ${z(r)} mm (Beleg ${rb.nr}) – gerechnet wird mit ${z(r)} mm.`);
+      } else {
+        setze(k, eigen as never, eigenH);
+        if (!gleich && typeof r === "number" && typeof eigen === "number" && VERGLEICHEN.includes(k)) {
+          abweichungen.push(`${name}: eigene Voreinstellung ${z(eigen)} mm weicht von der Verlegeregel ab (${z(r)} mm, ohne Beleg) – gerechnet wird mit der eigenen Voreinstellung ${z(eigen)} mm.`);
+        }
+      }
+      return;
+    }
+    if (ber && ber.beleg && typeof eigen === "number" && !imBereich(eigen, ber)) {
+      // Außerhalb eines belegten Bereichs: die nächstliegende Grenze der Herstellerangabe.
+      const y = ber.min !== null && eigen < ber.min ? ber.min : ber.max!;
+      setze(k, y as never, "Hersteller (Beleg)");
+      belege[k] = ber.beleg;
+      abweichungen.push(`${name}: eigene Voreinstellung ${z(eigen)} mm, Hersteller ${bereichMm(ber)} (Beleg ${ber.beleg.nr}) – gerechnet wird mit ${z(y)} mm (nächstliegender Wert der Herstellerangabe).`);
+      return;
+    }
+    // Im Bereich (Anzeige "innerhalb der Herstellerangabe …", siehe herkunftText), außerhalb eines
+    // unbelegten Bereichs (wird unten als Abweichung gemeldet) oder ohne Angabe der Regel.
+    setze(k, eigen as never, eigenH);
+  };
   for (const k of PARAMETER_SCHLUESSEL) {
     if (eigene[k] !== undefined && eigene[k] !== null) setze(k, eigene[k] as never, "eigene Eingabe");
-    else if (vor) setze(k, vor.parameter[k] as never, "aus planer.html");
+    else if (vor) ausVoreinstellung(k, vor.parameter[k]);
     else if (ausRegel.werte[k] !== undefined) {
       const b = ausRegel.belege[k];
       setze(k, ausRegel.werte[k] as never, b ? "Hersteller (Beleg)" : "Hersteller (ohne Beleg)");
       if (b) belege[k] = b;
     } else if (format[k] !== undefined) setze(k, format[k] as never, "Material (Format)");
-    else if (allgemein[k] !== undefined) setze(k, allgemein[k] as never, "aus planer.html");
+    else if (allgemein[k] !== undefined) setze(k, allgemein[k] as never, "Standard der App");
     else {
       herkunft[k] = "ohne Vorgabe";
       leer.push(k);
@@ -370,38 +510,87 @@ export function vorgabenAusRegel(regel: RegelEingang | null | undefined, wahl?: 
     if (t) hinweise.push(t);
   }
   if (vor) {
-    hinweise.push(`Voreinstellung „${vor.name}“ aus planer.html: eigene Einstellungen aus dem früheren Planer, keine geprüfte Herstellerangabe (dort vermerkt: ${vor.vermerk}).`);
-    for (const k of VERGLEICHEN) {
-      const r = ausRegel.werte[k];
-      if (typeof r === "number" && herkunft[k] === "aus planer.html" && Math.abs((parameter[k] as number) - r) > 1e-9) {
-        hinweise.push(`${PARAMETER_NAME[k]}: Voreinstellung ${parameter[k]} mm weicht von der Verlegeregel ab (${r} mm).`);
-      }
-    }
+    hinweise.push(
+      `Voreinstellung „${voreinstellungName(vor)}“: eigene Einstellungen, keine geprüften Herstellerangaben.${regel ? " Wo die Verlegeregel einen belegten Wert nennt, gilt dieser." : ""}`,
+    );
+    hinweise.push(...abweichungen);
   }
   hinweise.push(...ausRegel.hinweise);
 
-  let grenzen: Pruefgrenzen | null = vor ? vor.grenzen : null;
-  if (!grenzen && regel) {
-    const g: Pruefgrenzen = {
-      quelle: "Verlegeregel" + (regel.produkt ? ` ${regel.produkt}` : ""),
-      randabstand_mm: null,
-      leistenStossfuge_mm: null,
-      leistenWandabstandMin_mm: ausRegel.werte.leistenWandabstand_mm ?? null,
-      plattenVersatzMin_mm: ausRegel.werte.plattenVersatz_mm ?? null,
-      plattenVersatzIstAnnahme: false,
-      leistenVersatzMin_mm: ausRegel.werte.leistenVersatz_mm ?? null,
-      leistenJeM2: null,
-    };
-    if (g.leistenWandabstandMin_mm != null || g.plattenVersatzMin_mm != null || g.leistenVersatzMin_mm != null) grenzen = g;
+  // Prüfgrenzen und Richtwert: aus der Regel, soweit sie dort stehen; sonst die der Voreinstellung.
+  const regelQuelle = "Verlegeregel" + (regel?.produkt ? ` ${regel.produkt}` : "");
+  const hq = (b: WertBeleg | null | undefined): string => (b ? `Hersteller (Beleg ${b.nr})` : `${regelQuelle}, ohne Beleg`);
+  const g: PruefgrenzenMitQuellen = vor
+    ? { ...vor.grenzen, quellen: {} }
+    : {
+        quelle: regelQuelle,
+        randabstand_mm: null,
+        leistenStossfuge_mm: null,
+        leistenWandabstandMin_mm: null,
+        plattenVersatzMin_mm: null,
+        plattenVersatzIstAnnahme: false,
+        leistenVersatzMin_mm: null,
+        leistenJeM2: null,
+        quellen: {},
+      };
+  const q = g.quellen!;
+  let hatGrenze = !!vor;
+  let richtwert: LeistenRichtwert | null = null;
+  if (regel) {
+    const ganz = (b: HerstellerBereich | undefined): readonly [number, number] | null => (b && b.min !== null && b.max !== null ? [b.min, b.max] : null);
+    if (ausRegel.werte.plattenVersatz_mm != null) {
+      g.plattenVersatzMin_mm = ausRegel.werte.plattenVersatz_mm;
+      g.plattenVersatzIstAnnahme = false;
+      q.plattenVersatzMin_mm = hq(ausRegel.belege.plattenVersatz_mm);
+      hatGrenze = true;
+    }
+    const rand = ganz(ausRegel.bereiche.randabstand_mm);
+    if (rand) {
+      g.randabstand_mm = rand;
+      q.randabstand_mm = hq(ausRegel.bereiche.randabstand_mm!.beleg);
+      hatGrenze = true;
+    }
+    if (parameter.mitLeisten) {
+      if (ausRegel.werte.leistenVersatz_mm != null) {
+        g.leistenVersatzMin_mm = ausRegel.werte.leistenVersatz_mm;
+        q.leistenVersatzMin_mm = hq(ausRegel.belege.leistenVersatz_mm);
+        hatGrenze = true;
+      }
+      // Wandabstand der Leisten: der genannte Wert, bei einem Bereich dessen untere Grenze.
+      const wandB = ausRegel.bereiche.leistenWandabstand_mm;
+      const wandMin = ausRegel.werte.leistenWandabstand_mm ?? wandB?.min ?? null;
+      if (wandMin != null) {
+        g.leistenWandabstandMin_mm = wandMin;
+        q.leistenWandabstandMin_mm = hq(ausRegel.belege.leistenWandabstand_mm ?? wandB?.beleg);
+        hatGrenze = true;
+      }
+      const fuge = ganz(ausRegel.bereiche.leistenStossfuge_mm);
+      if (fuge) {
+        g.leistenStossfuge_mm = fuge;
+        q.leistenStossfuge_mm = hq(ausRegel.bereiche.leistenStossfuge_mm!.beleg);
+        hatGrenze = true;
+      }
+      if (ausRegel.leistenJeM2) {
+        g.leistenJeM2 = ausRegel.leistenJeM2.wert;
+        q.leistenJeM2 = hq(ausRegel.leistenJeM2.beleg);
+        richtwert = { jeM2: ausRegel.leistenJeM2.wert, quelle: q.leistenJeM2, abweichend: ausRegel.leistenJeM2.abweichend };
+        hatGrenze = true;
+      }
+    }
   }
+  if (!richtwert && parameter.mitLeisten && g.leistenJeM2) richtwert = { jeM2: g.leistenJeM2, quelle: g.quelle, abweichend: [] };
+  // Die Mindestbreite der Randreihe ist ein Wert des Plans: Quelle = seine Herkunft.
+  if (herkunft.randreiheMindestbreite_mm === "eigene Eingabe") q.randreiheMindestbreite_mm = "eigene Eingabe";
   const leiste = leisteAusRegel(regel, material?.dicke_mm)?.leiste ?? null;
   return {
     parameter,
     herkunft,
     belege,
     leer,
-    grenzen,
+    grenzen: hatGrenze ? g : null,
     hinweise,
+    meldungen,
+    richtwert: hatGrenze ? richtwert : null,
     leiste: leiste ? { name: text(leiste.name) || "Leiste", materialId: text(leiste.material_id) || null } : null,
     bereiche: ausRegel.bereiche,
   };
@@ -422,13 +611,22 @@ export function bereichAbweichung(v: Pick<SystemVorgaben, "parameter" | "herkunf
   const b = v.bereiche[k];
   const wert = v.parameter[k];
   if (!b || v.leer.includes(k) || typeof wert !== "number") return null;
-  if ((b.min === null || wert >= b.min - 1e-9) && (b.max === null || wert <= b.max + 1e-9)) return null;
+  if (imBereich(wert, b)) return null;
   return `${PARAMETER_NAME[k]}: ${wert} mm (${v.herkunft[k]}) liegt außerhalb der Herstellerangabe ${bereichMm(b)}${b.beleg ? ` (Beleg ${b.beleg.nr})` : ""}.`;
 }
 
-/** Herkunft eines Werts als Text für die Anzeige, mit Belegnummer: "Hersteller (Beleg 2)". */
-export function herkunftText(v: Pick<SystemVorgaben, "herkunft" | "belege">, k: keyof SystemParameter): string {
+/**
+ * Herkunft eines Werts als Text für die Anzeige, mit Belegnummer: "Hersteller (Beleg 2)". Ein Wert der
+ * eigenen Voreinstellung, für den der Hersteller einen Bereich nennt, sagt dazu, ob er darin liegt:
+ * "Eigene Voreinstellung, innerhalb der Herstellerangabe 5 bis 12 mm (Beleg 2)" (braucht `bereiche` und `parameter`).
+ */
+export function herkunftText(v: Pick<SystemVorgaben, "herkunft" | "belege"> & Partial<Pick<SystemVorgaben, "bereiche" | "parameter">>, k: keyof SystemParameter): string {
   const h = v.herkunft[k];
   if (h === "Hersteller (Beleg)") return `Hersteller (Beleg ${v.belege[k]?.nr ?? "?"})`;
+  const b = v.bereiche?.[k];
+  const wert = v.parameter?.[k];
+  if (h === "Eigene Voreinstellung" && b && typeof wert === "number") {
+    return `${h}, ${imBereich(wert, b) ? "innerhalb" : "außerhalb"} der Herstellerangabe ${bereichMm(b)} (${b.beleg ? `Beleg ${b.beleg.nr}` : "ohne Beleg"})`;
+  }
   return h;
 }

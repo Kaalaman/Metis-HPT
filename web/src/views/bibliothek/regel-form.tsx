@@ -404,7 +404,7 @@ function ZubehoerBlock(p: {
       <Nz label="Querschnitt H" wert={q?.h} einheit="mm" onCommit={(w) => feld("querschnitt_mm", setzeQuerschnitt(z.querschnitt_mm, { h: w }))} />
       <WertFeld label="Länge" wert={z.laenge_mm} einheit="mm" onCommit={(w) => feld("laenge_mm", w)} />
       <WertFeld label={achsabstandName(z.art)} wert={z.achsabstand_mm} einheit="mm" onCommit={(w) => feld("achsabstand_mm", w)} />
-      <WertFeld label="Abstand zur Wand" wert={z.abstand_wand_mm} einheit="mm" onCommit={(w) => feld("abstand_wand_mm", w)} />
+      <WertFeld label="Abstand zur Wand" wert={z.abstand_wand_mm} einheit="mm" bereich onCommit={(w) => feld("abstand_wand_mm", w)} />
       <Nz label="Verbrauch" wert={zahlVon(verbrauch?.["wert"])} onCommit={(w) => feld("verbrauch", setzeVerbrauch(z.verbrauch, { wert: w }))} />
       <F
         label="Verbrauch Einheit"
@@ -589,12 +589,12 @@ export function RegelFormular(p: { r: VerlegeregelRecord; onWahl: (id: string | 
         ) : f.art === "janein" ? (
           <JaNein key={f.feld} label={f.name} wert={r[f.feld]} onCommit={(w) => setze(f.feld, w)} />
         ) : f.einheit === "mm" ? (
-          <WertFeld key={f.feld} label={f.name} wert={r[f.feld]} einheit="mm" bereich={f.feld === "fugenbreite_mm"} onCommit={(w) => setze(f.feld, w)} />
+          <WertFeld key={f.feld} label={f.name} wert={r[f.feld]} einheit="mm" bereich={f.feld === "fugenbreite_mm" || f.feld === "randabstand_mm"} onCommit={(w) => setze(f.feld, w)} />
         ) : (
           <TextFeld key={f.feld} label={f.name} wert={r[f.feld]} onCommit={(t) => setze(f.feld, t)} />
         ),
       )}
-      <Klein>Fugenbreite und Stoßfuge nehmen eine Zahl oder einen Bereich („1 bis 5“, „ab 1“, „bis 5“). Alle Maße in mm.</Klein>
+      <Klein>Randabstand, Fugenbreite, Stoßfuge und Abstand zur Wand nehmen eine Zahl oder einen Bereich („1 bis 5“, „ab 1“, „bis 5“). Alle Maße in mm.</Klein>
 
       <Titel>Deckmaß je Dicke</Titel>
       <JeDicke wert={r.deckmass_je_dicke_mm} setze={(w) => setze("deckmass_je_dicke_mm", w)} />

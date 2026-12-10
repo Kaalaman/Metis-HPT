@@ -3,7 +3,8 @@ import { test } from "node:test";
 import type { Aufbau, Material } from "../../shared/library.ts";
 import { berechneMengen, mengeIn } from "../../shared/mengen/mengen.ts";
 import { einstellungenMitFormat } from "../../shared/verlegeplan/model.ts";
-import { zubehoerZeilen } from "../../shared/mengen/zubehoer.ts";
+import { berechneZubehoer, zubehoerZeilen } from "../../shared/mengen/zubehoer.ts";
+import { berechneZubehoerKosten } from "../../shared/mengen/zubehoerkosten.ts";
 import { gewaehlteRegel, type Verlegeregel } from "../../shared/verlegeregeln.ts";
 import { mengenFlaechen, rechneVerlegeplan, zubehoerSchichten, type FlaecheInfo, type RegelVon, type VerlegeplanGespeichert } from "../src/modell/raumdaten.ts";
 import { neuerPlattenPlan } from "../src/views/raeume/logik.ts";
@@ -101,7 +102,7 @@ test("rechneVerlegeplan (system): Werte aus der Verlegeregel, Herkunft und Stüc
   assert.equal(r.vorgaben.herkunft.plattenVersatz_mm, "Hersteller (Beleg)");
   assert.equal(r.vorgaben.herkunft.plattenMindestlaenge_mm, "Hersteller (ohne Beleg)");
   assert.equal(r.vorgaben.herkunft.optimieren, "eigene Eingabe");
-  assert.equal(r.vorgaben.herkunft.saegeschnitt_mm, "aus planer.html");
+  assert.equal(r.vorgaben.herkunft.saegeschnitt_mm, "Standard der App");
   assert.equal(r.vorgaben.herkunft.leistenStossfuge_mm, "ohne Vorgabe");
   const e = r.verlegung.ergebnis!;
   // Belegbar 3000 × 1300 mm: 3 Plattenreihen je 400 mm, 2 Leistenreihen je 50 mm.
@@ -116,15 +117,46 @@ test("rechneVerlegeplan (system): Werte aus der Verlegeregel, Herkunft und Stüc
   if (ohne.art !== "system") return;
   assert.equal(ohne.vorgaben.herkunft.plattenlaenge_mm, "Material (Format)");
   assert.equal(ohne.verlegung.leisten.length, 0);
-  // Mit Voreinstellung aus planer.html: so gekennzeichnet.
+  // Mit eigener Voreinstellung: so gekennzeichnet; das belegte Deckmaß der Regel geht vor.
   const vor = rechneVerlegeplan(f, { ...PLAN, system: { voreinstellung: "steico40", eigene: {} } }, PLATTE, { regel: regel(null) });
-  assert.equal(vor.art === "system" ? vor.vorgaben.herkunft.plattenlaenge_mm : null, "aus planer.html");
+  assert.equal(vor.art === "system" ? vor.vorgaben.herkunft.ersteReihe_mm : null, "Eigene Voreinstellung");
+  assert.equal(vor.art === "system" ? vor.vorgaben.herkunft.plattenlaenge_mm : null, "Hersteller (Beleg)");
+  assert.equal(vor.art === "system" ? vor.vorgaben.parameter.plattenlaenge_mm : null, 1000);
+  assert.equal(vor.art === "system" ? vor.vorgaben.meldungen.length : null, 0);
   // Altes Verfahren bleibt: Plan ohne `verfahren` rechnet das einfache Raster.
   const { verfahren: _v, system: _s, ...alt } = PLAN as Extract<VerlegeplanGespeichert, { art: "platten" }>;
   assert.equal(rechneVerlegeplan(f, alt, PLATTE).art, "platten");
 });
 
-test("mengenFlaechen (system): Platten aus dem Plan; Leisten nur mit zugeordnetem Material", () => {
+test("rechneVerlegeplan (system): gespeicherte Voreinstellung oder Verlegeregel gibt es nicht mehr → Meldung im Plan", () => {
+  const f = flaeche(PLAN);
+  // Unbekannte Voreinstellung: gerechnet wird ohne, die Meldung steht vor den Hinweisen der Rechnung.
+  const planVor = { ...PLAN, system: { voreinstellung: "gibt-es-nicht", eigene: { optimieren: false, leistenOptimieren: false } } } as VerlegeplanGespeichert;
+  const a = rechneVerlegeplan(f, planVor, PLATTE, { regel: regel(null), dicke_mm: 40 });
+  assert.equal(a.art, "system");
+  if (a.art !== "system") return;
+  assert.deepEqual(a.vorgaben.meldungen.map((m) => m.art), ["voreinstellung"]);
+  assert.match(a.hinweise[0] ?? "", /^Die gespeicherte Voreinstellung „gibt-es-nicht“ gibt es nicht mehr – es wird ohne Voreinstellung gerechnet/);
+  const ohne = rechneVerlegeplan(f, PLAN, PLATTE, { regel: regel(null), dicke_mm: 40 });
+  assert.deepEqual(a.vorgaben.parameter, ohne.art === "system" ? ohne.vorgaben.parameter : null);
+  assert.ok(!ohne.hinweise.some((h) => /gibt es nicht mehr/.test(h)));
+
+  // Gelöschter Regelsatz: regelVon fällt auf die Vorgabe zurück – der Plan meldet das.
+  const planRegel = { ...PLAN, regelId: "vr-weg" } as VerlegeplanGespeichert;
+  const b = rechneVerlegeplan(f, planRegel, PLATTE, { regel: regel(null), dicke_mm: 40 });
+  assert.equal(b.art, "system");
+  if (b.art !== "system") return;
+  assert.deepEqual(b.vorgaben.meldungen.map((m) => m.art), ["regel"]);
+  assert.match(b.hinweise[0] ?? "", /^Die gespeicherte Verlegeregel „vr-weg“ gibt es nicht mehr .*es wird mit der Verlegeregel „Testhersteller Testplatte“ gerechnet\. Bitte prüfen\.$/);
+  // Keine Regel mehr da: ebenfalls gemeldet.
+  const c = rechneVerlegeplan(f, planRegel, PLATTE, { regel: null, dicke_mm: 40 });
+  assert.match(c.hinweise[0] ?? "", /es wird ohne Verlegeregel gerechnet/);
+  // Passende Kennung: keine Meldung.
+  const d = rechneVerlegeplan(f, { ...PLAN, regelId: "t-regel" } as VerlegeplanGespeichert, PLATTE, { regel: regel(null), dicke_mm: 40 });
+  assert.equal(d.art === "system" ? d.vorgaben.meldungen.length : null, 0);
+});
+
+test("mengenFlaechen (system): Platten aus dem Plan; Leisten laufen über das Zubehör, nicht über eine Zusatzschicht", () => {
   const aufbauVon = (id: string) => (id === AUFBAU.id ? AUFBAU : undefined);
   const materialVon = (id: string) => [PLATTE, LEISTE].find((m) => m.id === id);
   const f = flaeche(PLAN);
@@ -139,16 +171,42 @@ test("mengenFlaechen (system): Platten aus dem Plan; Leisten nur mit zugeordnete
   // Angepasst: das Plattenmaß des Plans kommt mit (hier das Deckmaß der Regel, 1000 × 400).
   assert.deepEqual(ohne.verlegeErgebnisse, { 0: { art: "platten", platten_stueck: e.plattenBestellung, platte_mm: { l_mm: 1000, b_mm: 400 } } });
 
-  // Mit Zuordnung: zusätzliche Schicht (Dicke 0) für die Leisten.
+  // Mit Zuordnung: KEINE zusätzliche Schicht mehr – der Aufbau bleibt, das Leisten-Material steht nicht in den Schicht-Mengen.
   const mit = mengenFlaechen([f], aufbauVon, materialVon, () => regel(LEISTE.id))[0]!;
-  assert.deepEqual(mit.aufbau, [...AUFBAU.schichten, { materialId: LEISTE.id, dicke_mm: 0 }]);
-  assert.deepEqual(mit.verlegeErgebnisse?.[1], { art: "lattung", laenge_m: e.leistenMeter, lieferlaengen_stueck: e.leistenBestellung });
+  assert.deepEqual(mit.aufbau, AUFBAU.schichten);
+  assert.deepEqual(Object.keys(mit.verlegeErgebnisse ?? {}), ["0"]);
   const m = berechneMengen([mit], materialVon);
   assert.equal(mengeIn(m.materialien.find((x) => x.materialId === PLATTE.id)!, "stueck")?.wert, e.plattenBestellung);
-  const leiste = m.materialien.find((x) => x.materialId === LEISTE.id)!;
-  assert.equal(mengeIn(leiste, "stueck")?.wert, e.leistenBestellung);
-  assert.equal(mengeIn(leiste, "stueck")?.herkunft, "verlegeplan");
-  assert.ok(Math.abs((mengeIn(leiste, "m")?.wert ?? 0) - e.leistenMeter) < 1e-9);
+  assert.equal(m.materialien.find((x) => x.materialId === LEISTE.id), undefined);
+
+  // Die Leisten kommen über das Zubehör der Verlegeregel: Stück und Länge aus dem Plan – unabhängig von der
+  // Verlegeart des Leisten-Materials (früher wurde ohne "Lattung/Profile" fälschlich die Nettofläche in m² gerechnet).
+  for (const verlegeart of ["lattung", null, "platten"] as const) {
+    const leisteMat = material({ id: LEISTE.id, name: "Testleiste", verlegeart, preis: { wert: 2, einheit: "Stück" } });
+    const mv = (id: string) => [PLATTE, leisteMat].find((x) => x.id === id);
+    const schichten = zubehoerSchichten([f], aufbauVon, mv, () => regel(LEISTE.id));
+    assert.equal(schichten[0]!.leistenInMaterialliste, false);
+    const posten = berechneZubehoer(schichten);
+    assert.equal(posten.length, 1);
+    assert.equal(posten[0]!.inMaterialliste, false);
+    assert.deepEqual(posten[0]!.mengen, [
+      { wert: e.leistenBestellung, einheit: "Stück" },
+      { wert: e.leistenMeter, einheit: "m" },
+    ]);
+    const kosten = berechneZubehoerKosten(posten, mv, new Set(berechneMengen([mit], mv).materialien.map((x) => x.materialId)));
+    // Genau EINE Zeile für die Leisten (keine Doppelzählung), in Stück, mit Kosten = Stück × Preis.
+    assert.equal(kosten.zeilen.length, 1, String(verlegeart));
+    const zeile = kosten.zeilen[0]!;
+    assert.equal(zeile.materialId, LEISTE.id);
+    assert.equal(zeile.status, "ok");
+    assert.equal(zeile.einheit, "stueck");
+    assert.equal(zeile.menge, e.leistenBestellung);
+    assert.equal(zeile.kosten, e.leistenBestellung * 2);
+    assert.equal(zeile.auchAlsSchicht, false);
+    assert.ok(!zeile.mengen.some((x) => x.einheit === "m2"), "keine Fläche in m² für Leisten");
+  }
+  // Ohne Zuordnung: keine Kostenzeile, die Leisten stehen nur in der Stückliste des Plans.
+  assert.equal(berechneZubehoerKosten(berechneZubehoer(zubehoerSchichten([f], aufbauVon, materialVon, () => regel(null))), materialVon).zeilen.length, 0);
 
   // Ohne regelVon (alter Aufruf mit drei Argumenten) wird ohne Regel gerechnet – kein Fehler.
   const alt = mengenFlaechen([f], aufbauVon, materialVon)[0]!;
@@ -187,10 +245,10 @@ test("zubehoerSchichten: Eingang für die Zubehörrechnung; gewählter Regelsatz
   // Umfang 2 × (3,02 + 1,32) m = 8,68 m.
   nah(s[0]!.umfang_m!, 8.68);
   assert.deepEqual(s[0]!.plan, { verfahren: "system", platten_stueck: e.plattenAnzahl, leisten: { stueck: e.leistenBestellung, laenge_m: e.leistenMeter, lieferlaenge_mm: 2000 } });
-  assert.equal(s[0]!.leistenInMaterialliste, true);
+  assert.equal(s[0]!.leistenInMaterialliste, false);
   const z = zubehoerZeilen(s);
   assert.deepEqual(z.map((x) => x.name), ["Testleiste", "Testkleber"]);
-  assert.equal(z[0]!.inMaterialliste, true);
+  assert.equal(z[0]!.inMaterialliste, false);
   assert.equal(z[0]!.mengen[0]!.wert, e.leistenBestellung);
   // Kleber: 0,5 kg/m² × 3,9864 m² = 1,9932 kg.
   nah(z[1]!.mengen[0]!.wert, 1.9932);

@@ -58,7 +58,8 @@ Nach den ersten Tests ergänzt:
   Kern in `shared/verlegeplan/system/`) und das bisherige „Einfache Raster“.
 - Verlegeregeln als eigener Datensatz (`shared/verlegeregeln.ts`, Seed `server/seed/verlegeregeln.json`, falls
   vorhanden): Anzeige in der Bibliothek, Vorbelegung im Verlegeplan mit Herkunft je Wert, Zubehör in der
-  Materialübersicht. Voreinstellungen „aus planer.html“ sind eigene Einstellungen, keine Herstellerangaben.
+  Materialübersicht. Die wählbaren „eigenen Voreinstellungen“ im Verlegeplan sind eigene Einstellungen, keine
+  Herstellerangaben; ein belegter Wert der Verlegeregel geht ihnen vor.
 - Seed-Dateien ziehen bei späterer Korrektur Sätze nach, die nicht von Hand geändert wurden.
 - Materialübersicht: Plattenschichten mit Verlegeplan zählen nach gekauften Platten.
 - Räume hängen an einer dauerhaften Raum-Kennung (behalten ihre Daten beim Teilen von Wänden); Bibliothek gleicht sich live ab;

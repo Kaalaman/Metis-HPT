@@ -8,7 +8,10 @@
   "anwendung": "boden",
   "mindestversatz_mm": 250,
   "mindestlaenge_reststueck_mm": null,
-  "randabstand_mm": 5,
+  "randabstand_mm": {
+   "min": 5,
+   "max": 12
+  },
   "fugenbreite_mm": null,
   "kreuzfugen_erlaubt": null,
   "verband": "lose, ohne Verklebung, schwimmend; Platten und Leisten quer zur späteren Dielenrichtung; Stoßfugen reihenweise versetzt",
@@ -31,7 +34,10 @@
     ],
     "laenge_mm": 2000,
     "achsabstand_mm": null,
-    "abstand_wand_mm": 5,
+    "abstand_wand_mm": {
+     "min": 5,
+     "max": 12
+    },
     "verbrauch": {
      "wert": 1.3,
      "einheit": "Stück/m²"
@@ -53,7 +59,10 @@
     ],
     "laenge_mm": 2000,
     "achsabstand_mm": null,
-    "abstand_wand_mm": 5,
+    "abstand_wand_mm": {
+     "min": 5,
+     "max": 12
+    },
     "verbrauch": {
      "wert": 1.3,
      "einheit": "Stück/m²"
@@ -103,7 +112,7 @@
   "hinweise": [
    "Stoßfugen der Platten mind. 250 mm zur vorherigen Reihe versetzen.",
    "Leistenstöße mind. 500 mm zur vorherigen Leistenreihe versetzen; Leisten stirnseitig mit 1 bis 5 mm Abstand.",
-   "Dehnungsfuge 5 bis 12 mm zu allen aufsteigenden Bauteilen (randabstand_mm = unterer Wert).",
+   "Dehnungsfuge 5 bis 12 mm zu allen aufsteigenden Bauteilen (randabstand_mm als Bereich geführt).",
    "Platten und Leisten quer zur späteren Dielenrichtung verlegen; Hersteller empfiehlt, mit halber Plattenbreite zu beginnen.",
    "Geschliffene Plattenseite nach unten.",
    "Leiste ist dünner als die Platte (35 zu 40 mm, 55 zu 60 mm); oben bündig. Unebenheiten des Untergrunds dürfen nicht an der Leiste anstehen.",
@@ -255,7 +264,7 @@
     "zitat": "Tabellenwerte Lieferformen/Verlegeleisten aus Merkblatt (Furnierschichtholz 2000 × 50 mm, 35 und 55 mm); nur sinngemäß ausgewertet, kein wörtliches Zitat"
    }
   ],
-  "unsicher": "Alle Quellen nur per Textextraktion gelesen. Nicht belegt: Achsabstand/Rastermaß der Leisten, Mindestlänge von Reststücken (Platte und Leiste), Dielen-Mindestdicke, Schraubentyp/-länge/-anzahl, zulässige Nutzlast, Eignung für andere Beläge oder Fußbodenheizung. Der Leistenabstand zur Wand (5 mm) ist aus der allgemeinen Dehnungsfuge 5–12 mm übernommen, nicht gesondert für Leisten genannt. Widerspruch Leistenbedarf: 1,3 Stück/m² (= 2,6 m/m², Anleitung 2026) gegenüber ca. 2,45 m/m² (Produktblatt 2023). Tabellenwerte (Leistenmaße, Verbrauch, Soundstrip) ohne wörtliches Fließtext-Zitat. Das Merkblatt enthält laut Extraktion unplausible RD/sd-Werte für 35/55 mm (nicht übernommen). Feld deckmass enthält die 40-mm-Platte; 60 mm siehe deckmass_je_dicke_mm.",
+  "unsicher": "Alle Quellen nur per Textextraktion gelesen. Nicht belegt: Achsabstand/Rastermaß der Leisten, Mindestlänge von Reststücken (Platte und Leiste), Dielen-Mindestdicke, Schraubentyp/-länge/-anzahl, zulässige Nutzlast, Eignung für andere Beläge oder Fußbodenheizung. Der Leistenabstand zur Wand (5 bis 12 mm) ist aus der allgemeinen Dehnungsfuge 5–12 mm übernommen, nicht gesondert für Leisten genannt. Widerspruch Leistenbedarf: 1,3 Stück/m² (= 2,6 m/m², Anleitung 2026) gegenüber ca. 2,45 m/m² (Produktblatt 2023). Tabellenwerte (Leistenmaße, Verbrauch, Soundstrip) ohne wörtliches Fließtext-Zitat. Das Merkblatt enthält laut Extraktion unplausible RD/sd-Werte für 35/55 mm (nicht übernommen). Feld deckmass enthält die 40-mm-Platte; 60 mm siehe deckmass_je_dicke_mm.",
   "deckmass_je_dicke_mm": {
    "40": {
     "l_mm": 1186,

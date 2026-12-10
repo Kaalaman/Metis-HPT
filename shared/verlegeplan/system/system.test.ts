@@ -8,7 +8,7 @@ import { berechneSystem, type SystemLeiste } from "./kern.ts";
 import { ORIGINALNAME, PARAMETER_NAME, PARAMETER_SCHLUESSEL, type SystemParameter } from "./parameter.ts";
 import { ausOriginal } from "./original.test.ts";
 import { herkunftText, vorgabenAusRegel, type RegelEingang } from "./vorgaben.ts";
-import { GRUNDEINSTELLUNG, VOREINSTELLUNGEN, voreinstellung } from "./voreinstellungen.ts";
+import { GRUNDEINSTELLUNG, QUELLE_VOREINSTELLUNG, VOREINSTELLUNGEN, voreinstellung, voreinstellungName } from "./voreinstellungen.ts";
 
 const { Floor, defP } = ladeReferenz();
 
@@ -77,7 +77,10 @@ test("Voreinstellungen stimmen mit SYS/defP aus planer.html überein", () => {
     assert.equal(String(v.dicke_mm), sys.thick);
     assert.equal(v.vermerk, sys.src);
     assert.equal(v.richtwertText, sys.ruleTxt);
-    assert.match(v.grenzen.quelle, /^Voreinstellung aus planer\.html/);
+    // Sichtbar: neutraler Name und Quelle ohne Herkunftsdatei und ohne den ungeprüften Vermerk des Originals.
+    assert.equal(v.grenzen.quelle, QUELLE_VOREINSTELLUNG);
+    assert.equal(voreinstellungName(v), `${sys.name} – eigene Voreinstellung`);
+    for (const sichtbar of [v.grenzen.quelle, voreinstellungName(v)]) assert.doesNotMatch(sichtbar, /planer|Anleitung|Merkblatt|Datenblatt/i);
   }
   // Die allgemeinen Schalter der Grundeinstellung sind die von defP.floor.
   const f = ausOriginal(defP.floor(), Floor.SYS["steico40"]!).p;
@@ -291,14 +294,15 @@ test("vorgabenAusRegel: Werte der Regel mit Beleg, Unbekanntes bleibt leer (nie 
   assert.equal(v.parameter.leistenVersatz_mm, 333);
   assert.equal(v.belege.leistenbreite_mm?.beleg.titel, "Testbeleg C");
   assert.deepEqual(v.leiste, { name: "Testleiste", materialId: null });
-  // Unbekannt (null) → leer, mit Hinweis; kein planer.html-Wert.
+  // Unbekannt (null) → leer, mit Hinweis; kein Wert einer Voreinstellung.
   assert.equal(v.herkunft.plattenMindestlaenge_mm, "ohne Vorgabe");
   assert.ok(v.leer.includes("plattenMindestlaenge_mm"));
   assert.ok(v.leer.includes("leistenMindestlaenge_mm"));
   assert.ok(v.hinweise.some((h) => /Mindestlänge der Plattenstücke ist leer/.test(h)));
   assert.ok(v.hinweise.some((h) => /Leisten: Mindestlänge ist leer/.test(h)));
-  // Allgemeine Schalter ohne Herstellerbezug: aus planer.html, so gekennzeichnet.
-  assert.equal(v.herkunft.saegeschnitt_mm, "aus planer.html");
+  // Allgemeine Arbeitsvorgaben ohne Herstellerbezug: "Standard der App".
+  assert.equal(v.herkunft.saegeschnitt_mm, "Standard der App");
+  assert.equal(herkunftText(v, "saegeschnitt_mm"), "Standard der App");
   assert.equal(v.parameter.saegeschnitt_mm, 3);
   // Erste Reihe folgt der Plattenbreite.
   assert.equal(v.parameter.ersteReihe_mm, 300);
@@ -306,24 +310,150 @@ test("vorgabenAusRegel: Werte der Regel mit Beleg, Unbekanntes bleibt leer (nie 
   assert.ok(v.hinweise.includes("Verlegeregel unsicher: Testzweifel"));
   assert.equal(v.grenzen?.plattenVersatzMin_mm, 111);
   assert.match(v.grenzen?.quelle ?? "", /^Verlegeregel/);
-  // Kein Wert außer den allgemeinen Schaltern kommt ungewählt aus planer.html.
-  for (const k of PARAMETER_SCHLUESSEL) if (v.herkunft[k] === "aus planer.html") assert.ok(k in GRUNDEINSTELLUNG, k);
+  assert.equal(v.grenzen?.quellen?.plattenVersatzMin_mm, "Hersteller (Beleg 1)");
+  assert.equal(v.grenzen?.quellen?.leistenVersatzMin_mm, "Hersteller (Beleg 3)");
+  // Genau die 10 Grundwerte sind "Standard der App"; ohne gewählte Voreinstellung heißt nichts "Eigene Voreinstellung".
+  assert.deepEqual(PARAMETER_SCHLUESSEL.filter((k) => v.herkunft[k] === "Standard der App").sort(), Object.keys(GRUNDEINSTELLUNG).sort());
+  assert.equal(Object.keys(GRUNDEINSTELLUNG).length, 10);
+  for (const k of PARAMETER_SCHLUESSEL) assert.notEqual(v.herkunft[k], "Eigene Voreinstellung", k);
+  assert.deepEqual(v.meldungen, []);
+  // Nichts Sichtbares nennt die frühere Datei.
+  for (const t of [...v.hinweise, ...PARAMETER_SCHLUESSEL.map((k) => herkunftText(v, k))]) assert.doesNotMatch(t, /planer/i);
 });
 
-test("vorgabenAusRegel: gewählte Voreinstellung und eigene Eingabe, Abweichung zur Regel wird gemeldet", () => {
-  const v = vorgabenAusRegel(REGEL, { voreinstellung: "steico40", eigene: { plattenVersatz_mm: 400 } });
+test("vorgabenAusRegel: gewählte Voreinstellung ohne Regel – alles \"Eigene Voreinstellung\" bzw. \"Standard der App\", eigene Grenzen", () => {
   const vor = voreinstellung("steico40")!;
-  assert.equal(v.parameter.plattenVersatz_mm, 400);
-  assert.equal(v.herkunft.plattenVersatz_mm, "eigene Eingabe");
-  assert.equal(v.parameter.plattenlaenge_mm, vor.parameter.plattenlaenge_mm);
-  assert.equal(v.herkunft.plattenlaenge_mm, "aus planer.html");
-  assert.equal(v.belege.plattenlaenge_mm, undefined);
-  assert.equal(v.leer.length, 0);
-  assert.equal(v.grenzen, vor.grenzen);
-  assert.ok(v.hinweise.some((h) => /keine geprüfte Herstellerangabe/.test(h)));
-  assert.ok(v.hinweise.some((h) => /Randabstand: Voreinstellung 10 mm weicht von der Verlegeregel ab \(7 mm\)/.test(h)), v.hinweise.join(" | "));
-  // Kurzform: nur die id.
+  const v = vorgabenAusRegel(null, "steico40");
+  assert.deepEqual(v.parameter, vor.parameter);
   assert.deepEqual(vorgabenAusRegel(null, "base40").parameter, voreinstellung("base40")!.parameter);
+  assert.equal(v.herkunft.plattenlaenge_mm, "Eigene Voreinstellung");
+  assert.equal(v.herkunft.randabstand_mm, "Eigene Voreinstellung");
+  assert.equal(herkunftText(v, "randabstand_mm"), "Eigene Voreinstellung");
+  // Grundwerte, die dem Standard entsprechen, heißen auch mit Voreinstellung "Standard der App".
+  assert.equal(v.herkunft.saegeschnitt_mm, "Standard der App");
+  // base40 weicht bei zwei Grundwerten ab: dort "Eigene Voreinstellung".
+  const base = vorgabenAusRegel(null, "base40");
+  assert.equal(base.herkunft.mindestStreifenbreite_mm, "Eigene Voreinstellung");
+  assert.equal(base.herkunft.leistenOptimieren, "Eigene Voreinstellung");
+  assert.equal(base.herkunft.resteNutzen, "Standard der App");
+  // Nie als Herstellerangabe oder belegt.
+  for (const k of PARAMETER_SCHLUESSEL) assert.doesNotMatch(v.herkunft[k], /Hersteller/, k);
+  assert.deepEqual(v.belege, {});
+  assert.equal(v.leer.length, 0);
+  // Grenzen und Richtwert: die eigenen, mit eigener Quelle.
+  assert.deepEqual({ ...v.grenzen, quellen: undefined }, { ...vor.grenzen, quellen: undefined });
+  assert.equal(v.grenzen?.quelle, QUELLE_VOREINSTELLUNG);
+  assert.deepEqual(v.richtwert, { jeM2: 1.3, quelle: QUELLE_VOREINSTELLUNG, abweichend: [] });
+  assert.ok(v.hinweise.some((h) => /^Voreinstellung „STEICOfloor 40 mm – eigene Voreinstellung“: eigene Einstellungen, keine geprüften Herstellerangaben\.$/.test(h)), v.hinweise.join(" | "));
+  for (const t of [...v.hinweise, ...PARAMETER_SCHLUESSEL.map((k) => herkunftText(v, k))]) assert.doesNotMatch(t, /planer|STEICO-Anleitung/i);
+  // Prüfhinweis des Rechenkerns nennt die eigene Voreinstellung, nicht die frühere Datei.
+  const r = berechneSystem({ punkte: rechteck(3020, 1320), hindernisse: [] }, { ...v.parameter, randabstand_mm: 20 }, v.grenzen);
+  assert.ok(r.ok && r.hinweise.includes("Randabstand außerhalb 5–12 mm (eigene Voreinstellung, kein Herstellerbeleg)."), r.ok ? r.hinweise.join(" | ") : "");
+});
+
+test("vorgabenAusRegel: Vorrang in der Voreinstellung – gleich, Bereich, Widerspruch (künstliche Regel)", () => {
+  const vor = voreinstellung("steico40")!;
+  // Künstliche Regel um die Werte der Voreinstellung herum (keine Herstellerangaben).
+  const regel: RegelEingang = {
+    id: "t-vorrang",
+    produkt: "Testplatte",
+    hersteller: "Testhersteller",
+    mindestversatz_mm: vor.parameter.plattenVersatz_mm, // gleich, belegt
+    mindestlaenge_reststueck_mm: vor.parameter.plattenMindestlaenge_mm, // gleich, ohne Beleg
+    randabstand_mm: 7, // anders, belegt → Hersteller geht vor
+    deckmass: { l_mm: 900, b_mm: 300 }, // anders, ohne Beleg → eigene Voreinstellung bleibt, Hinweis
+    zubehoer: [
+      {
+        name: "Testleiste",
+        art: "leiste",
+        querschnitt_mm: [vor.parameter.leistenbreite_mm, 30],
+        laenge_mm: vor.parameter.leistenlaenge_mm,
+        abstand_wand_mm: { min: 4, max: 15 }, // Bereich belegt, eigener Wert 10 liegt darin
+        stossfuge_mm: { min: 6, max: 9 }, // Bereich belegt, eigener Wert 3 liegt außerhalb → nächste Grenze
+        mindestversatz_mm: { min: 1, max: 2 }, // unbrauchbar für eine Zahl → unbekannt
+        verbrauch: { wert: 0.9, einheit: "Stück/m²" },
+      },
+    ],
+    hinweise: [],
+    belege: [
+      { felder: ["mindestversatz_mm", "randabstand_mm"], titel: "Testbeleg A" },
+      { felder: ["zubehoer[0].abstand_wand_mm", "zubehoer[0].stossfuge_mm"], titel: "Testbeleg B" },
+    ],
+  };
+  const v = vorgabenAusRegel(regel, { voreinstellung: "steico40", eigene: { plattenbreite_mm: 333 } });
+  // Eigene Eingabe geht allem vor.
+  assert.equal(v.herkunft.plattenbreite_mm, "eigene Eingabe");
+  // Gleich und belegt → Hersteller (Beleg n).
+  assert.equal(v.parameter.plattenVersatz_mm, vor.parameter.plattenVersatz_mm);
+  assert.equal(herkunftText(v, "plattenVersatz_mm"), "Hersteller (Beleg 1)");
+  // Gleich, aber ohne Beleg → eigene Voreinstellung (nicht als belegt ausgegeben).
+  assert.equal(herkunftText(v, "plattenMindestlaenge_mm"), "Eigene Voreinstellung");
+  assert.equal(herkunftText(v, "leistenbreite_mm"), "Eigene Voreinstellung");
+  // Widerspruch zu einem belegten Einzelwert → Herstellerwert, Abweichung ausgewiesen.
+  assert.equal(v.parameter.randabstand_mm, 7);
+  assert.equal(herkunftText(v, "randabstand_mm"), "Hersteller (Beleg 1)");
+  assert.ok(v.hinweise.includes("Randabstand: eigene Voreinstellung 10 mm, Hersteller 7 mm (Beleg 1) – gerechnet wird mit 7 mm."), v.hinweise.join(" | "));
+  // Abweichung von einem UNBELEGTEN Wert der Regel → eigene Voreinstellung bleibt, Hinweis.
+  assert.equal(v.parameter.plattenlaenge_mm, vor.parameter.plattenlaenge_mm);
+  assert.equal(herkunftText(v, "plattenlaenge_mm"), "Eigene Voreinstellung");
+  assert.ok(v.hinweise.some((h) => /^Plattenlänge \(Deckmaß\): eigene Voreinstellung 1186 mm weicht von der Verlegeregel ab \(900 mm, ohne Beleg\) – gerechnet wird mit der eigenen Voreinstellung 1186 mm\.$/.test(h)), v.hinweise.join(" | "));
+  // Bereich, eigener Wert darin → bleibt, Herkunft nennt Bereich und Beleg.
+  assert.equal(v.parameter.leistenWandabstand_mm, 10);
+  assert.equal(herkunftText(v, "leistenWandabstand_mm"), "Eigene Voreinstellung, innerhalb der Herstellerangabe 4 bis 15 mm (Beleg 2)");
+  assert.equal(v.belege.leistenWandabstand_mm, undefined);
+  assert.ok(!v.hinweise.some((h) => /Abstand Ende zur Wand/.test(h)));
+  // Bereich belegt, eigener Wert außerhalb → nächstliegende Grenze des Herstellers, Abweichung ausgewiesen.
+  assert.equal(v.parameter.leistenStossfuge_mm, 6);
+  assert.equal(herkunftText(v, "leistenStossfuge_mm"), "Hersteller (Beleg 2)");
+  assert.ok(v.hinweise.includes("Leiste: Stoßfuge: eigene Voreinstellung 3 mm, Hersteller 6 bis 9 mm (Beleg 2) – gerechnet wird mit 6 mm (nächstliegender Wert der Herstellerangabe)."), v.hinweise.join(" | "));
+  // Was die Regel nicht (brauchbar) nennt, bleibt eigene Voreinstellung.
+  assert.equal(v.parameter.leistenVersatz_mm, vor.parameter.leistenVersatz_mm);
+  assert.equal(herkunftText(v, "leistenVersatz_mm"), "Eigene Voreinstellung");
+  assert.equal(v.leer.length, 0);
+  // Prüfgrenzen: aus der Regel, wo sie dort stehen; sonst die eigenen – je mit Quelle.
+  assert.deepEqual(v.grenzen?.leistenStossfuge_mm, [6, 9]);
+  assert.equal(v.grenzen?.quellen?.leistenStossfuge_mm, "Hersteller (Beleg 2)");
+  assert.equal(v.grenzen?.leistenWandabstandMin_mm, 4);
+  assert.equal(v.grenzen?.quellen?.leistenWandabstandMin_mm, "Hersteller (Beleg 2)");
+  assert.deepEqual(v.grenzen?.randabstand_mm, [5, 12]); // die Regel nennt keinen Bereich: eigene Grenze bleibt
+  assert.equal(v.grenzen?.quellen?.randabstand_mm, undefined);
+  assert.equal(v.grenzen?.leistenVersatzMin_mm, 500);
+  assert.equal(v.grenzen?.quelle, QUELLE_VOREINSTELLUNG);
+  // Richtwert aus der Regel (hier ohne Beleg), nicht der der Voreinstellung.
+  assert.deepEqual(v.richtwert, { jeM2: 0.9, quelle: "Verlegeregel Testplatte, ohne Beleg", abweichend: [] });
+  assert.equal(v.grenzen?.leistenJeM2, 0.9);
+  // Der Rechenkern nennt je Grenze ihre Quelle: Randabstand 7 liegt in der eigenen Grenze 5–12 → kein Hinweis;
+  // eine eigene Eingabe außerhalb der Herstellergrenze der Stoßfuge nennt den Beleg.
+  const aussen = vorgabenAusRegel(regel, { voreinstellung: "steico40", eigene: { leistenStossfuge_mm: 2, randabstand_mm: 20 } });
+  const r = berechneSystem({ punkte: rechteck(3040, 1340), hindernisse: [] }, aussen.parameter, aussen.grenzen);
+  assert.ok(r.ok);
+  if (r.ok) {
+    assert.ok(r.hinweise.includes("Stirnfuge der Leisten außerhalb 6–9 mm (Hersteller (Beleg 2))."), r.hinweise.join(" | "));
+    assert.ok(r.hinweise.includes("Randabstand außerhalb 5–12 mm (eigene Voreinstellung, kein Herstellerbeleg)."), r.hinweise.join(" | "));
+    assert.equal(r.leistenRichtwert, Math.ceil(r.flaeche_m2 * 0.9 - 1e-9));
+  }
+  for (const t of [...v.hinweise, ...PARAMETER_SCHLUESSEL.map((k) => herkunftText(v, k))]) assert.doesNotMatch(t, /planer/i);
+});
+
+test("vorgabenAusRegel: gespeicherte Voreinstellung oder Verlegeregel gibt es nicht mehr → Meldung, nichts wird still umgerechnet", () => {
+  // Unbekannte Voreinstellung: gerechnet wird ohne Voreinstellung, mit Meldung.
+  const weg = vorgabenAusRegel(REGEL, { voreinstellung: "gibt-es-nicht", eigene: {} });
+  assert.deepEqual(weg.parameter, vorgabenAusRegel(REGEL).parameter);
+  assert.equal(weg.meldungen.length, 1);
+  assert.equal(weg.meldungen[0]!.art, "voreinstellung");
+  assert.match(weg.meldungen[0]!.text, /^Die gespeicherte Voreinstellung „gibt-es-nicht“ gibt es nicht mehr – es wird ohne Voreinstellung gerechnet .*Bitte prüfen\.$/);
+  // Bekannte Voreinstellung, keine Kennung, passende Kennung: keine Meldung.
+  assert.deepEqual(vorgabenAusRegel(REGEL, { voreinstellung: "steico40" }).meldungen, []);
+  assert.deepEqual(vorgabenAusRegel(REGEL, { voreinstellung: null, regelId: null }).meldungen, []);
+  assert.deepEqual(vorgabenAusRegel(REGEL, { regelId: "t-regel" }).meldungen, []);
+  // Gespeicherte Regel gibt es nicht mehr: gerechnet wird mit dem übergebenen Satz (Vorgabe), mit Meldung.
+  const andere = vorgabenAusRegel(REGEL, { regelId: "vr-geloescht" });
+  assert.equal(andere.meldungen[0]!.art, "regel");
+  assert.match(andere.meldungen[0]!.text, /^Die gespeicherte Verlegeregel „vr-geloescht“ gibt es nicht mehr .* – es wird mit der Verlegeregel „Testhersteller Testplatte“ gerechnet\. Bitte prüfen\.$/);
+  // … oder ohne Verlegeregel, wenn keine mehr passt.
+  const keine = vorgabenAusRegel(null, { regelId: "vr-geloescht", voreinstellung: "weg" });
+  assert.deepEqual(keine.meldungen.map((m) => m.art), ["voreinstellung", "regel"]);
+  assert.match(keine.meldungen[1]!.text, /es wird ohne Verlegeregel gerechnet\. Bitte prüfen\.$/);
 });
 
 test("vorgabenAusRegel: ohne Regel – Format des Materials, sonst leer", () => {

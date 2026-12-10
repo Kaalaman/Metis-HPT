@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 import { systemStueckliste, type SystemStueckBild } from "../../../../shared/verlegeplan/system/index.ts";
 import { PARAMETER_NAME, type Kantenart, type Reihenrichtung, type SystemParameter } from "../../../../shared/verlegeplan/system/parameter.ts";
 import { bereichAbweichung, bereichHerkunftText, herkunftText, type SystemVorgaben } from "../../../../shared/verlegeplan/system/vorgaben.ts";
-import { VOREINSTELLUNGEN } from "../../../../shared/verlegeplan/system/voreinstellungen.ts";
+import { VOREINSTELLUNGEN, voreinstellungName } from "../../../../shared/verlegeplan/system/voreinstellungen.ts";
 import { anwendungName, regelTitel, unsicherText, wertText } from "../../../../shared/verlegeregeln.ts";
 import type { VerlegeRechnung } from "../../modell/raumdaten.ts";
 import { Hinweis, Klein, Knopf, Kv, Reihe, Sel, ZahlFeld } from "../../ui/index.ts";
@@ -145,17 +145,37 @@ export function SystemEinstellungen(p: { re: SystemRechnung; voreinstellung: str
   const eigene = Object.values(v.herkunft).filter((h) => h === "eigene Eingabe").length;
   const laengs = p.flaechenArt === "wand" ? "waagrecht (entlang der Wandlänge)" : "entlang der Breite der Fläche (x)";
   const quer = p.flaechenArt === "wand" ? "senkrecht (vom Boden zur Decke)" : "entlang der Tiefe der Fläche (y)";
+  // Eine gespeicherte Voreinstellung, die es nicht mehr gibt, bleibt in der Auswahl sichtbar (statt still "keine" zu zeigen).
+  const unbekannt = p.voreinstellung && !VOREINSTELLUNGEN.some((x) => x.id === p.voreinstellung) ? p.voreinstellung : null;
   return (
     <>
       <Gruppe titel="Vorgaben">
+        {v.meldungen.map((m, i) => (
+          <Hinweis key={i}>
+            {m.text}{" "}
+            {m.art === "regel" ? (
+              <Knopf klein onClick={() => setzeRegel(null)}>
+                Verweis entfernen
+              </Knopf>
+            ) : (
+              <Knopf klein onClick={() => setzeVoreinstellung(null)}>
+                Voreinstellung abwählen
+              </Knopf>
+            )}
+          </Hinweis>
+        ))}
         <Sel
           label="Voreinstellung"
-          optionen={[["", "keine"] as const, ...VOREINSTELLUNGEN.map((x) => [x.id, `${x.name} – aus planer.html`] as const)]}
+          optionen={[
+            ["", "keine"] as const,
+            ...VOREINSTELLUNGEN.map((x) => [x.id, voreinstellungName(x)] as const),
+            ...(unbekannt ? [[unbekannt, `„${unbekannt}“ – gibt es nicht mehr`] as const] : []),
+          ]}
           wert={p.voreinstellung ?? ""}
           onChange={(w) => setzeVoreinstellung(w === "" ? null : w)}
         />
         <Klein>
-          Voreinstellungen stammen aus dem früheren eigenen Planer (planer.html) – eigene Einstellungen, keine geprüften Herstellerangaben. Ohne Voreinstellung gelten die Werte der
+          Voreinstellungen sind eigene Einstellungen, keine geprüften Herstellerangaben. Nennt die Verlegeregel einen belegten Wert, gilt dieser. Ohne Voreinstellung gelten die Werte der
           Verlegeregel; was dort fehlt, bleibt leer.
         </Klein>
         {kandidaten.length > 1 && r ? (
@@ -367,6 +387,7 @@ export function SystemErgebnisAnzeige(p: { re: SystemRechnung }) {
   if (re.grund || !e) return <Hinweis>{re.grund ?? "Nicht berechenbar."}</Hinweis>;
   const zuschlag = e.parameter.verschnittzuschlag_prozent;
   const leiste = re.vorgaben.leiste;
+  const richtwert = re.vorgaben.richtwert;
   return (
     <>
       {re.hinweise.map((h, i) => (
@@ -418,7 +439,14 @@ export function SystemErgebnisAnzeige(p: { re: SystemRechnung }) {
           <Kv name="Verschnitt">{`${z(e.leistenVerschnitt_m, 2, "m")} · ${z(e.leistenVerschnitt_prozent, 1, "%")}`}</Kv>
           <Kv name="übrige Reststücke">{z(e.leistenReste.length, 0)}</Kv>
           {e.leistenOptimierung ? <Kv name="Optimierung">{`${e.leistenOptimierung.vorher} → ${e.leistenOptimierung.nachher} Leisten`}</Kv> : null}
-          {e.leistenRichtwert != null ? <Kv name="Richtwert der Voreinstellung">{z(e.leistenRichtwert, 0, "Stück")}</Kv> : null}
+          {e.leistenRichtwert != null ? (
+            <>
+              <Kv name={richtwert ? `Richtwert ${richtwert.quelle}` : "Richtwert"}>
+                {`${z(e.leistenRichtwert, 0, "Stück")}${richtwert ? ` (${z(richtwert.jeM2, 2, "Stück/m²")} × ${z(e.flaeche_m2, 2, "m²")})` : ""}`}
+              </Kv>
+              {richtwert && richtwert.abweichend.length > 0 ? <Klein>Abweichende Angabe zum Leistenbedarf: {richtwert.abweichend.join("; ")}</Klein> : null}
+            </>
+          ) : null}
           <Klein>
             {leiste?.materialId
               ? "Die Leisten sind einem Material zugeordnet und zählen in der Material-Ansicht mit."
