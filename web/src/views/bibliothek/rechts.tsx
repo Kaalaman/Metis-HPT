@@ -19,6 +19,7 @@ import {
   type Waermestromrichtung,
 } from "../../../../shared/library.ts";
 import { F, Hinweis, Klein, Knopf, P, Reihe, Segment, Sel, toast, ZahlEingabe, ZahlFeld, type Option } from "../../ui/index.ts";
+import { AmDatensatz } from "./anwesend.tsx";
 import { MaterialAuswahl } from "./auswahl.tsx";
 import {
   aufbauAendern,
@@ -754,12 +755,24 @@ export function Rechts() {
   const stand = bibliothekStand.value;
   if (reiter.value === "mat") {
     const m = materialVon(gewaehltesMaterial.value);
-    if (m) return <MaterialRechts key={m.id} m={m} />;
+    if (m)
+      return (
+        <>
+          <AmDatensatz art="material" id={m.id} rand />
+          <MaterialRechts key={m.id} m={m} />
+        </>
+      );
   } else if (reiter.value === "vr") {
     return <RegelRechts />;
   } else {
     const a = aufbauVon(gewaehlterAufbau.value);
-    if (a) return <AufbauRechts key={a.id} a={a} />;
+    if (a)
+      return (
+        <>
+          <AmDatensatz art="aufbau" id={a.id} rand />
+          <AufbauRechts key={a.id} a={a} />
+        </>
+      );
   }
   return (
     <P art={reiter.value === "mat" ? "Material" : "Aufbau"} titel="Nichts ausgewählt">

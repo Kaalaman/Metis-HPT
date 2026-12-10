@@ -3,6 +3,8 @@ import { newId } from "../../../shared/id.ts";
 import {
   LIMITS,
   PEER_COLORS,
+  type BibAenderung,
+  type BibVon,
   type ErrorCode,
   type Peer,
   type ServerMessage,
@@ -13,7 +15,8 @@ import { applyOps, listElements, SaveNotFoundError } from "../store/elements.ts"
 
 /**
  * Live-Abgleich: die ganze Logik ohne fastify und ohne echtes Netzwerk.
- * Ein Kanal je Speicherstand; die Anbindung an den WebSocket steht in routes/ws.ts.
+ * Ein Kanal je Speicherstand, dazu ein Kanal für die Bibliothek (gilt für alle Projekte);
+ * die Anbindung an den WebSocket steht in routes/ws.ts.
  */
 
 /** Das Minimum, das die Logik von einer Verbindung braucht. */
@@ -35,9 +38,25 @@ export interface SyncHub extends SyncHubHandle {
    * Gibt es den Speicherstand nicht: Fehlernachricht, Verbindung schließen, null.
    */
   join(saveId: string, rawName: string | null | undefined, conn: Connection): Session | null;
+  /**
+   * Nimmt eine Verbindung in den Kanal der Bibliothek auf (unabhängig von Speicherständen).
+   * Sie bekommt `bib-init`, danach alle Meldungen zur Bibliothek und `peers`.
+   */
+  joinBibliothek(rawName: string | null | undefined, conn: Connection): Session | null;
+  /**
+   * Meldet gespeicherte Änderungen an der Bibliothek an alle im Bibliothek-Kanal, auch an
+   * den Verursacher. Direkt nach dem Speichern rufen: die Reihenfolge der Aufrufe ist die
+   * Reihenfolge beim Empfänger.
+   */
+  meldeBibliothek(by: BibVon, aenderungen: readonly BibAenderung[]): void;
+  /** Meldet, dass viele Datensätze auf einmal geändert wurden (Import): alle laden neu. */
+  meldeBibliothekNeu(by: BibVon): void;
   closeSave(saveId: string): void;
   closeAll(): void;
+  /** Zählt nur die Kanäle der Speicherstände. */
   stats(): { saves: number; connections: number };
+  /** Anzahl der Verbindungen im Bibliothek-Kanal. */
+  bibliothekVerbindungen(): number;
 }
 
 /** Schließcodes (4000–4999 sind für Anwendungen frei). */
@@ -73,6 +92,12 @@ export function isSyncHub(hub: SyncHubHandle): hub is SyncHub {
   return typeof candidate.join === "function" && typeof candidate.stats === "function";
 }
 
+/** Für die Routen der Bibliothek: die beiden Meldefunktionen, oder nichts tun ohne vollen Hub. */
+export function bibliothekMelder(hub: SyncHubHandle): Pick<SyncHub, "meldeBibliothek" | "meldeBibliothekNeu"> {
+  if (isSyncHub(hub)) return hub;
+  return { meldeBibliothek() {}, meldeBibliothekNeu() {} };
+}
+
 function isText(value: unknown, maxLength: number): value is string {
   return typeof value === "string" && value !== "" && value.length <= maxLength;
 }
@@ -105,6 +130,8 @@ function sameList(a: readonly string[], b: readonly string[]): boolean {
 
 export function createSyncHub(db: Db): SyncHub {
   const channels = new Map<string, Channel>();
+  /** Kanal der Bibliothek; steht nicht in `channels` und bleibt auch leer bestehen. */
+  const bib: Channel = { saveId: "", members: new Map() };
 
   /** Schickt eine Nachricht; false, wenn die Verbindung tot ist. */
   function trySend(member: Member, message: ServerMessage | string): boolean {
@@ -148,6 +175,7 @@ export function createSyncHub(db: Db): SyncHub {
   }
 
   function channelOf(member: Member): Channel | undefined {
+    if (bib.members.get(member.clientId) === member) return bib;
     for (const channel of channels.values()) {
       if (channel.members.get(member.clientId) === member) return channel;
     }
@@ -339,7 +367,10 @@ export function createSyncHub(db: Db): SyncHub {
       return;
     }
     const msg = parsed as Record<string, unknown>;
-    if (msg["t"] === "ops") handleOps(channel, member, msg);
+    if (channel === bib && msg["t"] !== "sel") {
+      // Die Bibliothek wird über REST gespeichert; hier kommt nur die Auswahl an.
+      sendError(member, null, "bad_message", "Unbekannte Nachricht.");
+    } else if (msg["t"] === "ops") handleOps(channel, member, msg);
     else if (msg["t"] === "sel") handleSel(channel, member, msg);
     else sendError(member, null, "bad_message", "Unbekannte Nachricht.");
   }
@@ -401,10 +432,57 @@ export function createSyncHub(db: Db): SyncHub {
     };
   }
 
+  function joinBibliothek(rawName: string | null | undefined, conn: Connection): Session | null {
+    const name = cleanUserName(rawName);
+    try {
+      touchUser(name);
+    } catch {
+      // Nur "zuletzt gesehen"; kein Grund, die Verbindung abzulehnen.
+    }
+    const member: Member = {
+      clientId: newId(),
+      name,
+      color: pickColor(bib),
+      conn,
+      selection: [],
+      gone: false,
+    };
+    const peers = [...bib.members.values()].map(toPeer);
+    bib.members.set(member.clientId, member);
+    if (!trySend(member, { t: "bib-init", self: toPeer(member), peers })) {
+      detach(bib, member);
+      tryClose(conn, CLOSE_INTERNAL, "Verbindung gestört");
+      return null;
+    }
+    broadcastPeers(bib, member);
+    return {
+      clientId: member.clientId,
+      onMessage: (text) => handleMessage(member, text),
+      onClose: () => remove(member, false),
+    };
+  }
+
+  function meldeBibliothek(by: BibVon, aenderungen: readonly BibAenderung[]): void {
+    if (aenderungen.length === 0 || bib.members.size === 0) return;
+    const text = JSON.stringify({ t: "bib", by, aenderungen: [...aenderungen] } satisfies ServerMessage);
+    broadcast(bib, () => text);
+  }
+
+  function meldeBibliothekNeu(by: BibVon): void {
+    if (bib.members.size === 0) return;
+    const text = JSON.stringify({ t: "bib-neu", by } satisfies ServerMessage);
+    broadcast(bib, () => text);
+  }
+
   return {
     join,
+    joinBibliothek,
+    meldeBibliothek,
+    meldeBibliothekNeu,
+    bibliothekVerbindungen: () => bib.members.size,
     closeSave,
     closeAll() {
+      closeChannel(bib, CLOSE_SERVER_STOP, "Server wird beendet");
       for (const channel of [...channels.values()]) {
         closeChannel(channel, CLOSE_SERVER_STOP, "Server wird beendet");
       }

@@ -1,7 +1,10 @@
 import { computed, signal } from "@preact/signals";
+import { effect } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 import { FLAECHENARTEN, VERLEGEARTEN, VERLEGEART_NAME, type MaterialRecord, type Verlegeart } from "../../../../shared/library.ts";
 import { anzahl, Auswahl, Klein, Knopf, Li, Liste, Reihe, Sec, Segment, type Option } from "../../ui/index.ts";
+import { setzeBibAuswahl } from "../../modell/bib-sync.ts";
+import { Bearbeiter } from "./anwesend.tsx";
 import { Suchfeld } from "./auswahl.tsx";
 import {
   aufbauAnlegen,
@@ -32,7 +35,7 @@ import {
   KEIN_FILTER,
   type MaterialFilter,
 } from "./logik.ts";
-import { RegelListe, regelNeuAnlegen } from "./verlegung.tsx";
+import { gewaehlteRegel, RegelListe, regelNeuAnlegen } from "./verlegung.tsx";
 
 /** Linke Spalte der Bibliothek: Umschalter, Suche und Filter, Liste, Import/Export. */
 
@@ -158,6 +161,7 @@ function MaterialListe() {
                 <Liste>
                   {sichtbar.map((m) => (
                     <Li key={m.id} titel={m.name || "Ohne Namen"} an={m.id === gewaehlt} stufe={1} onClick={() => waehleMaterial(m.id)}>
+                      <Bearbeiter art="material" id={m.id} />
                       <Marken m={m} />
                     </Li>
                   ))}
@@ -194,7 +198,9 @@ function AufbauListe() {
                   n={anzahl(a.schichten.length, "Schicht", "Schichten")}
                   an={a.id === gewaehlt}
                   onClick={() => waehleAufbau(a.id)}
-                />
+                >
+                  <Bearbeiter art="aufbau" id={a.id} />
+                </Li>
               ))}
             </Liste>
             {liste.length === 0 ? <Klein>Noch kein Aufbau.</Klein> : null}
@@ -255,6 +261,19 @@ export function Links() {
     const beiFokus = () => void ladeBibliothek(true);
     addEventListener("focus", beiFokus);
     return () => removeEventListener("focus", beiFokus);
+  }, []);
+
+  // Den anderen zeigen, welchen Datensatz ich gerade offen habe – nur solange die Bibliothek offen ist.
+  useEffect(() => {
+    const ende = effect(() => {
+      const r = reiter.value;
+      const id = r === "mat" ? gewaehltesMaterial.value : r === "auf" ? gewaehlterAufbau.value : gewaehlteRegel.value;
+      setzeBibAuswahl(id ? { art: r === "mat" ? "material" : r === "auf" ? "aufbau" : "verlegeregel", id } : null);
+    });
+    return () => {
+      ende();
+      setzeBibAuswahl(null);
+    };
   }, []);
 
   const r = reiter.value;

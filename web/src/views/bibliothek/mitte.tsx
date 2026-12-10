@@ -43,6 +43,7 @@ import {
   zusatzwerte,
   type Zusatzwert,
 } from "./logik.ts";
+import { AmDatensatz } from "./anwesend.tsx";
 import { BauphysikKarte } from "./bauphysik.tsx";
 import { RegelMitte, VerlegungAmMaterial } from "./verlegung.tsx";
 
@@ -434,9 +435,19 @@ function Leer(p: { titel: string; text: string }) {
 export function Mitte() {
   if (reiter.value === "mat") {
     const m = materialVon(gewaehltesMaterial.value);
-    return m ? <MaterialMitte key={m.id} m={m} /> : <Leer titel="Kein Material ausgewählt" text="Wähle links ein Material oder lege ein neues an." />;
+    return m ? (
+      <>
+        <AmDatensatz art="material" id={m.id} />
+        <MaterialMitte key={m.id} m={m} />
+      </>
+    ) : <Leer titel="Kein Material ausgewählt" text="Wähle links ein Material oder lege ein neues an." />;
   }
   if (reiter.value === "vr") return <RegelMitte />;
   const a = aufbauVon(gewaehlterAufbau.value);
-  return a ? <AufbauMitte key={a.id} a={a} /> : <Leer titel="Kein Aufbau ausgewählt" text="Wähle links einen Aufbau oder lege einen neuen an." />;
+  return a ? (
+    <>
+      <AmDatensatz art="aufbau" id={a.id} />
+      <AufbauMitte key={a.id} a={a} />
+    </>
+  ) : <Leer titel="Kein Aufbau ausgewählt" text="Wähle links einen Aufbau oder lege einen neuen an." />;
 }

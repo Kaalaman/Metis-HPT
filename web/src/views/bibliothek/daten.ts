@@ -2,6 +2,7 @@ import { computed, signal } from "@preact/signals";
 import type { LibraryImportResult } from "../../../../shared/api.ts";
 import type { Aufbau, AufbauRecord, Flaechenart, Material, MaterialRecord } from "../../../../shared/library.ts";
 import * as api from "../../api.ts";
+import { abgleicher, hinweisGelesen } from "../../modell/bib-sync.ts";
 import { ladeVerlegeregeln, verlegeregelnGespeichert } from "../../modell/verlegeregeln.ts";
 import { geheZu } from "../../state.ts";
 import { bestaetige, toast, toastFehler } from "../../ui/index.ts";
@@ -11,6 +12,10 @@ import { leeresMaterial, ohneVerwaltung } from "./logik.ts";
  * Daten der Materialbibliothek (gemeinsam für alle Projekte) und die Auswahl der Ansicht.
  * Andere Ansichten nutzen `materialien`, `aufbauten`, `materialVon`, `aufbauVon`,
  * `ladeBibliothek` sowie `zeigeMaterial` / `zeigeAufbau` zum Hineinspringen.
+ *
+ * Live-Abgleich: Speichert jemand anderes ein Material oder einen Aufbau, kommt der Datensatz
+ * über den Bibliothek-Kanal (modell/bib-sync.ts) sofort hier an – auch wenn gerade ein Projekt
+ * oder die Startseite offen ist. Die letzte gespeicherte Änderung gewinnt.
  */
 
 // ---------- Daten ----------
@@ -57,12 +62,17 @@ export function ladeBibliothek(neu = false): Promise<void> {
       await kette;
       // Die Verlegeregeln gehören zur Bibliothek und werden mitgeladen; ein Fehler dort
       // (eigene Meldung) hält Materialien und Aufbauten nicht auf.
+      // Meldungen anderer, die während des Ladens eintreffen, werden danach noch einmal eingespielt.
+      materialAbgleich.ladenBeginnt();
+      aufbauAbgleich.ladenBeginnt();
       const [m, a] = await Promise.all([api.listMaterials(), api.listAssemblies(), ladeVerlegeregeln(true)]);
-      materialien.value = m;
-      aufbauten.value = a;
+      materialAbgleich.ladenFertig(m);
+      aufbauAbgleich.ladenFertig(a);
       bibliothekStand.value = "ja";
       bibliothekFehler.value = "";
     } catch (e) {
+      materialAbgleich.ladenAbgebrochen();
+      aufbauAbgleich.ladenAbgebrochen();
       bibliothekFehler.value = api.fehlerText(e);
       if (bibliothekStand.peek() !== "ja") bibliothekStand.value = "fehler";
       toastFehler(e);
@@ -92,6 +102,38 @@ const zaehle = (id: string, d: number) => {
   return n;
 };
 
+/** Neu laden, wenn der Bibliothek-Kanal es verlangt (Import eines anderen, Verbindung war unterbrochen). */
+function neuLaden(wieder: boolean): void {
+  if (laeuft) {
+    if (wieder) void laeuft.then(() => ladeBibliothek(true));
+  } else if (bibliothekStand.peek() === "ja") void ladeBibliothek(true);
+}
+
+/** Anbindung an den Bibliothek-Kanal: Änderungen anderer mit Versionsvergleich einspielen. */
+const materialAbgleich = abgleicher<MaterialRecord>({
+  art: "material",
+  liste: materialien,
+  geladen: () => bibliothekStand.peek() === "ja",
+  offen: (id) => offen.has(id),
+  beiGeloescht: (m, name) => {
+    if (gewaehltesMaterial.peek() === m.id) waehleMaterial(null);
+    toast(`${name} hat das Material „${m.name}“ gelöscht`, 5000);
+  },
+  neuLaden,
+});
+const aufbauAbgleich = abgleicher<AufbauRecord>({
+  art: "aufbau",
+  liste: aufbauten,
+  geladen: () => bibliothekStand.peek() === "ja",
+  offen: (id) => offen.has(id),
+  beiGeloescht: (a, name) => {
+    if (gewaehlterAufbau.peek() === a.id) waehleAufbau(null);
+    toast(`${name} hat den Aufbau „${a.name}“ gelöscht`, 5000);
+  },
+  // Das Neuladen stößt schon der Abgleich der Materialien an.
+  neuLaden: () => undefined,
+});
+
 function verwaltungVon<T extends MaterialRecord | AufbauRecord>(r: T) {
   return {
     herkunft: r.herkunft,
@@ -115,10 +157,15 @@ export async function materialAendern(id: string, aendere: (m: Material) => Mate
   zaehle(id, 1);
   try {
     const antwort = await einreihen(() => api.updateMaterial(id, neu));
-    if (zaehle(id, -1) === 0) setzeMaterial(antwort);
+    if (zaehle(id, -1) === 0) {
+      setzeMaterial(antwort);
+      // Was andere inzwischen gespeichert haben, gilt, wenn es neuer ist (letzte Änderung gewinnt).
+      materialAbgleich.nachholen(id);
+    }
+    hinweisGelesen("material", id);
     return true;
   } catch (e) {
-    zaehle(id, -1);
+    if (zaehle(id, -1) === 0) materialAbgleich.nachholen(id);
     toastFehler(e);
     void ladeBibliothek(true);
     return false;
@@ -133,10 +180,14 @@ export async function aufbauAendern(id: string, aendere: (a: Aufbau) => Aufbau):
   zaehle(id, 1);
   try {
     const antwort = await einreihen(() => api.updateAssembly(id, neu));
-    if (zaehle(id, -1) === 0) setzeAufbau(antwort);
+    if (zaehle(id, -1) === 0) {
+      setzeAufbau(antwort);
+      aufbauAbgleich.nachholen(id);
+    }
+    hinweisGelesen("aufbau", id);
     return true;
   } catch (e) {
-    zaehle(id, -1);
+    if (zaehle(id, -1) === 0) aufbauAbgleich.nachholen(id);
     toastFehler(e);
     void ladeBibliothek(true);
     return false;
@@ -156,7 +207,7 @@ async function versuche<T>(aktion: () => Promise<T>): Promise<T | null> {
 export async function materialAnlegen(): Promise<MaterialRecord | null> {
   const m = await versuche(() => api.createMaterial(leeresMaterial()));
   if (!m) return null;
-  setzeMaterial(m);
+  materialAbgleich.antwort(m);
   waehleMaterial(m.id);
   toast("Material angelegt. Alle Werte sind noch leer.");
   return m;
@@ -165,7 +216,7 @@ export async function materialAnlegen(): Promise<MaterialRecord | null> {
 export async function materialDuplizieren(id: string): Promise<MaterialRecord | null> {
   const m = await versuche(() => api.duplicateMaterial(id));
   if (!m) return null;
-  setzeMaterial(m);
+  materialAbgleich.antwort(m);
   waehleMaterial(m.id);
   toast("Material dupliziert");
   return m;
@@ -203,7 +254,7 @@ export async function materialLoeschen(id: string): Promise<boolean> {
 export async function aufbauAnlegen(flaechenart: Flaechenart = "boden"): Promise<AufbauRecord | null> {
   const a = await versuche(() => api.createAssembly({ name: "Neuer Aufbau", flaechenart, schichten: [], hinweis: null }));
   if (!a) return null;
-  setzeAufbau(a);
+  aufbauAbgleich.antwort(a);
   waehleAufbau(a.id);
   toast("Aufbau angelegt. Schichten fügst du rechts hinzu.");
   return a;
@@ -212,7 +263,7 @@ export async function aufbauAnlegen(flaechenart: Flaechenart = "boden"): Promise
 export async function aufbauDuplizieren(id: string): Promise<AufbauRecord | null> {
   const a = await versuche(() => api.duplicateAssembly(id));
   if (!a) return null;
-  setzeAufbau(a);
+  aufbauAbgleich.antwort(a);
   waehleAufbau(a.id);
   toast("Aufbau dupliziert");
   return a;

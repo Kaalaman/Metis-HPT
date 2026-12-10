@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import type { ServerMessage } from "../../../shared/protocol.ts";
+import { BIB_KANAL, type ServerMessage } from "../../../shared/protocol.ts";
 import type { AppContext } from "../context.ts";
 import { isSyncHub, type Connection } from "../sync/hub.ts";
 
@@ -35,7 +35,10 @@ function toText(data: Buffer | ArrayBuffer | Buffer[]): string {
   return Buffer.from(data).toString("utf8");
 }
 
-/** Live-Abgleich: ws://<host>/ws?save=<saveId>&name=<Name> */
+/**
+ * Live-Abgleich: ws://<host>/ws?save=<saveId>&name=<Name>
+ * Bibliothek (für alle Projekte): ws://<host>/ws?kanal=bibliothek&name=<Name>
+ */
 export async function wsRoutes(app: FastifyInstance, ctx: AppContext): Promise<void> {
   // ctx.hub ist nur als SyncHubHandle typisiert; der Typwächter gibt die volle Schnittstelle frei.
   const hub = ctx.hub;
@@ -89,7 +92,8 @@ export async function wsRoutes(app: FastifyInstance, ctx: AppContext): Promise<v
     });
 
     // join arbeitet synchron: alle Handler hängen, bevor eine Nachricht verloren gehen kann.
-    const session = hub.join(saveId, name, conn);
+    const session =
+      firstString(query["kanal"]) === BIB_KANAL ? hub.joinBibliothek(name, conn) : hub.join(saveId, name, conn);
     if (!session) return;
 
     alive.set(socket, true);

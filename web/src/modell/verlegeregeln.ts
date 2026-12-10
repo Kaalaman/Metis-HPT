@@ -8,12 +8,16 @@ import {
   type VerlegeregelRecord,
 } from "../../../shared/verlegeregeln.ts";
 import * as api from "../api.ts";
-import { toastFehler } from "../ui/toast.tsx";
+import { toast, toastFehler } from "../ui/toast.tsx";
+import { abgleicher, hinweisGelesen } from "./bib-sync.ts";
 
 /**
  * Verlegeregeln (recherchierte Herstellerregeln und eigene Regelsätze) im Browser. Gelten gemeinsam für alle
  * Projekte und werden zusammen mit der Bibliothek geladen (`ladeBibliothek` ruft
  * `ladeVerlegeregeln` auf); andere Ansichten können `ladeVerlegeregeln()` auch selbst rufen.
+ *
+ * Live-Abgleich: Speichert jemand anderes einen Regelsatz, kommt er über den Bibliothek-Kanal
+ * (bib-sync.ts) sofort hier an; die letzte gespeicherte Änderung gewinnt.
  *
  * Werte lesen: Die Wertfelder eines Regelsatzes sind `unknown` (verlustfrei gespeichert).
  * Zum Rechnen `zahlVon`, `bereichVon`, `massVon`, `querschnittVon` aus
@@ -79,10 +83,13 @@ export function ladeVerlegeregeln(neu = false): Promise<void> {
     try {
       // Erst offene Änderungen abwarten, sonst käme ein alter Stand zurück.
       await kette;
-      verlegeregeln.value = await api.listVerlegeregeln();
+      // Meldungen anderer, die während des Ladens eintreffen, werden danach noch einmal eingespielt.
+      abgleich.ladenBeginnt();
+      abgleich.ladenFertig(await api.listVerlegeregeln());
       verlegeregelnStand.value = "ja";
       verlegeregelnFehler.value = "";
     } catch (e) {
+      abgleich.ladenAbgebrochen();
       verlegeregelnFehler.value = api.fehlerText(e);
       if (verlegeregelnStand.peek() !== "ja") verlegeregelnStand.value = "fehler";
       toastFehler(e);
@@ -102,17 +109,18 @@ export function verlegeregelnGespeichert(): Promise<void> {
 
 const vergleich = (a: string | null, b: string | null): number => (a ?? "").localeCompare(b ?? "", "de", { sensitivity: "base" });
 
-/** Eintrag ersetzen oder anfügen; Reihenfolge wie vom Server (Hersteller, Produkt, Anwendung, Kennung). */
+/** Reihenfolge wie vom Server (Hersteller, Produkt, Anwendung, Kennung). */
+const reihenfolge = (a: VerlegeregelRecord, b: VerlegeregelRecord): number =>
+  vergleich(a.hersteller, b.hersteller) ||
+  vergleich(a.produkt, b.produkt) ||
+  vergleich(a.anwendung, b.anwendung) ||
+  (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+/** Eintrag ersetzen oder anfügen (vorläufige eigene Fassung, ohne Versionsvergleich). */
 function setzeRegel(r: VerlegeregelRecord): void {
   const liste = verlegeregeln.peek();
   const neu = liste.some((x) => x.id === r.id) ? liste.map((x) => (x.id === r.id ? r : x)) : [...liste, r];
-  verlegeregeln.value = neu.sort(
-    (a, b) =>
-      vergleich(a.hersteller, b.hersteller) ||
-      vergleich(a.produkt, b.produkt) ||
-      vergleich(a.anwendung, b.anwendung) ||
-      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-  );
+  verlegeregeln.value = neu.sort(reihenfolge);
 }
 
 /** Offene Änderungen je Regelsatz: die Antwort des Servers gilt erst, wenn keine neuere unterwegs ist. */
@@ -123,6 +131,21 @@ const zaehle = (id: string, d: number): number => {
   else offen.set(id, n);
   return n;
 };
+
+/** Anbindung an den Bibliothek-Kanal: Änderungen anderer mit Versionsvergleich einspielen. */
+const abgleich = abgleicher<VerlegeregelRecord>({
+  art: "verlegeregel",
+  liste: verlegeregeln,
+  geladen: () => verlegeregelnStand.peek() === "ja",
+  offen: (id) => offen.has(id),
+  sortiere: reihenfolge,
+  beiGeloescht: (r, name) => toast(`${name} hat den Regelsatz „${[r.hersteller, r.produkt].filter(Boolean).join(" ") || "ohne Namen"}“ gelöscht`, 5000),
+  neuLaden: (wieder) => {
+    if (laeuft) {
+      if (wieder) void laeuft.then(() => ladeVerlegeregeln(true));
+    } else if (verlegeregelnStand.peek() === "ja") void ladeVerlegeregeln(true);
+  },
+});
 
 /**
  * Regelsatz ändern: `aendere` bekommt den ganzen Satz (mit allen Zusatzfeldern, ohne
@@ -146,10 +169,15 @@ export async function regelAendern(id: string, aendere: (r: Verlegeregel) => Ver
   zaehle(id, 1);
   try {
     const antwort = await einreihen(() => api.updateVerlegeregel(id, neu));
-    if (zaehle(id, -1) === 0) setzeRegel(antwort);
+    if (zaehle(id, -1) === 0) {
+      setzeRegel(antwort);
+      // Was andere inzwischen gespeichert haben, gilt, wenn es neuer ist (letzte Änderung gewinnt).
+      abgleich.nachholen(id);
+    }
+    hinweisGelesen("verlegeregel", id);
     return true;
   } catch (e) {
-    zaehle(id, -1);
+    if (zaehle(id, -1) === 0) abgleich.nachholen(id);
     toastFehler(e);
     void ladeVerlegeregeln(true);
     return false;
@@ -160,7 +188,7 @@ export async function regelAendern(id: string, aendere: (r: Verlegeregel) => Ver
 export async function regelAnlegen(vorlage: Omit<Verlegeregel, "id">): Promise<VerlegeregelRecord | null> {
   try {
     const r = await einreihen(() => api.createVerlegeregel(vorlage));
-    setzeRegel(r);
+    abgleich.antwort(r);
     return r;
   } catch (e) {
     toastFehler(e);

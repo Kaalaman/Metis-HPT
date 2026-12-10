@@ -158,6 +158,9 @@ export function wendeNachrichtAn(
       const pending = z.pending.filter((p) => p.cid !== msg.cid);
       return { zustand: { ...z, pending, elements: sicht(z.server, pending, z.elements) }, fehler };
     }
+    default:
+      // Unbekannte Nachricht (z. B. von einem neueren Server oder aus dem Bibliothek-Kanal): ignorieren.
+      return { zustand: z, fehler: null };
   }
 }
 

@@ -160,3 +160,9 @@ a.bib-qtitel:hover{color:var(--accent-strong)}
 .bp-nr,.bp-seite{fill:var(--muted)}
 .bp-kurz{display:flex;flex-direction:column;gap:5px}
 .bp-zweitblock{display:flex;flex-direction:column;gap:5px;border-top:1px dashed var(--line);padding-top:5px}
+
+/* Wer bearbeitet gerade (Live-Abgleich der Bibliothek) */
+.chip.bib-peer{font-size:calc(10.5px*var(--fs));padding-top:0;padding-bottom:0;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bib-anwesend{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
+.bib-anwesend-rand{margin:0;padding:8px 12px;border-bottom:1px solid var(--line)}
+.bib-geaendert{font-size:calc(12px*var(--fs));color:var(--muted)}

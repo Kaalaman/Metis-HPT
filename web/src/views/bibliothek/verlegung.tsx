@@ -26,6 +26,7 @@ import {
 } from "../../../../shared/verlegeregeln.ts";
 import { ladeVerlegeregeln, regelAnlegen, verlegeregeln, verlegeregelnFehler, verlegeregelnFuer, verlegeregelnStand } from "../../modell/verlegeregeln.ts";
 import { anzahl, Chip, fmtDatum, Klein, Knopf, Li, Liste, P, Reihe, Sec, toast } from "../../ui/index.ts";
+import { AmDatensatz, Bearbeiter } from "./anwesend.tsx";
 import { bibliothekStand, materialVon, waehleMaterial } from "./daten.ts";
 import { sichereUrl } from "./logik.ts";
 import { RegelFormular } from "./regel-form.tsx";
@@ -374,6 +375,7 @@ export function RegelListe() {
     <Liste>
       {regeln.map((r) => (
         <Li key={r.id} titel={regelTitel(r)} n={anwendungName(r)} an={r.id === an} onClick={() => (gewaehlteRegel.value = r.id)}>
+          <Bearbeiter art="verlegeregel" id={r.id} />
           {r.herkunft === "nutzer" ? (
             <span class="bib-marke" title="Eigener Regelsatz (nicht aus den Stammdaten)">
               eigener
@@ -424,7 +426,13 @@ export function RegelListe() {
 
 export function RegelMitte() {
   const r = gewaehlt();
-  if (r) return <RegelKarte key={r.id} regel={r} mitMaterial />;
+  if (r)
+    return (
+      <>
+        <AmDatensatz art="verlegeregel" id={r.id} />
+        <RegelKarte key={r.id} regel={r} mitMaterial />
+      </>
+    );
   const stand = verlegeregelnStand.value;
   return (
     <div class="card bib-k sec">
@@ -454,7 +462,13 @@ export function RegelMitte() {
 
 export function RegelRechts() {
   const r = gewaehlt();
-  if (r) return <RegelFormular key={r.id} r={r} onWahl={(id) => (gewaehlteRegel.value = id)} />;
+  if (r)
+    return (
+      <>
+        <AmDatensatz art="verlegeregel" id={r.id} rand />
+        <RegelFormular key={r.id} r={r} onWahl={(id) => (gewaehlteRegel.value = id)} />
+      </>
+    );
   const stand = verlegeregelnStand.value;
   return (
     <P art="Verlegeregel" titel="Nichts ausgewählt">
