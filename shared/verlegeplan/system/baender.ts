@@ -1,7 +1,7 @@
 /**
  * Geometrie der System-Verlegung: Vieleck versetzen (Randabstand), Querschnitte,
  * freie Intervalle abzüglich Hindernisse und Bänder (Reihen).
- * Übernommen aus `docs/referenz/planer.html`, Block "floor" (dort: area2, clean,
+ * Übernommen aus `planer.html` (früherer eigener Planer, bis Commit efb16e3 unter docs/referenz/), Block "floor" (dort: area2, clean,
  * offsetPoly, xsect, merge, sub, free, crit, band, areaOf). Rechenweg und
  * Toleranzen sind unverändert, damit die Ergebnisse übereinstimmen.
  *

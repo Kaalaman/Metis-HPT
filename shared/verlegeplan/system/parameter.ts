@@ -1,6 +1,6 @@
 /**
  * Parameter der System-Verlegung (Plattenreihen mit Versatz, optional mit Leisten
- * zwischen den Reihen). Übernommen aus `docs/referenz/planer.html`, Block "floor";
+ * zwischen den Reihen). Übernommen aus `planer.html` (früherer eigener Planer, bis Commit efb16e3 unter docs/referenz/), Block "floor";
  * hinter jedem Feld steht der Name im Original.
  *
  * Alle Längen in mm. Die Verlegung rechnet in "Verlegekoordinaten": u läuft entlang
@@ -109,7 +109,7 @@ export interface Pruefgrenzen {
   leistenJeM2: number | null;
 }
 
-/** Zuordnung der Parameter zu den Namen im Original (für Anzeige "aus planer.html" und Tests). */
+/** Zuordnung der Parameter zu den Namen im Original (Nachvollziehbarkeit und Tests). */
 export const ORIGINALNAME: Readonly<Record<keyof SystemParameter, string>> = {
   plattenlaenge_mm: "plateL",
   plattenbreite_mm: "plateW",

@@ -625,7 +625,7 @@ export function merkeWandStaende(merk: Map<string, readonly WandStand[]>, raeume
  *
  * Platten – `verfahren`:
  *   "system" = Reihen mit Mindestversatz, Reststück-Nutzung, Optimierung und – je nach System –
- *              Leisten (shared/verlegeplan/system, übernommen aus docs/referenz/planer.html).
+ *              Leisten (shared/verlegeplan/system, übernommen aus dem früheren eigenen Planer).
  *              Standard für neue Pläne. Gespeichert wird in `system` nur die gewählte
  *              Voreinstellung und was der Nutzer selbst eingegeben hat; alles andere folgt der
  *              Verlegeregel bzw. dem Material (auch späteren Änderungen dort).

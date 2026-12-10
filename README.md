@@ -54,7 +54,7 @@ Nach den ersten Tests ergänzt:
 - 3D zeichnet mit WebGL und Tiefentest je Bildpunkt (ohne Zusatzpaket; Rückfall auf Canvas 2D mit Hinweis).
 - Eine an der Wand eingetragene eigene Höhe gilt überall (Vorrang: Wandhöhe > Raumhöhe/Dachschräge > Geschosshöhe).
 - Verlegeplan für Platten mit zwei Verfahren: „Reihen mit Versatz“ (Mindestversatz, Reststücke, Optimierung,
-  Leisten; übernommen aus `docs/referenz/planer.html` für rechtwinklige Fälle per Vergleichstest gegen das Original geprüft; schräge Kanten und Teilhindernisse werden mit der echten Schnittfläche gerechnet,
+  Leisten; übernommen aus dem früheren eigenen Planer `planer.html` und für rechtwinklige Fälle per Vergleichstest gegen feste Werte des Originals geprüft (`shared/verlegeplan/system/testdaten/original.json`; die Datei selbst ist seit 0.11.2 nicht mehr im Repo); schräge Kanten und Teilhindernisse werden mit der echten Schnittfläche gerechnet,
   Kern in `shared/verlegeplan/system/`) und das bisherige „Einfache Raster“.
 - Verlegeregeln als eigener Datensatz (`shared/verlegeregeln.ts`, Seed `server/seed/verlegeregeln.json`, falls
   vorhanden): Anzeige in der Bibliothek, Vorbelegung im Verlegeplan mit Herkunft je Wert, Zubehör in der

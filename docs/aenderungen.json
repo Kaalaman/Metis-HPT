@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.11.2",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "planer.html aus dem Repo entfernt",
+        "beschreibung": "Die Datei des früheren eigenen Planers (docs/referenz/planer.html, mit echten Raummaßen) liegt nicht mehr im Repo; die Git-Historie bleibt unverändert. Die Vergleichstests des Verlegeplans prüfen jetzt gegen feste Werte, die vorher einmalig mit dem Original für künstliche Testformen erzeugt wurden (shared/verlegeplan/system/testdaten/original.json). Die Tests mit den eingebetteten echten Räumen entfallen. An der Rechnung und der Oberfläche ändert sich nichts.",
+        "art": "geaendert",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      }
+    ]
+  },
+  {
     "version": "0.11.1",
     "datum": "2026-12-10",
     "eintraege": [

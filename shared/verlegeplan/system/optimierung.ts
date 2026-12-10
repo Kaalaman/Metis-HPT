@@ -3,7 +3,7 @@
  * Stückgut gebraucht wird (simuliertes Abkühlen mit festem Zufallsstartwert).
  * Start ist die regelkonforme Reihe-für-Reihe-Lösung; übernommen wird nur, was weniger
  * Material braucht und keine Regel mehr verletzt. Gleiche Eingabe → gleiches Ergebnis.
- * Übernommen aus `docs/referenz/planer.html`, Block "floor" (optimize, memo).
+ * Übernommen aus `planer.html` (früherer eigener Planer, bis Commit efb16e3 unter docs/referenz/), Block "floor" (optimize, memo).
  *
  * Ergebnisse werden je Schlüssel gemerkt (höchstens 81 Einträge); mit `schnell` wird nicht neu
  * gerechnet, sondern nur ein gemerktes Ergebnis benutzt (z. B. während des Ziehens in der Oberfläche).

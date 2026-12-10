@@ -3,7 +3,7 @@
  * werden). Jede Leistenreihe ist ein eigenes Band zwischen zwei Plattenreihen; die Leisten
  * werden wie Platten in Reihe gelegt (reihen.ts), aber mit Stoßfuge, eigenem Mindestversatz,
  * eigener Mindestlänge und zusätzlichem Abstand der Enden zur Wand.
- * Übernommen aus `docs/referenz/planer.html`, Block "floor" (Teile von compute: sd, costS).
+ * Übernommen aus `planer.html` (früherer eigener Planer, bis Commit efb16e3 unter docs/referenz/), Block "floor" (Teile von compute: sd, costS).
  */
 import { EPS, type Intervall } from "./baender.ts";
 import type { ReihenStueck } from "./reihen.ts";

@@ -1,6 +1,6 @@
 /**
  * System-Verlegung rechnen: Bänder bilden, Reihen legen, optimieren, Stückgut zählen, prüfen.
- * Übernommen aus `docs/referenz/planer.html`, Block "floor" (compute, plan, pooled).
+ * Übernommen aus `planer.html` (früherer eigener Planer, bis Commit efb16e3 unter docs/referenz/), Block "floor" (compute, plan, pooled).
  * Rechenweg, Reihenfolgen und Hinweistexte entsprechen dem Original; Ergänzungen sind als
  * solche gekennzeichnet (Reststücke, Verschnitt in m², Hinweise auf Vereinfachungen).
  *

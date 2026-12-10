@@ -1,7 +1,7 @@
 /**
  * Eigene Voreinstellungen (in der Oberfläche: "… – eigene Voreinstellung").
  *
- * Intern: Die Werte stammen 1:1 aus `docs/referenz/planer.html` (Tabelle `SYS` im Block "floor",
+ * Intern: Die Werte stammen 1:1 aus `planer.html` (früherer eigener Planer, bis Commit efb16e3 unter docs/referenz/) (Tabelle `SYS` im Block "floor",
  * `defP` und `sysParams` im Block "app"). Es sind die EIGENEN Einstellungen des Eigentümers
  * aus seinem früheren Planer – KEINE geprüften Herstellerangaben. Die Quellenvermerke der
  * Datei (`src`, z. B. "STEICO-Anleitung") werden als Vermerk mitgeführt, aber weder angezeigt
@@ -12,7 +12,8 @@
  * Nennt eine gewählte Verlegeregel einen belegten Wert, geht dieser der Voreinstellung vor
  * (siehe vorgaben.ts).
  *
- * Ein Vergleichstest (system.test.ts) prüft, dass die Tabelle mit dem Original übereinstimmt.
+ * Ein Test (system.test.ts) prüft die Tabelle gegen die festen Werte des Originals
+ * (testdaten/original.json).
  */
 import type { Pruefgrenzen, SystemParameter } from "./parameter.ts";
 

@@ -4,7 +4,7 @@
  * Dieses Verfahren legt ein festes Raster (freier Winkel, Startpunkt, Fuge, fester Verband) und
  * schneidet jede Platte exakt an der Kontur. Es kennt keinen Mindestversatz, keine Optimierung
  * und keine Leisten. Das Standardverfahren für Platten ist die System-Verlegung in
- * `./system/` (übernommen aus docs/referenz/planer.html). Das einfache Raster bleibt für Beläge
+ * `./system/` (übernommen aus dem früheren eigenen Planer planer.html). Das einfache Raster bleibt für Beläge
  * mit Fuge, schräge Verlegung und bestehende Pläne.
  *
  * Raster: Die u-Achse läuft entlang der Verlegerichtung (`winkel_grad` gegen

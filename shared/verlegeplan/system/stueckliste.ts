@@ -1,6 +1,6 @@
 /**
  * Stückgutbedarf: Welche Stücke kommen aus derselben Platte bzw. Leiste?
- * Übernommen aus `docs/referenz/planer.html`, Block "floor" (groupPlates, packButt,
+ * Übernommen aus `planer.html` (früherer eigener Planer, bis Commit efb16e3 unter docs/referenz/), Block "floor" (groupPlates, packButt,
  * groupStrips, number). Die Reihenfolge der Zuordnung ist unverändert.
  */
 import { EPS } from "./baender.ts";

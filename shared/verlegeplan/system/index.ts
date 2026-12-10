@@ -1,7 +1,7 @@
 /**
  * System-Verlegung: Plattenreihen mit Mindestversatz, Reststück-Weiterverwendung, Optimierung
  * und – je nach System – Leisten zwischen den Reihen. Rechenkern übernommen aus
- * `docs/referenz/planer.html` (Block "floor").
+ * `planer.html` (früherer eigener Planer, bis Commit efb16e3 unter docs/referenz/) (Block "floor").
  *
  * Aufbau:
  *   parameter.ts        Parameter mit deutschen Namen und Zuordnung zum Original, Prüfgrenzen
@@ -13,7 +13,7 @@
  *   leisten.ts          Leistenbänder (Wandabstand) und Leistenbedarf
  *   stueckliste.ts      Stückgut: Platten/Leisten teilen, stumpfe Platten packen, nummerieren
  *   kern.ts             berechneSystem / planeSystem / gemeinsamerBedarf (mm, Plankoordinaten)
- *   voreinstellungen.ts Voreinstellungen "aus planer.html"
+ *   voreinstellungen.ts eigene Voreinstellungen (Werte des früheren Planers)
  *   vorgaben.ts         Parameter aus Material, Voreinstellung und eigener Eingabe mit Herkunft
  *   index.ts            Anbindung an die Flächen der App (cm) mit gezeichneten Stücken
  */

@@ -2,7 +2,7 @@
  * Stücke in Reihen legen: Stoßlage ("Phase") je Reihe so wählen, dass der Mindestversatz
  * zur Vorreihe und die Mindestlänge der Stücke eingehalten sind; das Reststück der
  * Vorreihe beginnt bevorzugt die nächste Reihe.
- * Übernommen aus `docs/referenz/planer.html`, Block "floor" (place, layRow, offCount, layRows).
+ * Übernommen aus `planer.html` (früherer eigener Planer, bis Commit efb16e3 unter docs/referenz/), Block "floor" (place, layRow, offCount, layRows).
  * Gilt für Platten (Fuge 0) und Leisten (Stoßfuge g) gleichermaßen.
  *
  * Abweichung vom Original (gewollt): Eine Reihe ist nicht mehr nur eine Liste umschriebener

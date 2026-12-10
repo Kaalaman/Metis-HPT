@@ -1,16 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ladeReferenz, type OrigParameter } from "../referenz/lade.test.ts";
 import type { Flaeche } from "../poly.ts";
 import type { Verlegeregel } from "../../verlegeregeln.ts";
 import { berechneSystemVerlegung, systemStueckliste } from "./index.ts";
 import { berechneSystem, type SystemLeiste } from "./kern.ts";
 import { ORIGINALNAME, PARAMETER_NAME, PARAMETER_SCHLUESSEL, type SystemParameter } from "./parameter.ts";
-import { ausOriginal } from "./original.test.ts";
+import { ausOriginal, ladeFestwerte, vorgabe, type OrigParameter } from "./original.test.ts";
 import { herkunftText, vorgabenAusRegel, type RegelEingang } from "./vorgaben.ts";
 import { GRUNDEINSTELLUNG, QUELLE_VOREINSTELLUNG, VOREINSTELLUNGEN, voreinstellung, voreinstellungName } from "./voreinstellungen.ts";
 
-const { Floor, defP } = ladeReferenz();
+const { SYS } = ladeFestwerte();
 
 /** Künstliche Parameter (keine Herstellerwerte). */
 const TEST: SystemParameter = {
@@ -58,13 +57,13 @@ test("Parameter: jeder hat Originalname und Beschriftung", () => {
   }
 });
 
-test("Voreinstellungen stimmen mit SYS/defP aus planer.html überein", () => {
+test("Voreinstellungen stimmen mit SYS/defP des Originals überein (feste Werte)", () => {
   const felder: (keyof OrigParameter)[] = ["thick", "plateL", "plateW", "stripW", "stripL", "gap", "stripWall", "stripGap", "minStrip", "offStrip", "minPlate", "offPlate", "minEdgeRow"];
-  assert.deepEqual(VOREINSTELLUNGEN.map((v) => v.id).sort(), Object.keys(Floor.SYS).sort());
+  assert.deepEqual(VOREINSTELLUNGEN.map((v) => v.id).sort(), Object.keys(SYS).sort());
   for (const v of VOREINSTELLUNGEN) {
-    const sys = Floor.SYS[v.id]!;
+    const sys = SYS[v.id]!;
     // Wie im Original: allgemeine Vorgaben (floor bzw. base) + Systemwerte (sysParams).
-    const o = sys.noStrips ? defP.base() : defP.floor();
+    const o = sys.noStrips ? vorgabe("base") : vorgabe("floor");
     o.system = v.id;
     for (const k of felder) (o as unknown as Record<string, unknown>)[k] = (sys as unknown as Record<string, unknown>)[k];
     o.firstRow = sys.plateW * sys.first;
@@ -83,7 +82,7 @@ test("Voreinstellungen stimmen mit SYS/defP aus planer.html überein", () => {
     for (const sichtbar of [v.grenzen.quelle, voreinstellungName(v)]) assert.doesNotMatch(sichtbar, /planer|Anleitung|Merkblatt|Datenblatt/i);
   }
   // Die allgemeinen Schalter der Grundeinstellung sind die von defP.floor.
-  const f = ausOriginal(defP.floor(), Floor.SYS["steico40"]!).p;
+  const f = ausOriginal(vorgabe("floor"), SYS["steico40"]!).p;
   for (const k of Object.keys(GRUNDEINSTELLUNG) as (keyof typeof GRUNDEINSTELLUNG)[]) assert.equal(GRUNDEINSTELLUNG[k], f[k], k);
 });
 

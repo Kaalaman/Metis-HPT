@@ -1,7 +1,9 @@
 /**
- * Vergleichstests: neuer Rechenkern gegen das Original aus `docs/referenz/planer.html`
- * (geladen über ../referenz/lade.test.ts). Verglichen werden alle Kennzahlen, jedes Stück
- * (Lage, Länge, Art, Nummer), die Schnittlisten und der Wortlaut der Hinweise.
+ * Vergleichstests: neuer Rechenkern gegen das Original (Verlegerechnung des früheren eigenen
+ * Planers). Das Original liegt nicht mehr im Repo; verglichen wird mit seinen festen Werten in
+ * `testdaten/original.json` (erzeugt aus planer.html, Stand Commit efb16e3; siehe
+ * original.test.ts). Verglichen werden alle Kennzahlen, jedes Stück (Lage, Länge, Art, Nummer),
+ * die Schnittlisten und der Wortlaut der Hinweise.
  *
  * Erwartung: bitgleich. Zufallsgenerator und Aufrufreihenfolge der Optimierung sind exakt
  * übernommen, deshalb gilt das auch mit eingeschalteter Optimierung.
@@ -22,9 +24,8 @@
  * Für die entfallenen Fälle prüft dieser Test stattdessen die echte Geometrie: Die Stückflächen
  * jedes Bandes ergeben zusammen die freie Fläche des Bandes.
  *
- * Stand: Von den 110 bisherigen Fällen (8 eingebettete Räume + 6 Formen × 17 Varianten) bleiben
- * 17 im Vergleich (das Rechteck in allen 17 Varianten); 93 entfallen:
- *   - 8 eingebettete Räume: alle schiefwinklig (schräge Wände)
+ * Stand: Von den Fällen der 6 ursprünglichen Formen × 17 Varianten bleiben 17 im Vergleich
+ * (das Rechteck in allen 17 Varianten); 85 entfallen:
  *   - 17 × "Schiefes Viereck": schräge Wände
  *   - 17 × "L-Form": die Stufe liegt in jeder Variante mitten in einer Reihe
  *   - 17 × "Rechteck mit Hindernis", 17 × "Rechteck mit Hindernis am Rand": das Hindernis endet
@@ -34,7 +35,9 @@
  * ein Hindernis über die ganze Tiefe und eines über die ganze Breite des Raums. Je nach
  * Reihenrichtung sperrt es alle Reihen voll (vergleichbar) oder liegt quer in einzelnen Reihen
  * (entfällt): von diesen 34 Fällen werden 17 verglichen, 17 entfallen.
- * Zusammen: 34 verglichene Fälle. Der Test "Zahl der verglichenen und der entfallenen Fälle"
+ * Zusammen: 34 verglichene Fälle. Die früher zusätzlich verglichenen Räume mit echten Maßen
+ * (eingebettet in planer.html, alle schiefwinklig und deshalb ohnehin entfallen) sind mit der
+ * Datei weggefallen. Der Test "Zahl der verglichenen und der entfallenen Fälle"
  * prüft diese Zahlen.
  *
  * Bekannte, gewollte Abweichung (nicht Teil der verglichenen Fälle):
@@ -45,13 +48,12 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ladeReferenz, schlicht, type OrigErgebnis, type OrigHindernis, type OrigParameter, type OrigPunkt, type OrigRaum, type OrigSystem } from "../referenz/lade.test.ts";
 import { EPS, freieIntervalle, kritischeHoehen, type P2 } from "./baender.ts";
 import { gemeinsamerBedarf, planeSystem, type SystemErgebnis, type SystemPlatte, type SystemRaum } from "./kern.ts";
 import { leistenZusatzabstand } from "./leisten.ts";
-import { ausOriginal } from "./original.test.ts";
+import { ausOriginal, FELDER, FORMEN, fallName, ladeFestwerte, POOLED_FORMEN, VARIANTEN, VARIANTEN_FORMEN, vorgabe, type OrigErgebnis, type OrigHindernis, type OrigPunkt, type OrigRaum } from "./original.test.ts";
 
-const { Floor, defP, raeume } = ladeReferenz();
+const F = ladeFestwerte();
 
 function raumNeu(r: OrigRaum): SystemRaum {
   const rect = (o: { x: number; y: number; w: number; h: number }): OrigPunkt[] => [
@@ -100,24 +102,6 @@ function wieOriginal(n: SystemErgebnis): Record<string, unknown> {
     autoRow: n.autoErsteReihe_mm,
   };
 }
-
-function ausOrig(o: OrigErgebnis): Record<string, unknown> {
-  const s = schlicht(o) as unknown as Record<string, unknown>;
-  const aus: Record<string, unknown> = {};
-  for (const k of Object.keys(wieOriginal0)) aus[k] = s[k];
-  aus["bands"] = (s["bands"] as { kind: string; v0: number; v1: number; segs: unknown }[]).map((b) => ({ kind: b.kind, v0: b.v0, v1: b.v1, segs: b.segs }));
-  aus["plates"] = (s["plates"] as Record<string, unknown>[]).map((x) => ({ u0: x["u0"], u1: x["u1"], v0: x["v0"], v1: x["v1"], len: x["len"], h: x["h"], part: x["part"], type: x["type"], seq: x["seq"], nr: x["nr"] }));
-  aus["strips"] = (s["strips"] as Record<string, unknown>[]).map((x) => ({ u0: x["u0"], u1: x["u1"], v0: x["v0"], v1: x["v1"], len: x["len"], h: x["h"], full: x["full"], seq: x["seq"], nr: x["nr"] }));
-  return aus;
-}
-/** Nur die Schlüsselliste der verglichenen Felder. */
-const wieOriginal0: Record<string, true> = Object.fromEntries(
-  [
-    "warn", "rip", "optInfo", "optS", "narrow", "plateWaste", "firstRow", "rowsP", "rowsS", "area", "edge", "lastRow", "lastKind", "plateCount", "stripCount",
-    "plateOrder", "stripOrder", "plateFull", "plateCutPieces", "stripFull", "stripCutPieces", "stripCutFrom", "stripMeters", "ruleStrips", "noStrips", "butt",
-    "plateCuts", "stripCuts", "plates", "strips", "bands", "autoRow",
-  ].map((k) => [k, true]),
-);
 
 const TABELLE = process.env["METIS_VERGLEICH_TABELLE"] === "1";
 const zeilen: string[] = [];
@@ -170,11 +154,11 @@ function eckeImInneren(n: SystemErgebnis): boolean {
 const zaehler: Record<string, { verglichen: number; entfallen: number }> = {};
 
 function vergleiche(name: string, raum: OrigRaum, gruppe: string): { o: OrigErgebnis; n: SystemErgebnis; verglichen: boolean } {
-  const sys = Floor.SYS[raum.params.system] ?? Floor.SYS["steico40"]!;
-  const o = Floor.plan(raum);
+  const sys = F.SYS[raum.params.system] ?? F.SYS["steico40"]!;
+  const o = F.faelle[name];
+  assert.ok(o, `${name}: kein fester Wert des Originals`);
   const { p, grenzen } = ausOriginal(raum.params, sys);
   const n = planeSystem(raumNeu(raum), p, grenzen);
-  assert.equal(o.ok, true, `${name}: Original rechnet`);
   assert.equal(n.ok, true, `${name}: neuer Kern rechnet`);
   if (!n.ok) throw new Error("unreachable");
   const z = (zaehler[gruppe] ??= { verglichen: 0, entfallen: 0 });
@@ -200,9 +184,10 @@ function vergleiche(name: string, raum: OrigRaum, gruppe: string): { o: OrigErge
   }
   z.verglichen++;
   assert.ok(abweichung <= 1, `${name}: wird verglichen, obwohl das Original nicht die wirkliche Fläche rechnet (${abweichung} mm²)`);
-  const a = ausOrig(o);
+  assert.ok(Array.isArray(o.warn), `${name}: feste Werte enthalten nur die Bänder, der Fall wird aber verglichen`);
+  const a = o as unknown as Record<string, unknown>;
   const b = JSON.parse(JSON.stringify(wieOriginal(n))) as Record<string, unknown>;
-  for (const k of Object.keys(wieOriginal0)) assert.deepEqual(b[k], a[k], `${name}: ${k}`);
+  for (const k of FELDER) assert.deepEqual(b[k], a[k], `${name}: ${k}`);
   if (TABELLE) {
     const f = (x: number): string => (Math.round(x * 1000) / 1000).toString();
     zeilen.push(
@@ -212,144 +197,50 @@ function vergleiche(name: string, raum: OrigRaum, gruppe: string): { o: OrigErge
   return { o, n, verglichen: true };
 }
 
-const rechteck = (b: number, h: number): OrigPunkt[] => [
-  { x: 0, y: 0 },
-  { x: b, y: 0 },
-  { x: b, y: h },
-  { x: 0, y: h },
-];
-const FORMEN: Record<string, { pts: OrigPunkt[]; obstacles?: OrigHindernis[] }> = {
-  Rechteck: { pts: rechteck(5000, 4000) },
-  "Rechteck mit Hindernis": { pts: rechteck(5000, 4000), obstacles: [{ x: 2000, y: 1500, w: 600, h: 900 }] },
-  "Rechteck mit Hindernis am Rand": { pts: rechteck(4200, 3100), obstacles: [{ x: -100, y: 1000, w: 500, h: 700 }] },
-  "Schiefes Viereck": {
-    pts: [
-      { x: 0, y: 0 },
-      { x: 4600, y: -250 },
-      { x: 4900, y: 3700 },
-      { x: -200, y: 3300 },
-    ],
-  },
-  "L-Form": {
-    pts: [
-      { x: 0, y: 0 },
-      { x: 6000, y: 0 },
-      { x: 6000, y: 2500 },
-      { x: 3200, y: 2500 },
-      { x: 3200, y: 5200 },
-      { x: 0, y: 5200 },
-    ],
-  },
-  // Neu: Hindernisse über die volle Reihenhöhe (in beiden Reihenrichtungen: einmal über die
-  // ganze Tiefe, einmal über die ganze Breite des Raums, jeweils über den Rand hinaus).
-  "Rechteck, Hindernis über die ganze Tiefe": { pts: rechteck(5200, 3800), obstacles: [{ x: 2100, y: -200, w: 450, h: 4200 }] },
-  "Rechteck, Hindernis über die ganze Breite": { pts: rechteck(4700, 4100), obstacles: [{ x: -200, y: 1900, w: 5100, h: 380 }] },
-  "Vieleck-Hindernis": {
-    pts: rechteck(4800, 3600),
-    obstacles: [
-      {
-        pts: [
-          { x: 1800, y: 1200 },
-          { x: 2600, y: 1400 },
-          { x: 2300, y: 2200 },
-        ],
-      },
-    ],
-  },
-};
-
-type Aenderung = Partial<OrigParameter>;
-const VARIANTEN: Record<string, { basis: "floor" | "base"; aenderung: Aenderung }> = {
-  "Leisten, Vorgabe": { basis: "floor", aenderung: {} },
-  "Leisten, Symmetrie aus": { basis: "floor", aenderung: { symm: false } },
-  "Leisten, Reste aus": { basis: "floor", aenderung: { reuse: false } },
-  "Leisten, Optimierung aus": { basis: "floor", aenderung: { opt: false, optStrip: false } },
-  "Leisten, Randreihen getrennt": { basis: "floor", aenderung: { poolEdge: false } },
-  "Leisten, ohne Längsrest": { basis: "floor", aenderung: { halves: false, symm: false, firstRow: 150 } },
-  "Leisten, quer + gespiegelt": { basis: "floor", aenderung: { dielen: "y", flip: "1" } },
-  "Leisten, Zuschlag 10 %, Schnitt 0": { basis: "floor", aenderung: { waste: 10, kerf: 0 } },
-  "Leisten, Regeln verletzt": { basis: "floor", aenderung: { gap: 20, stripWall: 5, stripGap: 8, offPlate: 100, offStrip: 300, minEdgeRow: 200, symm: false, firstRow: 120 } },
-  "Leisten, schmale Streifen vermeiden": { basis: "floor", aenderung: { avoidNarrow: true, narrowMin: 150 } },
-  "Leisten, System steico60": { basis: "floor", aenderung: { system: "steico60", plateL: 1183, plateW: 363 } },
-  "Leisten, System gutex40": {
-    basis: "floor",
-    aenderung: { system: "gutex40", plateL: 1170, plateW: 360, stripW: 54, stripWall: 20, stripGap: 2, offStrip: 1000, minEdgeRow: 120, firstRow: 360 },
-  },
-  "stumpf, Vorgabe": { basis: "base", aenderung: {} },
-  "stumpf, Symmetrie an": { basis: "base", aenderung: { symm: true } },
-  "stumpf, Reste aus": { basis: "base", aenderung: { reuse: false } },
-  "stumpf, Optimierung aus": { basis: "base", aenderung: { opt: false } },
-  "stumpf, quer, 1. Reihe 300": { basis: "base", aenderung: { dielen: "y", firstRow: 300 } },
-};
-
-test("Vergleich mit planer.html: eingebettete Räume (plan)", () => {
-  assert.ok(raeume.length >= 8);
-  for (const r of raeume) vergleiche(`Datensatz ${r.name}`, r, "Datensatz");
-});
-
-for (const [form, geo] of Object.entries(FORMEN)) {
-  test(`Vergleich mit planer.html: ${form}`, () => {
+for (const form of VARIANTEN_FORMEN) {
+  const geo = FORMEN[form]!;
+  test(`Vergleich mit dem Original: ${form}`, () => {
     for (const [variante, v] of Object.entries(VARIANTEN)) {
-      const params = { ...defP[v.basis](), ...v.aenderung };
-      vergleiche(`${form} · ${variante}`, { pts: geo.pts, obstacles: geo.obstacles ?? [], params }, form);
+      const params = { ...vorgabe(v.basis), ...v.aenderung };
+      vergleiche(fallName(form, variante), { pts: geo.pts, obstacles: geo.obstacles ?? [], params }, form);
     }
   });
 }
 
-test("Vergleich mit planer.html: flächenübergreifende Restnutzung (pooled)", () => {
-  // Rechtwinklige Räume mit voll sperrendem Hindernis (die eingebetteten Räume sind alle schiefwinklig
-  // und deshalb nicht mehr vergleichbar).
-  const formen = [FORMEN["Rechteck"]!, { pts: rechteck(3300, 2700) }, FORMEN["Rechteck, Hindernis über die ganze Breite"]!];
+test("Vergleich mit dem Original: flächenübergreifende Restnutzung (pooled)", () => {
+  // Rechtwinklige Räume mit voll sperrendem Hindernis.
   for (const basis of ["floor", "base"] as const) {
-    const liste: OrigRaum[] = formen.map((g) => ({ pts: g.pts, obstacles: g.obstacles ?? [], params: defP[basis]() }));
-    const orig = Floor.pooled(liste.map((r) => ({ r: Floor.plan(r), p: r.params })));
+    const liste: OrigRaum[] = POOLED_FORMEN.map((f) => ({ pts: FORMEN[f]!.pts, obstacles: FORMEN[f]!.obstacles ?? [], params: vorgabe(basis) }));
+    const orig = F.pooled[basis];
     const neu = gemeinsamerBedarf(
       liste.map((r) => {
-        const { p, grenzen } = ausOriginal(r.params, Floor.SYS[r.params.system]!);
+        const { p, grenzen } = ausOriginal(r.params, F.SYS[r.params.system]!);
         const e = planeSystem(raumNeu(r), p, grenzen);
         assert.equal(e.ok, true);
         assert.equal((e as SystemErgebnis).echteGeometrie, false, "nur rechteckige Bänder");
         return e as SystemErgebnis;
       }),
     );
-    assert.deepEqual({ plates: neu.platten, strips: neu.leisten }, schlicht(orig), basis);
+    assert.deepEqual({ plates: neu.platten, strips: neu.leisten }, orig, basis);
     if (TABELLE) zeilen.push(`| pooled ${basis} | ${orig.plates} / ${neu.platten} | | | ${orig.strips} / ${neu.leisten} | | | | |`);
   }
-  // Eingebettete Räume (echte Geometrie): rechnet; Leisten gemeinsam nie mehr als einzeln.
-  for (const art of ["_Floor", "_Base"]) {
-    const einzeln = raeume
-      .filter((r) => (r.name ?? "").endsWith(art))
-      .map((r) => {
-        const { p, grenzen } = ausOriginal(r.params, Floor.SYS[r.params.system]!);
-        const e = planeSystem(raumNeu(r), p, grenzen);
-        assert.equal(e.ok, true);
-        return e as SystemErgebnis;
-      });
-    const neu = gemeinsamerBedarf(einzeln);
-    assert.ok(neu.platten > 0, art);
-    assert.ok(neu.leisten <= einzeln.reduce((t, e) => t + e.leistenAnzahl, 0), art);
-  }
 });
 
-test("Vergleich mit planer.html: Fehlerfälle", () => {
-  const p = defP.floor();
-  const sys = Floor.SYS["steico40"]!;
+test("Vergleich mit dem Original: Fehlerfälle", () => {
+  const p = vorgabe("floor");
+  const sys = F.SYS["steico40"]!;
   const zuWenig: OrigRaum = { pts: [{ x: 0, y: 0 }, { x: 1000, y: 0 }], params: p };
-  const o1 = Floor.plan(zuWenig);
   const n1 = planeSystem(raumNeu(zuWenig), ausOriginal(p, sys).p);
-  assert.equal(o1.ok, false);
-  assert.deepEqual(n1, { ok: false, grund: o1.warn[0] });
-  const ohneMass: OrigRaum = { pts: rechteck(3000, 2000), params: { ...p, plateL: 0 } };
-  const o2 = Floor.plan(ohneMass);
+  assert.deepEqual(n1, { ok: false, grund: F.fehler.zuWenigPunkte });
+  const ohneMass: OrigRaum = { pts: [{ x: 0, y: 0 }, { x: 3000, y: 0 }, { x: 3000, y: 2000 }, { x: 0, y: 2000 }], params: { ...p, plateL: 0 } };
   const n2 = planeSystem(raumNeu(ohneMass), ausOriginal(ohneMass.params, sys).p);
-  assert.deepEqual(n2, { ok: false, grund: o2.warn[0] });
+  assert.deepEqual(n2, { ok: false, grund: F.fehler.ohnePlattenmass });
 });
 
-test("Vergleich mit planer.html: Zahl der verglichenen und der entfallenen Fälle", () => {
+test("Vergleich mit dem Original: Zahl der verglichenen und der entfallenen Fälle", () => {
   // Begründung je Gruppe im Kopf der Datei. Ändert sich eine Zahl, hat sich geändert, welche Fälle
   // der Kern über den Rechenweg des Originals rechnet – das soll auffallen.
   assert.deepEqual(zaehler, {
-    Datensatz: { verglichen: 0, entfallen: 8 },
     Rechteck: { verglichen: 17, entfallen: 0 },
     "Rechteck mit Hindernis": { verglichen: 0, entfallen: 17 },
     "Rechteck mit Hindernis am Rand": { verglichen: 0, entfallen: 17 },
@@ -359,11 +250,11 @@ test("Vergleich mit planer.html: Zahl der verglichenen und der entfallenen Fäll
     "Rechteck, Hindernis über die ganze Breite": { verglichen: 15, entfallen: 2 },
     "Vieleck-Hindernis": { verglichen: 0, entfallen: 17 },
   });
-  const alt = ["Datensatz", "Rechteck", "Rechteck mit Hindernis", "Rechteck mit Hindernis am Rand", "Schiefes Viereck", "L-Form", "Vieleck-Hindernis"];
+  const alt = ["Rechteck", "Rechteck mit Hindernis", "Rechteck mit Hindernis am Rand", "Schiefes Viereck", "L-Form", "Vieleck-Hindernis"];
   const alle: Record<string, { verglichen: number; entfallen: number }> = { ...zaehler };
   const summe = (namen: string[], feld: "verglichen" | "entfallen"): number => namen.reduce((t, n) => t + alle[n]![feld], 0);
   assert.equal(summe(alt, "verglichen"), 17);
-  assert.equal(summe(alt, "entfallen"), 93);
+  assert.equal(summe(alt, "entfallen"), 85);
   assert.equal(summe(Object.keys(alle), "verglichen"), 34);
 });
 
