@@ -12,8 +12,10 @@
  *    und als "in der Materialliste" gekennzeichnet, nicht ein zweites Mal gezählt.
  *
  * Rechenwege je Zubehör einer Schicht auf einer Fläche (in dieser Reihenfolge):
- *  1. Leiste des Verlegeplans (die erste mit art "leiste" im Regelsatz) und ein Plan "Reihen mit
- *     Versatz" mit Leisten: Stück (Bestellmenge des Plans) und verlegte Länge in m.
+ *  1. Leiste des Verlegeplans (`leisteAusRegel`: die Leiste, deren `fuer_dicke_mm` zur Schichtdicke
+ *     passt, sonst die erste mit art "leiste" – dieselbe Wahl wie im Verlegeplan) und ein Plan "Reihen
+ *     mit Versatz" mit Leisten: Stück (Bestellmenge des Plans) und verlegte Länge in m. Die übrigen
+ *     Leisten des Regelsatzes bleiben "nicht berechnet" (z. B. "gehört zu Plattendicke 60 mm").
  *  2. Verbrauch { wert, einheit }: Menge = wert × Bezugsgröße. Die Einheit ist Freitext
  *     "<Menge>/<Bezug>" (auch "je", "pro"); Klammerzusätze und Spannen werden überlesen, bei
  *     Spannen steht der obere Wert in `wert` (wird im Rechenweg vermerkt). Erkannte Bezüge:
@@ -112,6 +114,8 @@ export interface ZubehoerSchicht {
   /** Umfang des Außenumrisses der Fläche, m; null = nicht bekannt. */
   umfang_m: number | null;
   schichtIndex: number;
+  /** Dicke der Schicht, mm – wählt wie im Verlegeplan die Leiste (`fuer_dicke_mm`); null/fehlend = unbekannt. */
+  dicke_mm?: number | null;
   materialId: string;
   materialName: string;
   /** Der gewählte Regelsatz (derselbe wie im Verlegeplan). */
@@ -207,7 +211,12 @@ function rechne(zub: Obj, istPlanLeiste: boolean, s: ZubehoerSchicht): Rechnung 
         ? "der Verlegeplan dieser Schicht ist ein einfaches Raster – Leisten rechnet nur „Reihen mit Versatz“"
         : "der Verlegeplan dieser Schicht rechnet ohne Leisten";
   } else if (art === "leiste") {
-    leistenGrund = "weitere Leiste im Regelsatz (andere Plattendicke oder Variante) – gerechnet wird nur die erste Leiste, damit Leisten nicht doppelt zählen";
+    const fuer = positiv(zub["fuer_dicke_mm"]);
+    const dicke = positiv(s.dicke_mm);
+    leistenGrund =
+      fuer != null
+        ? `gehört zu Plattendicke ${z(fuer)} mm${dicke != null ? ` (diese Schicht: ${z(dicke)} mm)` : ""} – gerechnet wird nur die Leiste des Verlegeplans, damit Leisten nicht doppelt zählen`
+        : "weitere Leiste im Regelsatz (andere Plattendicke oder Variante) – gerechnet wird nur die Leiste des Verlegeplans, damit Leisten nicht doppelt zählen";
   }
 
   // 2. Verbrauch
@@ -287,7 +296,8 @@ export function berechneZubehoer(schichten: readonly ZubehoerSchicht[]): Zubehoe
     const titel = `${regelTitel({ hersteller: regel.hersteller ?? null, produkt: regel.produkt ?? null })} (${anwendungName({ anwendung: regel.anwendung ?? null })})`;
     const unsicher = unsicherText({ unsicher: regel.unsicher });
     const belegListe = Array.isArray(regel.belege) ? regel.belege.filter((b) => istObj(b) && Array.isArray(b.felder)) : [];
-    const leisteIndex = leisteAusRegel(regel)?.index ?? -1;
+    // Dieselbe Leiste wie im Verlegeplan (eine gemeinsame Funktion, keine zweite Logik).
+    const leisteIndex = leisteAusRegel(regel, s.dicke_mm)?.index ?? -1;
     liste.forEach((zub, index) => {
       if (!istObj(zub)) return;
       const r = rechne(zub, index === leisteIndex, s);

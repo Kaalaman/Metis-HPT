@@ -755,6 +755,7 @@ export function zubehoerSchichten(
         netto_m2: f.netto_m2,
         umfang_m: umfang,
         schichtIndex: i,
+        dicke_mm: s.dicke_mm,
         materialId: s.materialId,
         materialName: material?.name ?? s.materialId,
         regel,

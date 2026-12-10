@@ -14,6 +14,7 @@ import {
   profilMitPunkt,
   profilZweiHoehen,
   punkteText,
+  rasterHinweise,
   raumDatenMit,
   rechteckAussparung,
   stueckliste,
@@ -123,7 +124,43 @@ test("neuer Plattenplan: Vorschlag nur mit vollständigem Format", () => {
   // Kein Format angenommen: 0 = leer, der Rechenkern meldet "Format fehlt".
   assert.equal(ohne.plan.einstellungen.l_mm, 0);
   assert.equal(ohne.plan.einstellungen.b_mm, 0);
-  assert.equal(ohne.hinweise.length, 1);
+  // Der neue Plan rechnet "Reihen mit Versatz": keine Meldung des einfachen Rasters.
+  assert.deepEqual(ohne.hinweise, []);
+});
+
+test("Meldungen des einfachen Rasters nur, wenn der Plan das Raster benutzt", () => {
+  // Material ohne Fuge und Verband: Der neue Plan (Verfahren system) meldet davon nichts.
+  const m = mat({ verlegeart: "platten", format: { l_mm: 600, b_mm: 300, dicken_mm: [] } });
+  const neu = neuerPlattenPlan(m);
+  assert.equal(neu.plan.art === "platten" ? neu.plan.verfahren : "", "system");
+  assert.deepEqual(neu.hinweise, []);
+  assert.deepEqual(rasterHinweise(neu.plan, m), []);
+  if (neu.plan.art !== "platten") return;
+
+  // Umschalten auf das einfache Raster: jetzt gelten die neutral vorbelegten Werte und werden gemeldet.
+  const raster = { ...neu.plan, verfahren: "raster" as const };
+  assert.deepEqual(rasterHinweise(raster, m), ["Keine Fugenbreite hinterlegt – 0 mm vorbelegt", "Kein Verband hinterlegt – Kreuzfuge vorbelegt"]);
+  // Ältere Pläne ohne `verfahren` sind Raster-Pläne.
+  const { verfahren: _v, system: _s, ...alt } = neu.plan;
+  assert.equal(rasterHinweise(alt, m).length, 2);
+  // Hat der Nutzer einen Wert schon selbst gesetzt, entfällt dessen Meldung.
+  assert.deepEqual(rasterHinweise({ ...raster, einstellungen: { ...raster.einstellungen, fuge_mm: 3 } }, m), ["Kein Verband hinterlegt – Kreuzfuge vorbelegt"]);
+  assert.deepEqual(rasterHinweise({ ...raster, einstellungen: { ...raster.einstellungen, fuge_mm: 3, verband: "halb" } }, m), []);
+  // Material mit hinterlegter Fuge und Verband: nichts zu melden.
+  const voll = mat({ verlegeart: "platten", format: { l_mm: 600, b_mm: 300, dicken_mm: [] }, verarbeitung: { fuge_mm: 3, verband: "halb" } });
+  assert.deepEqual(rasterHinweise({ ...neuerPlattenPlan(voll).plan, verfahren: "raster" } as typeof raster, voll), []);
+
+  // Format fehlt: im Verfahren system keine Raster-Meldung, im Raster der Grund – bis ein eigenes Format da ist.
+  const ohneFormat = mat({ verlegeart: "platten", format: { l_mm: 600, b_mm: null, dicken_mm: [] } });
+  const p = neuerPlattenPlan(ohneFormat).plan;
+  if (p.art !== "platten") return;
+  assert.deepEqual(rasterHinweise(p, ohneFormat), []);
+  assert.deepEqual(rasterHinweise({ ...p, verfahren: "raster" }, ohneFormat), ["Format fehlt (Breite) – bitte Plattenmaß eingeben"]);
+  assert.deepEqual(rasterHinweise({ ...p, verfahren: "raster", einstellungen: { ...p.einstellungen, l_mm: 600, b_mm: 300 } }, ohneFormat), []);
+  // Lattungspläne und fehlendes Material: nichts.
+  assert.deepEqual(rasterHinweise(neuerLattungPlan(mat({ verlegeart: "lattung" })).plan, m), []);
+  assert.deepEqual(rasterHinweise(raster, undefined), []);
+  assert.deepEqual(rasterHinweise(null, m), []);
 });
 
 test("neuer Lattungsplan: Achsabstand nur aus dem Material, wenn hinterlegt", () => {

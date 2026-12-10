@@ -20,7 +20,8 @@ import type { VerlegeregelRecord } from "../../../../shared/verlegeregeln.ts";
 import { geschossId } from "../../state.ts";
 import * as sync from "../../sync.ts";
 import { aufbauVon, materialVon } from "../bibliothek/index.tsx";
-import { flaecheDatenMit, neuerLattungPlan, neuerPlattenPlan, raumDatenMit, verlegeplaeneMit } from "./logik.ts";
+import { toast } from "../../ui/index.ts";
+import { flaecheDatenMit, neuerLattungPlan, neuerPlattenPlan, rasterHinweise, raumDatenMit, verlegeplaeneMit } from "./logik.ts";
 
 /**
  * Zustand der Räume-Ansicht (Auswahl von Raum, Fläche und Schicht) und alles Speichern.
@@ -211,8 +212,15 @@ function aendereSystemPlan(aendern: (wahl: { voreinstellung: string | null; eige
 
 /** Verfahren des Plattenplans umschalten; die Einstellungen des anderen Verfahrens bleiben gespeichert. */
 export function setzeVerfahren(verfahren: "raster" | "system"): void {
+  const s = schicht.peek();
+  const vorher = s?.plan?.art === "platten" ? s.plan : null;
   aendereSystemPlan((w) => w, verfahren);
   startpunktModus.value = false;
+  // Erst jetzt benutzt der Plan das einfache Raster: seine neutral vorbelegten Werte melden.
+  if (vorher && verfahren === "raster" && vorher.verfahren === "system") {
+    const h = rasterHinweise({ ...vorher, verfahren }, s?.material);
+    if (h.length > 0) toast(h.join(" · "), 5000);
+  }
 }
 
 /**

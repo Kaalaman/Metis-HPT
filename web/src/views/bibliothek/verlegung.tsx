@@ -5,6 +5,7 @@ import {
   ANWENDUNGEN,
   anwendungName,
   belegeFuerFeld,
+  bereichText,
   feldText,
   jeDickeVon,
   massText,
@@ -107,7 +108,8 @@ function Zubehoer(p: { z: VerlegeregelZubehoer; regel: VerlegeregelRecord; index
   ];
   // Optionale benannte Felder: nur zeigen, wenn vorhanden.
   for (const f of ZUBEHOER_ZUSATZ_FELDER) {
-    const t = wertText(z[f.feld], f.einheit);
+    // Zahl oder Bereich ("1 bis 5 mm"); alles andere als Text.
+    const t = bereichText(z[f.feld], f.einheit) ?? wertText(z[f.feld], f.einheit);
     if (t !== null) zeilen.push([f.name, t]);
   }
   const zugeordnet = zubehoerMaterialId(z);

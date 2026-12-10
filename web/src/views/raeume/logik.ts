@@ -73,14 +73,37 @@ export interface NeuerPlan {
  * dem Format des Materials, was fehlt, bleibt leer und wird im Plan gemeldet.
  * Die Einstellungen des einfachen Rasters werden wie bisher mit angelegt (zum Umschalten):
  * Hat das Material ein Format, gilt es dort als Vorschlag; sonst eigene Eingabe mit leerem Format.
+ * Die Hinweise zu diesen Raster-Einstellungen ("Keine Fugenbreite hinterlegt …") gehören NICHT zum
+ * neuen Plan – er benutzt das Raster nicht. Sie erscheinen erst beim Umschalten auf das einfache
+ * Raster (`rasterHinweise`); was dem System-Plan fehlt, meldet der Plan selbst (Hinweise zu den Vorgaben).
  */
 export function neuerPlattenPlan(m: Material): NeuerPlan {
   const v = vorschlagAusMaterial(m);
   const system = { verfahren: "system" as const, system: { voreinstellung: null, eigene: {} } };
-  if (v.status === "ok") {
-    return { plan: { art: "platten", materialId: m.id, formatQuelle: "vorschlag", einstellungen: v.einstellungen, ...system }, hinweise: v.hinweise };
-  }
-  return { plan: { art: "platten", materialId: m.id, formatQuelle: "eigen", einstellungen: einstellungenMitFormat(0, 0), ...system }, hinweise: [v.grund] };
+  const plan: VerlegeplanGespeichert =
+    v.status === "ok"
+      ? { art: "platten", materialId: m.id, formatQuelle: "vorschlag", einstellungen: v.einstellungen, ...system }
+      : { art: "platten", materialId: m.id, formatQuelle: "eigen", einstellungen: einstellungenMitFormat(0, 0), ...system };
+  return { plan, hinweise: rasterHinweise(plan, m) };
+}
+
+/**
+ * Hinweise zu den neutral vorbelegten Werten des einfachen Rasters ("Keine Fugenbreite hinterlegt –
+ * 0 mm vorbelegt", "Kein Verband hinterlegt – Kreuzfuge vorbelegt", "Format fehlt …").
+ * Nur für Plattenpläne, die das einfache Raster tatsächlich benutzen (Verfahren "raster" oder – bei
+ * älteren Plänen – ohne Angabe); im Verfahren "system" leer. Ein Hinweis entfällt, sobald der Wert
+ * im Plan nicht mehr der neutralen Vorbelegung entspricht (der Nutzer hat ihn selbst gesetzt).
+ */
+export function rasterHinweise(plan: VerlegeplanGespeichert | null | undefined, m: Material | undefined): string[] {
+  if (!plan || plan.art !== "platten" || plan.verfahren === "system" || !m) return [];
+  const v = vorschlagAusMaterial(m);
+  const e = plan.einstellungen;
+  if (v.status !== "ok") return plan.formatQuelle === "vorschlag" || !(e.l_mm > 0) || !(e.b_mm > 0) ? [v.grund] : [];
+  const aus: string[] = [];
+  // Die Texte kommen aus `vorschlagAusMaterial` (dort je fehlendem Wert einer).
+  if (m.verarbeitung?.fuge_mm == null && e.fuge_mm === 0) aus.push(...v.hinweise.filter((h) => h.includes("Fugenbreite")));
+  if (m.verarbeitung?.verband == null && e.verband === "kreuz") aus.push(...v.hinweise.filter((h) => h.includes("Verband")));
+  return aus;
 }
 
 /** Neuer Lattungsplan; der Achsabstand kommt nur aus dem Material, wenn er dort hinterlegt ist. */

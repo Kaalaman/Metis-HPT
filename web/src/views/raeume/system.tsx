@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { systemStueckliste, type SystemStueckBild } from "../../../../shared/verlegeplan/system/index.ts";
 import { PARAMETER_NAME, type Kantenart, type Reihenrichtung, type SystemParameter } from "../../../../shared/verlegeplan/system/parameter.ts";
-import { herkunftText, type SystemVorgaben } from "../../../../shared/verlegeplan/system/vorgaben.ts";
+import { bereichAbweichung, bereichHerkunftText, herkunftText, type SystemVorgaben } from "../../../../shared/verlegeplan/system/vorgaben.ts";
 import { VOREINSTELLUNGEN } from "../../../../shared/verlegeplan/system/voreinstellungen.ts";
 import { anwendungName, regelTitel, unsicherText, wertText } from "../../../../shared/verlegeregeln.ts";
 import type { VerlegeRechnung } from "../../modell/raumdaten.ts";
@@ -31,7 +31,7 @@ function Herkunft(p: { v: SystemVorgaben; k: keyof SystemParameter }) {
   return (
     <p class={"rm-herkunft" + (h === "eigene Eingabe" ? " eigen" : h === "ohne Vorgabe" ? " leer" : "")}>
       <span title={zitat ? `„${zitat}“` : undefined}>
-        {h === "ohne Vorgabe" ? "leer – keine Vorgabe hinterlegt" : h === "Material (Format)" ? "Vorschlag aus dem Format des Materials" : herkunftText(p.v, p.k)}
+        {h === "ohne Vorgabe" ? (p.v.bereiche[p.k] ? "leer – der Hersteller nennt einen Bereich, bitte einen Wert wählen" : "leer – keine Vorgabe hinterlegt") : h === "Material (Format)" ? "Vorschlag aus dem Format des Materials" : herkunftText(p.v, p.k)}
         {beleg && titel ? (
           <>
             {": "}
@@ -54,6 +54,42 @@ function Herkunft(p: { v: SystemVorgaben; k: keyof SystemParameter }) {
   );
 }
 
+/**
+ * Zeile unter einem Feld, für das der Hersteller einen Bereich statt eines Werts nennt:
+ * "Hersteller: 1 bis 5 mm (Beleg 8): Titel"; liegt der wirksame Wert außerhalb, zusätzlich ein Hinweis (keine Sperre).
+ */
+function Herstellerbereich(p: { v: SystemVorgaben; k: keyof SystemParameter }) {
+  const text = bereichHerkunftText(p.v, p.k);
+  if (text === null) return null;
+  const beleg = p.v.bereiche[p.k]?.beleg ?? null;
+  const url = typeof beleg?.beleg.url === "string" && /^https?:\/\//.test(beleg.beleg.url) ? beleg.beleg.url : null;
+  const titel = wertText(beleg?.beleg.titel) ?? "";
+  const zitat = wertText(beleg?.beleg.zitat) ?? "";
+  const abweichung = bereichAbweichung(p.v, p.k);
+  return (
+    <>
+      <p class="rm-herkunft">
+        <span title={zitat ? `„${zitat}“` : undefined}>
+          {text}
+          {beleg && titel ? (
+            <>
+              {": "}
+              {url ? (
+                <a href={url} target="_blank" rel="noopener noreferrer">
+                  {titel}
+                </a>
+              ) : (
+                titel
+              )}
+            </>
+          ) : null}
+        </span>
+      </p>
+      {abweichung ? <Hinweis>{abweichung}</Hinweis> : null}
+    </>
+  );
+}
+
 function Zahl(p: { v: SystemVorgaben; k: ZahlSchluessel; einheit?: string; min?: number; max?: number }) {
   const leer = p.v.leer.includes(p.k);
   return (
@@ -68,6 +104,7 @@ function Zahl(p: { v: SystemVorgaben; k: ZahlSchluessel; einheit?: string; min?:
         onCommit={(n) => setzeEigenenWert(p.k, n)}
       />
       <Herkunft v={p.v} k={p.k} />
+      <Herstellerbereich v={p.v} k={p.k} />
     </>
   );
 }

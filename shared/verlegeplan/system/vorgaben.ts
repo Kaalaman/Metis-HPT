@@ -21,7 +21,7 @@
  * Eine ausdrücklich gewählte Voreinstellung geht der Regel vor (bewusste Wahl für diesen Plan);
  * weicht sie von der Regel ab, steht das in den Hinweisen.
  */
-import { belegeFuerFeld, bereichVon, unsicherText, type Verlegeregel, type VerlegeregelBeleg, type VerlegeregelZubehoer } from "../../verlegeregeln.ts";
+import { belegeFuerFeld, bereichText, bereichVon, unsicherText, type Verlegeregel, type VerlegeregelBeleg, type VerlegeregelZubehoer } from "../../verlegeregeln.ts";
 import { PARAMETER_NAME, PARAMETER_SCHLUESSEL, type Kantenart, type Pruefgrenzen, type SystemParameter } from "./parameter.ts";
 import { GRUNDEINSTELLUNG, voreinstellung } from "./voreinstellungen.ts";
 
@@ -41,7 +41,8 @@ export type RegelZubehoer = VerlegeregelZubehoer;
  * shared/verlegeregeln.ts (alle Felder dürfen fehlen). Die Wertfelder sind dort `unknown`
  * und werden hier beim Lesen geprüft; Unbrauchbares und null gelten als unbekannt.
  * Zusätzlich gelesen, falls ein Regelsatz sie führt (Zusatzfelder am Zubehör "leiste"):
- * `stossfuge_mm`, `mindestlaenge_mm`, `mindestversatz_mm`, `material_id`.
+ * `stossfuge_mm` (Zahl oder Bereich), `mindestlaenge_mm`, `mindestversatz_mm`, `material_id`,
+ * `fuer_dicke_mm` (wählt unter mehreren Leisten die zur Schichtdicke, siehe `leisteAusRegel`).
  */
 export type RegelEingang = Partial<Verlegeregel>;
 
@@ -71,8 +72,21 @@ export interface SystemVorgaben {
   grenzen: Pruefgrenzen | null;
   /** Fehlende Werte, nicht abgebildete Regeln, Abweichungen Voreinstellung ↔ Regel, Hinweise der Regel. */
   hinweise: string[];
-  /** Leiste aus dem Zubehör der Regel (Name und – falls geführt – Material), sonst null. */
+  /** Die Leiste des Plans aus dem Zubehör der Regel (`leisteAusRegel`: Name und – falls geführt – Material), sonst null. */
   leiste: { name: string; materialId: string | null } | null;
+  /**
+   * Werte, für die der Hersteller keinen einzelnen Wert, sondern einen BEREICH nennt (bisher: Stoßfuge
+   * der Leisten). Ein solcher Wert wird NICHT vorbelegt: Er bleibt leer (`leer`), der Bereich steht
+   * hier und wird am Feld gezeigt; der Nutzer wählt. Eine Eingabe außerhalb wird gemeldet, nicht gesperrt.
+   */
+  bereiche: Partial<Record<keyof SystemParameter, HerstellerBereich>>;
+}
+
+/** Vom Hersteller genannter Bereich eines Werts, mit Beleg (null = kein Beleg nennt das Feld). */
+export interface HerstellerBereich {
+  min: number | null;
+  max: number | null;
+  beleg: WertBeleg | null;
 }
 
 const zahl = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
@@ -93,6 +107,9 @@ function querschnittBreite(v: unknown): number | null {
   return null;
 }
 
+/** Herstellerbereich in Worten: "1 bis 5 mm". */
+const bereichMm = (b: { min: number | null; max: number | null }): string => bereichText({ min: b.min, max: b.max }, "mm") ?? "?";
+
 /** Kantenangabe (Freitext) auf die beiden Fälle des Rechenkerns abbilden; null = nicht erkennbar. */
 export function kanteAusText(wert: unknown): Kantenart | null {
   const t = text(wert).toLowerCase();
@@ -102,12 +119,40 @@ export function kanteAusText(wert: unknown): Kantenart | null {
   return null;
 }
 
-/** Erste Leiste im Zubehör der Regel, mit ihrer Stelle in `zubehoer`. */
-export function leisteAusRegel(regel: RegelEingang | null | undefined): { index: number; leiste: RegelZubehoer } | null {
+/** Die Leiste des Plans: Stelle in `zubehoer`, das Zubehör selbst und wie sie gewählt wurde. */
+export interface GewaehlteLeiste {
+  index: number;
+  leiste: RegelZubehoer;
+  /** true = ihre `fuer_dicke_mm` passt zur Schichtdicke; false = die erste Leiste (keine Angabe oder keine passt). */
+  passtZurDicke: boolean;
+  /** Text, wenn Leisten mit `fuer_dicke_mm` da sind, aber keine zur Schichtdicke passt; sonst null. */
+  hinweis: string | null;
+}
+
+/**
+ * Die Leiste des Plans aus dem Zubehör der Regel – EINE Stelle für Verlegeplan, Mengen und Zubehör:
+ * die Leiste (art "leiste"), deren `fuer_dicke_mm` zur Schichtdicke passt; führt keine Leiste das
+ * Feld oder passt keine (auch: Schichtdicke unbekannt), die erste Leiste – dann mit Hinweis, wenn
+ * Leisten mit `fuer_dicke_mm` vorhanden sind. null, wenn die Regel keine Leiste führt.
+ */
+export function leisteAusRegel(regel: RegelEingang | null | undefined, dicke_mm?: number | null): GewaehlteLeiste | null {
   const z = regel?.zubehoer;
   if (!Array.isArray(z)) return null;
-  const index = z.findIndex((x) => istObj(x) && text(x["art"]).toLowerCase() === "leiste");
-  return index >= 0 ? { index, leiste: z[index]! } : null;
+  const leisten: { index: number; leiste: RegelZubehoer; fuer: number | null }[] = [];
+  z.forEach((x, index) => {
+    if (istObj(x) && text(x["art"]).toLowerCase() === "leiste") leisten.push({ index, leiste: x, fuer: positiv(x["fuer_dicke_mm"]) });
+  });
+  const erste = leisten[0];
+  if (!erste) return null;
+  const dicke = positiv(dicke_mm);
+  const passend = dicke != null ? leisten.find((l) => l.fuer != null && Math.abs(l.fuer - dicke) < 1e-9) : undefined;
+  if (passend) return { index: passend.index, leiste: passend.leiste, passtZurDicke: true, hinweis: null };
+  const dicken = [...new Set(leisten.flatMap((l) => (l.fuer != null ? [l.fuer] : [])))].sort((a, b) => a - b);
+  const hinweis =
+    dicken.length === 0
+      ? null
+      : `Leiste: ${dicke != null ? `Keine Leiste der Verlegeregel gehört zur Schichtdicke ${dicke} mm` : "Die Schichtdicke ist nicht bekannt"} (Leisten hinterlegt für ${dicken.join(", ")} mm) – gerechnet wird mit der ersten Leiste „${text(erste.leiste.name) || "Leiste"}“. Bitte prüfen.`;
+  return { index: erste.index, leiste: erste.leiste, passtZurDicke: false, hinweis };
 }
 
 /** Erster Beleg, der eines der Felder nennt (über `belegeFuerFeld`). */
@@ -123,6 +168,8 @@ function belegFuer(regel: RegelEingang, felder: readonly string[]): WertBeleg | 
 interface RegelWerte {
   werte: Partial<SystemParameter>;
   belege: Partial<Record<keyof SystemParameter, WertBeleg>>;
+  /** Werte, die die Regel nur als Bereich nennt (nicht in `werte`). */
+  bereiche: Partial<Record<keyof SystemParameter, HerstellerBereich>>;
   hinweise: string[];
 }
 
@@ -130,8 +177,9 @@ interface RegelWerte {
 export function parameterAusRegel(regel: RegelEingang | null | undefined, material?: MaterialEingang | null): RegelWerte {
   const werte: Partial<SystemParameter> = {};
   const belege: RegelWerte["belege"] = {};
+  const bereiche: RegelWerte["bereiche"] = {};
   const hinweise: string[] = [];
-  if (!regel) return { werte, belege, hinweise };
+  if (!regel) return { werte, belege, bereiche, hinweise };
   const nimm = <K extends keyof SystemParameter>(k: K, wert: SystemParameter[K], felder: readonly string[]): void => {
     werte[k] = wert;
     const b = belegFuer(regel, felder);
@@ -168,9 +216,11 @@ export function parameterAusRegel(regel: RegelEingang | null | undefined, materi
   const fuge = fugeB ? (fugeB.min === fugeB.max ? String(fugeB.min) : `${fugeB.min ?? "?"}–${fugeB.max ?? "?"}`) : null;
   if (fugeB && ((fugeB.max ?? fugeB.min ?? 0) > 0)) hinweise.push(`Fugenbreite ${fuge} mm ist in der Regel genannt, wird im Reihenverfahren aber nicht gerechnet (Platten stoßen dicht). Für Beläge mit Fuge das einfache Raster verwenden.`);
   if (regel.kreuzfugen_erlaubt === false && versatz == null) hinweise.push("Kreuzfugen sind laut Verlegeregel nicht erlaubt, ein Mindestversatz ist aber nicht genannt – bitte eingeben.");
-  const gefunden = leisteAusRegel(regel);
+  // Die Leiste zur Schichtdicke (sonst die erste) – dieselbe Wahl gilt für Mengen und Zubehör.
+  const gefunden = leisteAusRegel(regel, dicke);
   if (gefunden) {
     const leiste = gefunden.leiste;
+    if (gefunden.hinweis) hinweise.push(gefunden.hinweis);
     const zf = (feld: string): string[] => [`zubehoer[${gefunden.index}].${feld}`];
     const b = querschnittBreite(leiste.querschnitt_mm);
     const l = positiv(leiste.laenge_mm);
@@ -180,8 +230,14 @@ export function parameterAusRegel(regel: RegelEingang | null | undefined, materi
     else hinweise.push(`Leiste „${text(leiste.name)}“: Breite oder Lieferlänge ist nicht genannt – Leisten werden erst gerechnet, wenn beide Werte da sind.`);
     const wand = zahl(leiste.abstand_wand_mm);
     if (wand != null) nimm("leistenWandabstand_mm", wand, zf("abstand_wand_mm"));
-    const sf = zahl(leiste.stossfuge_mm);
-    if (sf != null) nimm("leistenStossfuge_mm", sf, zf("stossfuge_mm"));
+    // Stoßfuge: eine einzelne Zahl wird vorbelegt. Nennt der Hersteller einen BEREICH, wird keine Zahl
+    // daraus gemacht – der Wert bleibt leer, der Bereich wird am Feld gezeigt, der Nutzer wählt.
+    const sfB = bereichVon(leiste.stossfuge_mm);
+    if (sfB && sfB.min !== null && sfB.min === sfB.max) {
+      if (sfB.min >= 0) nimm("leistenStossfuge_mm", sfB.min, zf("stossfuge_mm"));
+    } else if (sfB) {
+      bereiche.leistenStossfuge_mm = { min: sfB.min, max: sfB.max, beleg: belegFuer(regel, zf("stossfuge_mm")) };
+    }
     const ml = zahl(leiste.mindestlaenge_mm);
     if (ml != null) nimm("leistenMindestlaenge_mm", ml, zf("mindestlaenge_mm"));
     const mv = zahl(leiste.mindestversatz_mm);
@@ -195,7 +251,7 @@ export function parameterAusRegel(regel: RegelEingang | null | undefined, materi
   if (Array.isArray(regel.hinweise)) for (const h of regel.hinweise) if (text(h)) hinweise.push(`Verlegeregel: ${text(h)}`);
   const unsicher = unsicherText({ unsicher: regel.unsicher });
   if (unsicher) hinweise.push(`Verlegeregel unsicher: ${unsicher}`);
-  return { werte, belege, hinweise };
+  return { werte, belege, bereiche, hinweise };
 }
 
 /** Neutrale Rechenwerte für leere Werte. Maße 0 = "fehlt" (der Rechenkern meldet das). */
@@ -299,7 +355,20 @@ export function vorgabenAusRegel(regel: RegelEingang | null | undefined, wahl?: 
   const hinweise: string[] = [];
   if (!(parameter.plattenlaenge_mm > 0) || !(parameter.plattenbreite_mm > 0)) hinweise.push("Plattenmaß fehlt – bitte Länge und Breite eingeben oder eine Voreinstellung wählen.");
   else if (herkunft.plattenlaenge_mm === "Material (Format)") hinweise.push("Plattenmaß aus dem Format des Materials; ein Deckmaß ist nicht belegt (bei Nut und Feder bitte prüfen).");
-  for (const [k, text, gilt] of MELDEN) if (herkunft[k] === "ohne Vorgabe" && gilt(parameter)) hinweise.push(text);
+  for (const [k, text, gilt] of MELDEN) {
+    if (herkunft[k] !== "ohne Vorgabe" || !gilt(parameter)) continue;
+    const b = ausRegel.bereiche[k];
+    // Der Hersteller nennt einen Bereich: Es wird nichts daraus gewählt, das Feld bleibt leer.
+    if (b) hinweise.push(`${PARAMETER_NAME[k]} ist leer – der Hersteller nennt ${bereichMm(b)}${b.beleg ? ` (Beleg ${b.beleg.nr})` : ""}; bitte einen Wert wählen. Bis dahin wird mit 0 mm gerechnet.`);
+    else hinweise.push(text);
+  }
+  // Wirksamer Wert (eigene Eingabe oder Voreinstellung) außerhalb des Herstellerbereichs: melden, nicht sperren.
+  const vorgabenBisher = { parameter, herkunft, leer, bereiche: ausRegel.bereiche };
+  for (const k of Object.keys(ausRegel.bereiche) as (keyof SystemParameter)[]) {
+    if (k.startsWith("leisten") && !parameter.mitLeisten) continue;
+    const t = bereichAbweichung(vorgabenBisher, k);
+    if (t) hinweise.push(t);
+  }
   if (vor) {
     hinweise.push(`Voreinstellung „${vor.name}“ aus planer.html: eigene Einstellungen aus dem früheren Planer, keine geprüfte Herstellerangabe (dort vermerkt: ${vor.vermerk}).`);
     for (const k of VERGLEICHEN) {
@@ -325,7 +394,7 @@ export function vorgabenAusRegel(regel: RegelEingang | null | undefined, wahl?: 
     };
     if (g.leistenWandabstandMin_mm != null || g.plattenVersatzMin_mm != null || g.leistenVersatzMin_mm != null) grenzen = g;
   }
-  const leiste = leisteAusRegel(regel)?.leiste ?? null;
+  const leiste = leisteAusRegel(regel, material?.dicke_mm)?.leiste ?? null;
   return {
     parameter,
     herkunft,
@@ -334,7 +403,27 @@ export function vorgabenAusRegel(regel: RegelEingang | null | undefined, wahl?: 
     grenzen,
     hinweise,
     leiste: leiste ? { name: text(leiste.name) || "Leiste", materialId: text(leiste.material_id) || null } : null,
+    bereiche: ausRegel.bereiche,
   };
+}
+
+/** Herstellerbereich eines Werts für die Anzeige am Feld: "Hersteller: 1 bis 5 mm (Beleg 8)"; null = kein Bereich. */
+export function bereichHerkunftText(v: Pick<SystemVorgaben, "bereiche">, k: keyof SystemParameter): string | null {
+  const b = v.bereiche[k];
+  if (!b) return null;
+  return `Hersteller: ${bereichMm(b)} (${b.beleg ? `Beleg ${b.beleg.nr}` : "ohne Beleg"})`;
+}
+
+/**
+ * Text, wenn der wirksame Wert außerhalb des Herstellerbereichs liegt (nur ein Hinweis, keine Sperre);
+ * null, wenn es keinen Bereich gibt, der Wert leer ist oder er im Bereich liegt.
+ */
+export function bereichAbweichung(v: Pick<SystemVorgaben, "parameter" | "herkunft" | "leer" | "bereiche">, k: keyof SystemParameter): string | null {
+  const b = v.bereiche[k];
+  const wert = v.parameter[k];
+  if (!b || v.leer.includes(k) || typeof wert !== "number") return null;
+  if ((b.min === null || wert >= b.min - 1e-9) && (b.max === null || wert <= b.max + 1e-9)) return null;
+  return `${PARAMETER_NAME[k]}: ${wert} mm (${v.herkunft[k]}) liegt außerhalb der Herstellerangabe ${bereichMm(b)}${b.beleg ? ` (Beleg ${b.beleg.nr})` : ""}.`;
 }
 
 /** Herkunft eines Werts als Text für die Anzeige, mit Belegnummer: "Hersteller (Beleg 2)". */

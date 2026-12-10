@@ -36,7 +36,13 @@
      "wert": 1.3,
      "einheit": "Stück/m²"
     },
-    "hinweis": "Furnierschichtholz (FSH). Deckbreite 50 mm. 5 mm dünner als die Platte, schließt oben bündig ab (schallentkoppelt, liegt nicht auf dem Untergrund auf). Lose zwischen die Plattenreihen gefügt, nicht am Untergrund befestigt. Leistenstöße zur vorherigen Leistenreihe mind. 500 mm versetzen; stirnseitig 1 bis 5 mm Abstand zwischen den Leisten. Achsabstand vom Hersteller nicht ausdrücklich genannt."
+    "hinweis": "Furnierschichtholz (FSH). Deckbreite 50 mm. 5 mm dünner als die Platte, schließt oben bündig ab (schallentkoppelt, liegt nicht auf dem Untergrund auf). Lose zwischen die Plattenreihen gefügt, nicht am Untergrund befestigt. Leistenstöße zur vorherigen Leistenreihe mind. 500 mm versetzen; stirnseitig 1 bis 5 mm Abstand zwischen den Leisten. Achsabstand vom Hersteller nicht ausdrücklich genannt.",
+    "fuer_dicke_mm": 40,
+    "mindestversatz_mm": 500,
+    "stossfuge_mm": {
+     "min": 1,
+     "max": 5
+    }
    },
    {
     "name": "STEICOfloor Verlegeleiste 55 mm (für Platte 60 mm)",
@@ -52,7 +58,13 @@
      "wert": 1.3,
      "einheit": "Stück/m²"
     },
-    "hinweis": "Wie 35-mm-Leiste; gehört zur 60-mm-Platte. Älteres Produktblatt 05/2023 nennt abweichend ca. 2,45 m Leiste je m² Bodenfläche."
+    "hinweis": "Wie 35-mm-Leiste; gehört zur 60-mm-Platte. Älteres Produktblatt 05/2023 nennt abweichend ca. 2,45 m Leiste je m² Bodenfläche.",
+    "fuer_dicke_mm": 60,
+    "mindestversatz_mm": 500,
+    "stossfuge_mm": {
+     "min": 1,
+     "max": 5
+    }
    },
    {
     "name": "STEICOsoundstrip Randdämmstreifen (Holzfaser)",
@@ -113,7 +125,8 @@
    {
     "felder": [
      "randabstand_mm",
-     "zubehoer.abstand_wand_mm"
+     "zubehoer[0].abstand_wand_mm",
+     "zubehoer[1].abstand_wand_mm"
     ],
     "url": "https://www.steico.com/fileadmin/user_upload/importer/downloads/verarbeitungsanleitungen_steico_unterdeckplatten_und_dammstoffe/STEICO_handling-instruction_floor_DEU_de_i.pdf",
     "titel": "STEICO Verarbeitungsanleitung STEICOfloor (Version 2, Stand laut Dokument 2026-10-08)",
@@ -140,8 +153,10 @@
    },
    {
     "felder": [
-     "zubehoer.querschnitt_mm",
-     "zubehoer.laenge_mm"
+     "zubehoer[0].querschnitt_mm",
+     "zubehoer[0].laenge_mm",
+     "zubehoer[1].querschnitt_mm",
+     "zubehoer[1].laenge_mm"
     ],
     "url": "https://www.eco-logisch.nl/pdfupload/STEICOfloor_de_i.pdf.pdf",
     "titel": "STEICOfloor Produktblatt (Stand 05/2023, Händlerkopie eco-logisch.nl)",
@@ -149,7 +164,8 @@
    },
    {
     "felder": [
-     "zubehoer.verbrauch"
+     "zubehoer[0].verbrauch",
+     "zubehoer[1].verbrauch"
     ],
     "url": "https://www.steico.com/fileadmin/user_upload/importer/downloads/verarbeitungsanleitungen_steico_unterdeckplatten_und_dammstoffe/STEICO_handling-instruction_floor_DEU_de_i.pdf",
     "titel": "STEICO Verarbeitungsanleitung STEICOfloor (Version 2, Stand laut Dokument 2026-10-08)",
@@ -157,7 +173,8 @@
    },
    {
     "felder": [
-     "zubehoer.verbrauch (abweichend)"
+     "zubehoer[0].verbrauch (abweichend)",
+     "zubehoer[1].verbrauch (abweichend)"
     ],
     "url": "https://www.eco-logisch.nl/pdfupload/STEICOfloor_de_i.pdf.pdf",
     "titel": "STEICOfloor Produktblatt (Stand 05/2023, Händlerkopie eco-logisch.nl)",
@@ -165,7 +182,11 @@
    },
    {
     "felder": [
-     "zubehoer.hinweis (Leistenversatz 500 mm)"
+     "zubehoer[0].hinweis (Leistenversatz 500 mm)",
+     "zubehoer[0].mindestversatz_mm",
+     "zubehoer[1].mindestversatz_mm",
+     "zubehoer[0].stossfuge_mm (Zitat nennt nur den Versatz)",
+     "zubehoer[1].stossfuge_mm (Zitat nennt nur den Versatz)"
     ],
     "url": "https://www.steico.com/fileadmin/user_upload/importer/downloads/verarbeitungsanleitungen_steico_unterdeckplatten_und_dammstoffe/STEICO_handling-instruction_floor_DEU_de_i.pdf",
     "titel": "STEICO Verarbeitungsanleitung STEICOfloor (Version 2, Stand laut Dokument 2026-10-08)",
@@ -173,7 +194,7 @@
    },
    {
     "felder": [
-     "zubehoer.hinweis (Leistendicke)"
+     "zubehoer[0].hinweis (Leistendicke)"
     ],
     "url": "https://www.steico.com/fileadmin/user_upload/importer/downloads/verarbeitungsanleitungen_steico_unterdeckplatten_und_dammstoffe/STEICO_handling-instruction_floor_DEU_de_i.pdf",
     "titel": "STEICO Verarbeitungsanleitung STEICOfloor (Version 2, Stand laut Dokument 2026-10-08)",
@@ -181,7 +202,7 @@
    },
    {
     "felder": [
-     "zubehoer.hinweis (Befestigung)"
+     "zubehoer[4].hinweis (Befestigung)"
     ],
     "url": "https://www.steico.com/fileadmin/user_upload/importer/downloads/verarbeitungsanleitungen_steico_unterdeckplatten_und_dammstoffe/STEICO_handling-instruction_floor_DEU_de_i.pdf",
     "titel": "STEICO Verarbeitungsanleitung STEICOfloor (Version 2, Stand laut Dokument 2026-10-08)",
@@ -213,7 +234,7 @@
    },
    {
     "felder": [
-     "zubehoer (Feuchtesperre)"
+     "zubehoer[3] (Feuchtesperre)"
     ],
     "url": "https://www.steico.com/fileadmin/user_upload/importer/downloads/verarbeitungsanleitungen_steico_unterdeckplatten_und_dammstoffe/STEICO_handling-instruction_floor_DEU_de_i.pdf",
     "titel": "STEICO Verarbeitungsanleitung STEICOfloor (Version 2, Stand laut Dokument 2026-10-08)",
@@ -221,7 +242,7 @@
    },
    {
     "felder": [
-     "zubehoer (Randdämmstreifen Maße)"
+     "zubehoer[2] (Randdämmstreifen Maße)"
     ],
     "url": "https://media.holzland.de/docs/81160_STEICO_Verarbeitung_Verlegeunterlagen_de_i.pdf",
     "titel": "STEICO Verarbeitung Verlegeunterlagen (Händlerkopie holzland.de)",
@@ -326,8 +347,8 @@
    },
    {
     "felder": [
-     "zubehoer.querschnitt_mm",
-     "zubehoer.laenge_mm"
+     "zubehoer[0].querschnitt_mm",
+     "zubehoer[0].laenge_mm"
     ],
     "url": "https://media.holzland.de/docs/81160_STEICO_Verarbeitung_Verlegeunterlagen_de_i.pdf",
     "titel": "STEICO Verarbeitung Verlegeunterlagen (Händlerkopie holzland.de)",
@@ -458,7 +479,7 @@
    },
    {
     "felder": [
-     "zubehoer.verbrauch"
+     "zubehoer[0].verbrauch"
     ],
     "url": "https://www.baulinks.de/bkd_file/fermacell/fermacell_Bodensysteme_Planung_und_Verarbeitung_04072022.pdf",
     "titel": "fermacell Bodensysteme – Planung und Verarbeitung (Stand 05/2022, Kopie baulinks.de)",
@@ -466,7 +487,7 @@
    },
    {
     "felder": [
-     "zubehoer.achsabstand_mm"
+     "zubehoer[1].achsabstand_mm"
     ],
     "url": "https://www.baulinks.de/bkd_file/fermacell/fermacell_Bodensysteme_Planung_und_Verarbeitung_04072022.pdf",
     "titel": "fermacell Bodensysteme – Planung und Verarbeitung (Stand 05/2022, Kopie baulinks.de)",
@@ -474,7 +495,7 @@
    },
    {
     "felder": [
-     "zubehoer.achsabstand_mm"
+     "zubehoer[2].achsabstand_mm"
     ],
     "url": "https://www.baulinks.de/bkd_file/fermacell/fermacell_Bodensysteme_Planung_und_Verarbeitung_04072022.pdf",
     "titel": "fermacell Bodensysteme – Planung und Verarbeitung (Stand 05/2022, Kopie baulinks.de)",
@@ -604,7 +625,8 @@
    },
    {
     "felder": [
-     "zubehoer.verbrauch"
+     "zubehoer[0].verbrauch",
+     "zubehoer[1].verbrauch"
     ],
     "url": "https://heinze.de/m2/29/62129/etc/69/48504969.pdf",
     "titel": "Knauf Brio Komplettsystem, Broschüre F12LD_BR.de (Kennung 02.25, Kopie heinze.de)",
@@ -612,7 +634,7 @@
    },
    {
     "felder": [
-     "zubehoer.achsabstand_mm"
+     "zubehoer[1].achsabstand_mm"
     ],
     "url": "https://heinze.de/m2/29/62129/etc/69/48504969.pdf",
     "titel": "Knauf Brio Komplettsystem, Broschüre F12LD_BR.de (Kennung 02.25, Kopie heinze.de)",
@@ -620,7 +642,7 @@
    },
    {
     "felder": [
-     "zubehoer.querschnitt_mm"
+     "zubehoer[2].querschnitt_mm"
     ],
     "url": "https://www.baubook.info/m/Daten/Infos/SI2142712579/AT87/ID16089/Brio_Fertigteilestriche___Technisches_Detailbl.pdf",
     "titel": "Knauf Brio Fertigteilestrich, Detailblatt F12 (Ausgabe 02/2007, Kopie baubook.info)",
@@ -746,7 +768,8 @@
    },
    {
     "felder": [
-     "zubehoer.verbrauch"
+     "zubehoer[0].verbrauch",
+     "zubehoer[1].verbrauch"
     ],
     "url": "https://www.globus-baumarkt.de/media/1e/fb/69/1674759728/4002806692416_A1519F2C5DF1FD9387132AB133E031E7__129866050.pdf",
     "titel": "Rigips Verarbeitungsrichtlinien Fußboden mit Rigidur-Estrichelementen (1. Auflage, 03/2021, Händlerkopie)",
@@ -754,7 +777,8 @@
    },
    {
     "felder": [
-     "zubehoer.achsabstand_mm"
+     "zubehoer[1].achsabstand_mm",
+     "zubehoer[2].achsabstand_mm"
     ],
     "url": "https://www.globus-baumarkt.de/media/1e/fb/69/1674759728/4002806692416_A1519F2C5DF1FD9387132AB133E031E7__129866050.pdf",
     "titel": "Rigips Verarbeitungsrichtlinien Fußboden mit Rigidur-Estrichelementen (1. Auflage, 03/2021, Händlerkopie)",
@@ -762,7 +786,7 @@
    },
    {
     "felder": [
-     "zubehoer (Randstreifen)"
+     "zubehoer[3] (Randstreifen)"
     ],
     "url": "https://www.globus-baumarkt.de/media/1e/fb/69/1674759728/4002806692416_A1519F2C5DF1FD9387132AB133E031E7__129866050.pdf",
     "titel": "Rigips Verarbeitungsrichtlinien Fußboden mit Rigidur-Estrichelementen (1. Auflage, 03/2021, Händlerkopie)",
@@ -855,7 +879,7 @@
    },
    {
     "felder": [
-     "zubehoer"
+     "zubehoer[0]"
     ],
     "url": "https://static.toom.de/produkte/bilder/7700359/gebrauchsanweisung_7700359.pdf",
     "titel": "Gebrauchsanweisung OSB-Verlegeplatten (OSB Luxsanded/Luxfinish), Händlerdokument toom, Hersteller und Stand nicht genannt",
@@ -863,7 +887,7 @@
    },
    {
     "felder": [
-     "zubehoer"
+     "zubehoer[1]"
     ],
     "url": "https://static.toom.de/produkte/bilder/7700359/gebrauchsanweisung_7700359.pdf",
     "titel": "Gebrauchsanweisung OSB-Verlegeplatten (OSB Luxsanded/Luxfinish), Händlerdokument toom, Hersteller und Stand nicht genannt",
@@ -946,7 +970,7 @@
    },
    {
     "felder": [
-     "zubehoer.achsabstand_mm"
+     "zubehoer[0].achsabstand_mm"
     ],
     "url": "https://rigips.de/media/17001/download",
     "titel": "Rigips Verarbeitungsrichtlinien Trockenbau – Anleitung für das Fachhandwerk (Stand im Auszug nicht gefunden)",
@@ -954,7 +978,7 @@
    },
    {
     "felder": [
-     "zubehoer.achsabstand_mm"
+     "zubehoer[1].achsabstand_mm"
     ],
     "url": "https://rigips.de/media/17001/download",
     "titel": "Rigips Verarbeitungsrichtlinien Trockenbau – Anleitung für das Fachhandwerk (Stand im Auszug nicht gefunden)",
@@ -1046,7 +1070,7 @@
    },
    {
     "felder": [
-     "zubehoer.achsabstand_mm",
+     "zubehoer[0].achsabstand_mm",
      "hinweise"
     ],
     "url": "https://assets.knauf.com/content/dam/wmv/1112.pdf",
@@ -1155,8 +1179,10 @@
    },
    {
     "felder": [
-     "zubehoer.achsabstand_mm",
-     "zubehoer.verbrauch"
+     "zubehoer[0].achsabstand_mm",
+     "zubehoer[1].achsabstand_mm",
+     "zubehoer[0].verbrauch",
+     "zubehoer[1].verbrauch"
     ],
     "url": "https://shop.holz-hauff.de/content/files/productsdocuments/PDOC000229/fermacell_GipsfaserPlatten_Verarbeitungsanleitung.pdf",
     "titel": "fermacell Gipsfaser-Platten Verarbeitungsanleitung (Stand 09/2016, Händlerkopie)",
@@ -1164,7 +1190,7 @@
    },
    {
     "felder": [
-     "zubehoer"
+     "zubehoer[0]"
     ],
     "url": "https://shop.holz-hauff.de/content/files/productsdocuments/PDOC000229/fermacell_GipsfaserPlatten_Verarbeitungsanleitung.pdf",
     "titel": "fermacell Gipsfaser-Platten Verarbeitungsanleitung (Stand 09/2016, Händlerkopie)",
@@ -1245,7 +1271,7 @@
   "belege": [
    {
     "felder": [
-     "zubehoer.achsabstand_mm"
+     "zubehoer[0].achsabstand_mm"
     ],
     "url": "https://shop.holz-hauff.de/content/files/productsdocuments/PDOC000229/fermacell_GipsfaserPlatten_Verarbeitungsanleitung.pdf",
     "titel": "fermacell Gipsfaser-Platten Verarbeitungsanleitung (Stand 09/2016, Händlerkopie)",
@@ -1253,8 +1279,10 @@
    },
    {
     "felder": [
-     "zubehoer.achsabstand_mm",
-     "zubehoer.verbrauch"
+     "zubehoer[1].achsabstand_mm",
+     "zubehoer[2].achsabstand_mm",
+     "zubehoer[1].verbrauch",
+     "zubehoer[2].verbrauch"
     ],
     "url": "https://shop.holz-hauff.de/content/files/productsdocuments/PDOC000229/fermacell_GipsfaserPlatten_Verarbeitungsanleitung.pdf",
     "titel": "fermacell Gipsfaser-Platten Verarbeitungsanleitung (Stand 09/2016, Händlerkopie)",
@@ -1359,7 +1387,7 @@
    {
     "felder": [
      "deckmass",
-     "zubehoer.achsabstand_mm"
+     "zubehoer[0].achsabstand_mm"
     ],
     "url": "https://www.waelderhaus.at/media/2103/download/Trockenbauleitfaden.pdf",
     "titel": "ClayTec Trockenbauleitfaden (Stand ca. 10/2024, Händlerkopie waelderhaus.at)",
@@ -1367,7 +1395,7 @@
    },
    {
     "felder": [
-     "zubehoer.achsabstand_mm"
+     "zubehoer[1].achsabstand_mm"
     ],
     "url": "https://www.waelderhaus.at/media/2103/download/Trockenbauleitfaden.pdf",
     "titel": "ClayTec Trockenbauleitfaden (Stand ca. 10/2024, Händlerkopie waelderhaus.at)",
@@ -1375,7 +1403,7 @@
    },
    {
     "felder": [
-     "zubehoer"
+     "zubehoer[1]"
     ],
     "url": "https://www.waelderhaus.at/media/2103/download/Trockenbauleitfaden.pdf",
     "titel": "ClayTec Trockenbauleitfaden (Stand ca. 10/2024, Händlerkopie waelderhaus.at)",
@@ -1383,7 +1411,7 @@
    },
    {
     "felder": [
-     "zubehoer.achsabstand_mm (Klammern 80–100 mm)"
+     "zubehoer[2].achsabstand_mm (Klammern 80–100 mm)"
     ],
     "url": "https://www.waelderhaus.at/media/2103/download/Trockenbauleitfaden.pdf",
     "titel": "ClayTec Trockenbauleitfaden (Stand ca. 10/2024, Händlerkopie waelderhaus.at)",
@@ -1391,7 +1419,7 @@
    },
    {
     "felder": [
-     "zubehoer"
+     "zubehoer[3]"
     ],
     "url": "https://www.waelderhaus.at/media/2103/download/Trockenbauleitfaden.pdf",
     "titel": "ClayTec Trockenbauleitfaden (Stand ca. 10/2024, Händlerkopie waelderhaus.at)",
@@ -1482,7 +1510,7 @@
    },
    {
     "felder": [
-     "zubehoer"
+     "zubehoer[1]"
     ],
     "url": "https://www.braun.ch/media/6a/59/49/1760488576/10STE060.01645_verarbeitungshinweis_steico_unterdeckplatten.pdf",
     "titel": "Verarbeitung STEICO Unterdeckplatten (Version 1, 2025-05-12, Händlerkopie braun.ch)",
@@ -1490,7 +1518,7 @@
    },
    {
     "felder": [
-     "zubehoer"
+     "zubehoer[2]"
     ],
     "url": "https://www.braun.ch/media/6a/59/49/1760488576/10STE060.01645_verarbeitungshinweis_steico_unterdeckplatten.pdf",
     "titel": "Verarbeitung STEICO Unterdeckplatten (Version 1, 2025-05-12, Händlerkopie braun.ch)",
@@ -1506,7 +1534,7 @@
    },
    {
     "felder": [
-     "zubehoer (max. Achsabstände)"
+     "zubehoer[0] (max. Achsabstände)"
     ],
     "url": "https://www.braun.ch/media/6a/59/49/1760488576/10STE060.01645_verarbeitungshinweis_steico_unterdeckplatten.pdf",
     "titel": "Verarbeitung STEICO Unterdeckplatten (Version 1, 2025-05-12, Händlerkopie braun.ch)",
@@ -1641,7 +1669,7 @@
    },
    {
     "felder": [
-     "zubehoer"
+     "zubehoer[0]"
     ],
     "url": "https://www.deinetuer.at/media/wysiwyg/Datenblaetter/Parador/Verlegehinweise/Laminat/Verlegehinweise_Laminat Parador.pdf",
     "titel": "Parador Ratgeber Laminat (Stand 01/2021, Händlerkopie)",
@@ -1712,7 +1740,7 @@
    },
    {
     "felder": [
-     "zubehoer"
+     "zubehoer[0]"
     ],
     "url": "https://www.parkettkaiser.de/media/files/hersteller_verlegeanleitung/www.parkettkaiser.de-Verlegeanleitung-HARO-Parkett-TC-2017_DE.pdf",
     "titel": "HARO Verlegeanleitung für Parkettboden mit Top Connect (Stand 07/17, Händlerkopie)",
@@ -1788,7 +1816,7 @@
    },
    {
     "felder": [
-     "zubehoer.achsabstand_mm"
+     "zubehoer[0].achsabstand_mm"
     ],
     "url": "https://www.osmo.de/fileadmin/media/images/innenbereich/fussboden/massivholzdielen/ELG-MHD-RL-1125-LR.pdf",
     "titel": "Osmo Verlegeanleitung für Massivholzdielen (Stand 11/2025)",
@@ -1796,7 +1824,7 @@
    },
    {
     "felder": [
-     "zubehoer"
+     "zubehoer[0]"
     ],
     "url": "https://www.osmo.de/fileadmin/media/images/innenbereich/fussboden/massivholzdielen/ELG-MHD-RL-1125-LR.pdf",
     "titel": "Osmo Verlegeanleitung für Massivholzdielen (Stand 11/2025)",
@@ -1804,7 +1832,7 @@
    },
    {
     "felder": [
-     "zubehoer"
+     "zubehoer[1]"
     ],
     "url": "https://www.osmo.de/fileadmin/media/images/innenbereich/fussboden/massivholzdielen/ELG-MHD-RL-1125-LR.pdf",
     "titel": "Osmo Verlegeanleitung für Massivholzdielen (Stand 11/2025)",
@@ -1812,7 +1840,7 @@
    },
    {
     "felder": [
-     "zubehoer"
+     "zubehoer[2]"
     ],
     "url": "https://www.osmo.de/fileadmin/media/images/innenbereich/fussboden/massivholzdielen/ELG-MHD-RL-1125-LR.pdf",
     "titel": "Osmo Verlegeanleitung für Massivholzdielen (Stand 11/2025)",

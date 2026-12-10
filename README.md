@@ -61,3 +61,6 @@ Nach den ersten Tests ergänzt:
   Materialübersicht. Voreinstellungen „aus planer.html“ sind eigene Einstellungen, keine Herstellerangaben.
 - Seed-Dateien ziehen bei späterer Korrektur Sätze nach, die nicht von Hand geändert wurden.
 - Materialübersicht: Plattenschichten mit Verlegeplan zählen nach gekauften Platten.
+- Bauphysik je Aufbau (`shared/bauphysik/`): U-Wert mit Rechenweg, auch für Gefache (oberer/unterer Grenzwert),
+  sd, Masse, Wärmespeicherfähigkeit, Temperaturverlauf. Überschlägige Berechnung zur Planung, kein Nachweis;
+  Wärmeübergangswiderstände aus Sekundärquelle und je Aufbau überschreibbar.

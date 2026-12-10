@@ -40,12 +40,17 @@ export interface VerlegeregelZubehoer {
    * zählt es in Mengen und Kosten der Materialliste (bisher: Leisten aus dem Verlegeplan).
    */
   material_id?: unknown;
-  /** Optional, bei Leisten: Fuge am Stoß zweier Leisten, mm. */
+  /** Optional, bei Leisten: Fuge am Stoß zweier Leisten, mm – eine Zahl oder ein Bereich { min, max } (über `bereichVon` lesen). */
   stossfuge_mm?: unknown;
   /** Optional, bei Leisten: kürzestes zulässiges Stück, mm. */
   mindestlaenge_mm?: unknown;
   /** Optional, bei Leisten: Mindestversatz der Stöße benachbarter Reihen, mm. */
   mindestversatz_mm?: unknown;
+  /**
+   * Optional, bei Leisten: Plattendicke in mm, zu der diese Leiste gehört. Führt ein Regelsatz
+   * mehrere Leisten, wählt der Verlegeplan die Leiste zur Schichtdicke (`leisteAusRegel`).
+   */
+  fuer_dicke_mm?: unknown;
   [weitere: string]: unknown;
 }
 
@@ -152,10 +157,12 @@ export const ZUBEHOER_BEKANNTE_FELDER: readonly string[] = [
   "stossfuge_mm",
   "mindestlaenge_mm",
   "mindestversatz_mm",
+  "fuer_dicke_mm",
 ];
 
 /** Die optionalen benannten Felder am Zubehör mit Beschriftung (Anzeige nur, wenn vorhanden). */
 export const ZUBEHOER_ZUSATZ_FELDER: readonly { feld: string; name: string; einheit: string }[] = [
+  { feld: "fuer_dicke_mm", name: "Für Plattendicke", einheit: "mm" },
   { feld: "stossfuge_mm", name: "Stoßfuge", einheit: "mm" },
   { feld: "mindestlaenge_mm", name: "Mindestlänge", einheit: "mm" },
   { feld: "mindestversatz_mm", name: "Mindestversatz der Stöße", einheit: "mm" },
@@ -277,6 +284,18 @@ export function wertText(wert: unknown, einheit = ""): string | null {
     return teile.length === 0 ? null : teile.join("; ");
   }
   return String(wert);
+}
+
+/**
+ * Zahl oder Bereich in Worten: "3 mm", "1 bis 5 mm", "ab 1 mm", "bis 5 mm". null, wenn der Wert
+ * weder Zahl noch Bereich ist (dann `wertText` benutzen).
+ */
+export function bereichText(wert: unknown, einheit = ""): string | null {
+  const b = bereichVon(wert);
+  if (!b) return null;
+  const e = einheit ? " " + einheit : "";
+  if (b.min !== null && b.max !== null) return b.min === b.max ? fmt(b.min) + e : `${fmt(b.min)} bis ${fmt(b.max)}${e}`;
+  return b.min !== null ? `ab ${fmt(b.min)}${e}` : `bis ${fmt(b.max!)}${e}`;
 }
 
 /** Maß als "L × B mm"; unerwartete Formen als Text; null = nicht angegeben. */
