@@ -59,6 +59,13 @@ export interface InstLeitungData {
   name: string;
   /** Mindestens 2 Punkte. */
   punkte: Punkt[];
+  /**
+   * Höhe je Stützpunkt über dem Boden des Geschosses, gleiche Reihenfolge wie `punkte`.
+   * null oder fehlend = keine Höhe eingetragen (Abschnitte daran zählen nur im Plan).
+   * Ein senkrechtes Stück sind zwei aufeinanderfolgende Punkte an derselben Stelle mit
+   * verschiedener Höhe. Rechnung siehe rechnen.ts (`leitungLaenge`).
+   */
+  hoehen_cm?: (number | null)[] | null;
   /** Freie Angabe, z. B. "im Estrich". */
   verlegung?: string | null;
   /** Freie Angabe des Nutzers. */

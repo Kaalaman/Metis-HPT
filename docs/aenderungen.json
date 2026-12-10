@@ -1,5 +1,35 @@
 [
   {
+    "version": "0.12.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Installation: Leitungen in Wand und Decke mit Höhe je Stützpunkt",
+        "beschreibung": "Rechts bei einer Leitung lässt sich für jeden Stützpunkt eine Höhe über dem Boden eintragen, dazu „Alle auf Boden“, „Alle an Decke“ (Geschosshöhe) und „Leeren“. „+ senkrecht“ setzt an derselben Stelle einen weiteren Punkt, so entsteht ein senkrechtes Stück. Abschnitte mit Höhe an beiden Enden zählen mit ihrer Länge im Raum. Endet eine Leitung an einem Symbol desselben Gewerks mit Montagehöhe, wird die Senkrechte dorthin ergänzt. Die Länge rechts ist aufgeschlüsselt (im Plan, durch Höhen, Anschluss an Symbole, zusätzlich senkrecht, Zuschlag). Ohne Höhen rechnet eine Leitung wie bisher.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/installation"
+      },
+      {
+        "titel": "Installation: Fang auf die Wandmitte und Hinweis „frei im Raum“",
+        "beschreibung": "Beim Zeichnen fängt der Cursor zusätzlich die Mitte des Wandkörpers. Liegt ein Abschnitt über dem Boden und unter der Decke, aber nicht in einer Wand, erscheint rechts ein Hinweis; ebenso bei Punkten ohne Höhe in einer sonst bemaßten Leitung und bei Punkten über der Geschosshöhe.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/installation"
+      },
+      {
+        "titel": "3D: Leitungen auf ihrer Höhe",
+        "beschreibung": "Die 3D-Ansicht der Installation zeigt Leitungen auf der Höhe ihrer Stützpunkte, mit den senkrechten Stücken und den Anschlüssen an Symbole. Leitungen ohne Höhe liegen wie bisher auf dem Boden.",
+        "art": "geaendert",
+        "link": "#/p/{projekt}/s/{stand}/installation"
+      },
+      {
+        "titel": "Übergabe-Notizen in die Prüfliste übernommen",
+        "beschreibung": "Die offenen Punkte der Projektnotizen stehen jetzt in der Prüfliste (u. a. Nachbau aus Bildern, Leistenbedarf STEICOfloor, Materialien ohne Preis, Verlegepläne nicht in 3D). Der Ordner docs/projekt ist entfernt.",
+        "art": "geaendert",
+        "link": "#/"
+      }
+    ]
+  },
+  {
     "version": "0.11.2",
     "datum": "2026-12-10",
     "eintraege": [

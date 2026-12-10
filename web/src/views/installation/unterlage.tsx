@@ -8,7 +8,7 @@
  * `unterlage`), die Skizze und die erkannten Räume eines Geschosses, für 3D der
  * Grundriss als Szene (`grundrissSzene`).
  * Eigenes hier: die Räume in der Form, die die Installation braucht, und
- * Wandkanten/-ecken für den Fang.
+ * Wandkanten/-ecken für den Fang, Wandkörper für die Prüfhinweise der Leitungen.
  */
 import { computed, type ReadonlySignal } from "@preact/signals";
 import type { Punkt } from "../../../../shared/installation/geo.ts";
@@ -63,7 +63,7 @@ export interface FangGeometrie {
 
 const fangSignale = new Map<string, ReadonlySignal<FangGeometrie>>();
 
-/** Wandkanten (innen und außen) und Ecken der Wandkörper eines Geschosses für den Fang. */
+/** Wandkanten (innen und außen), Wandmitte und Ecken der Wandkörper eines Geschosses für den Fang. */
 export function fangGeometrie(id: string): ReadonlySignal<FangGeometrie> {
   let s = fangSignale.get(id);
   if (!s) {
@@ -71,12 +71,31 @@ export function fangGeometrie(id: string): ReadonlySignal<FangGeometrie> {
     s = computed(() => {
       const aus: FangGeometrie = { punkte: [], linien: [] };
       for (const w of wandKoerper(skizze.value).values()) {
-        aus.linien.push({ id: w.id + ":innen", a: w.innenkante[0], b: w.innenkante[1] }, { id: w.id + ":aussen", a: w.aussenkante[0], b: w.aussenkante[1] });
+        const mitte = (i: 0 | 1): Punkt => ({ x: (w.innenkante[i].x + w.aussenkante[i].x) / 2, y: (w.innenkante[i].y + w.aussenkante[i].y) / 2 });
+        aus.linien.push(
+          { id: w.id + ":innen", a: w.innenkante[0], b: w.innenkante[1] },
+          { id: w.id + ":aussen", a: w.aussenkante[0], b: w.aussenkante[1] },
+          // Mitte des Wandkörpers: dort liegen Leitungen in der Wand.
+          { id: w.id + ":mitte", a: mitte(0), b: mitte(1) },
+        );
         w.polygon.forEach((p, i) => aus.punkte.push({ id: `${w.id}:${i}`, x: p.x, y: p.y }));
       }
       return aus;
     });
     fangSignale.set(id, s);
+  }
+  return s;
+}
+
+const wandSignale = new Map<string, ReadonlySignal<Punkt[][]>>();
+
+/** Wandkörper eines Geschosses als Vielecke (für den Prüfhinweis „frei im Raum“ der Leitungen). */
+export function wandVielecke(id: string): ReadonlySignal<Punkt[][]> {
+  let s = wandSignale.get(id);
+  if (!s) {
+    const skizze = skizzeFuerGeschoss(id);
+    s = computed(() => [...wandKoerper(skizze.value).values()].map((w) => w.polygon.map((p) => ({ x: p.x, y: p.y }))));
+    wandSignale.set(id, s);
   }
   return s;
 }

@@ -51,15 +51,136 @@
 
 import type { Punkt } from "./geo.ts";
 import { abstand, abstandZumRand, drehe, flaeche, linienzugLaenge, punktInVieleck, runde } from "./geo.ts";
-import type { HeizkreisMuster, InstHeizkreisData, InstLeitungData, RaumFlaeche } from "./model.ts";
+import type { HeizkreisMuster, InstHeizkreisData, InstLeitungData, InstPunktData, RaumFlaeche } from "./model.ts";
 
 /* ---------- Leitungen ---------- */
+
+/*
+ * Höhen einer Leitung (`InstLeitungData.hoehen_cm`) – Verfahren und Grenzen:
+ * - Jeder Stützpunkt kann eine Höhe über dem Boden des Geschosses tragen. Ein Abschnitt
+ *   mit Höhe an beiden Enden ist eine gerade Strecke im Raum: Länge = √(Plan² + Δh²).
+ *   Zwei Punkte an derselben Stelle mit verschiedener Höhe sind ein senkrechtes Stück.
+ * - Fehlt an einem Ende die Höhe, zählt der Abschnitt nur mit seiner Länge im Plan
+ *   (wie vor den Höhen) und es gibt einen Hinweis, sobald irgendein Punkt eine Höhe hat.
+ * - Anschluss an Symbole: Endet die Leitung (erster oder letzter Punkt) an einem Symbol
+ *   desselben Geschosses und Gewerks (Abstand im Plan ≤ ANSCHLUSS_TOL_CM) und haben
+ *   Endpunkt und Symbol eine Höhe, wird die senkrechte Strecke dazwischen gerechnet.
+ *   Ohne Höhe am Endpunkt wird nichts ergänzt (alte Leitungen rechnen unverändert).
+ * - `senkrecht_cm` bleibt als freier Zusatz und kommt obendrauf.
+ * - `senkrecht_m` in `LeitungLaenge` ist die Summe aus Mehrlänge durch Höhen,
+ *   Anschlüssen und Zusatz; `waagrecht_m` bleibt die Länge im Plan.
+ * - Prüfhinweis „frei im Raum“: Abschnitt über dem Boden und unter der Decke, der im
+ *   Plan nicht in einem Wandkörper liegt. Als Decke gilt die Geschosshöhe (Näherung:
+ *   abgehängte Decken, eigene Raumhöhen und Dachschrägen werden nicht berücksichtigt).
+ */
+
+/** Höchster Abstand im Plan zwischen Leitungsende und Symbol für den automatischen Anschluss. */
+export const ANSCHLUSS_TOL_CM = 2;
+/** Spielraum, in dem eine Höhe als „auf dem Boden“ bzw. „an der Decke“ gilt. */
+export const HOEHE_TOL_CM = 1;
+
+/** Höhe am Stützpunkt i; null = keine. */
+export function hoeheBei(l: Pick<InstLeitungData, "hoehen_cm">, i: number): number | null {
+  const h = l.hoehen_cm?.[i];
+  return typeof h === "number" && Number.isFinite(h) ? h : null;
+}
+
+/** Höhen in der Länge von `punkte` (fehlende als null). */
+export function hoehenListe(l: Pick<InstLeitungData, "punkte" | "hoehen_cm">): (number | null)[] {
+  return l.punkte.map((_, i) => hoeheBei(l, i));
+}
+
+export interface LeitungsAbschnitt {
+  /** Index des Anfangspunkts; der Abschnitt reicht bis index + 1. */
+  index: number;
+  a: Punkt;
+  b: Punkt;
+  ha: number | null;
+  hb: number | null;
+  /** Länge im Plan (cm). */
+  plan_cm: number;
+  /** Länge im Raum (cm); ohne Höhe an einem Ende gleich der Länge im Plan. */
+  raum_cm: number;
+}
+
+export function leitungsAbschnitte(l: Pick<InstLeitungData, "punkte" | "hoehen_cm">): LeitungsAbschnitt[] {
+  const aus: LeitungsAbschnitt[] = [];
+  for (let i = 1; i < l.punkte.length; i++) {
+    const a = l.punkte[i - 1]!;
+    const b = l.punkte[i]!;
+    const ha = hoeheBei(l, i - 1);
+    const hb = hoeheBei(l, i);
+    const plan = abstand(a, b);
+    const raum = ha != null && hb != null ? Math.hypot(plan, hb - ha) : plan;
+    aus.push({ index: i - 1, a, b, ha, hb, plan_cm: plan, raum_cm: raum });
+  }
+  return aus;
+}
+
+/** Ein Symbol, so weit es für den Anschluss gebraucht wird (passt auf InstPunktData). */
+export interface AnschlussSymbol {
+  id: string;
+  data: Pick<InstPunktData, "geschossId" | "gewerk" | "x" | "y" | "hoehe_cm">;
+}
+
+export interface LeitungsAnschluss {
+  ende: "anfang" | "ende";
+  symbolId: string;
+  /** Lage des Leitungsendes im Plan. */
+  punkt: Punkt;
+  von_cm: number;
+  bis_cm: number;
+  laenge_cm: number;
+}
+
+/** Senkrechte Strecken von den Leitungsenden zu Symbolen (siehe oben). */
+export function leitungsAnschluesse(
+  l: Pick<InstLeitungData, "geschossId" | "gewerk" | "punkte" | "hoehen_cm">,
+  symbole: readonly AnschlussSymbol[],
+): LeitungsAnschluss[] {
+  const aus: LeitungsAnschluss[] = [];
+  const n = l.punkte.length;
+  if (n < 2) return aus;
+  const enden: [LeitungsAnschluss["ende"], number][] = [
+    ["anfang", 0],
+    ["ende", n - 1],
+  ];
+  for (const [ende, i] of enden) {
+    const p = l.punkte[i]!;
+    const h = hoeheBei(l, i);
+    if (h == null) continue;
+    let best: AnschlussSymbol | null = null;
+    let bestAbstand = Infinity;
+    for (const s of symbole) {
+      if (s.data.geschossId !== l.geschossId || s.data.gewerk !== l.gewerk) continue;
+      const hs = s.data.hoehe_cm;
+      if (typeof hs !== "number" || !Number.isFinite(hs)) continue;
+      const d = abstand(p, s.data);
+      if (d <= ANSCHLUSS_TOL_CM && d < bestAbstand) {
+        best = s;
+        bestAbstand = d;
+      }
+    }
+    const hs = best?.data.hoehe_cm;
+    if (!best || typeof hs !== "number" || Math.abs(hs - h) < EPS_CM) continue;
+    aus.push({ ende, symbolId: best.id, punkt: p, von_cm: h, bis_cm: hs, laenge_cm: Math.abs(hs - h) });
+  }
+  return aus;
+}
+
+const EPS_CM = 1e-6;
 
 export interface LeitungLaenge {
   /** Länge im Plan. */
   waagrecht_m: number;
-  /** Zusätzliche senkrechte Länge. */
+  /** Senkrechter Anteil: Mehrlänge durch Höhen + Anschlüsse an Symbole + freier Zusatz. */
   senkrecht_m: number;
+  /** Davon Mehrlänge durch die Höhen der Stützpunkte (bei senkrechten Stücken der Höhenunterschied). */
+  hoehe_m?: number;
+  /** Davon senkrechte Anschlüsse an Symbole. */
+  anschluss_m?: number;
+  /** Davon der frei eingetragene Zusatz `senkrecht_cm`. */
+  zusatz_m?: number;
   /** Zuschlag auf waagrecht + senkrecht; 0, wenn keiner eingetragen ist. */
   zuschlag_m: number;
   gesamt_m: number;
@@ -81,9 +202,74 @@ export function laengeZusammensetzen(waagrecht_cm: number, senkrecht_cm: number 
   return { waagrecht_m: w, senkrecht_m: s, zuschlag_m: z, gesamt_m: w + s + z };
 }
 
-/** Länge einer Leitung in m. */
-export function leitungLaenge(l: Pick<InstLeitungData, "punkte" | "senkrecht_cm" | "zuschlag_prozent">): LeitungLaenge {
-  return laengeZusammensetzen(linienzugLaenge(l.punkte), l.senkrecht_cm, l.zuschlag_prozent);
+/**
+ * Länge einer Leitung in m. Ohne `symbole` werden keine Anschlüsse gerechnet; ohne
+ * Höhen ist das Ergebnis dasselbe wie vor den Höhen (Plan + Zusatz + Zuschlag).
+ */
+export function leitungLaenge(
+  l: Pick<InstLeitungData, "punkte" | "hoehen_cm" | "senkrecht_cm" | "zuschlag_prozent"> & Partial<Pick<InstLeitungData, "geschossId" | "gewerk">>,
+  symbole: readonly AnschlussSymbol[] = [],
+): LeitungLaenge {
+  let plan = 0;
+  let hoehe = 0;
+  for (const s of leitungsAbschnitte(l)) {
+    plan += s.plan_cm;
+    hoehe += s.raum_cm - s.plan_cm;
+  }
+  const anschluss =
+    l.geschossId != null && l.gewerk != null
+      ? leitungsAnschluesse({ ...l, geschossId: l.geschossId, gewerk: l.gewerk }, symbole).reduce((s, a) => s + a.laenge_cm, 0)
+      : 0;
+  const zusatz = Math.max(0, l.senkrecht_cm ?? 0);
+  return {
+    ...laengeZusammensetzen(plan, hoehe + anschluss + zusatz, l.zuschlag_prozent),
+    hoehe_m: hoehe / 100,
+    anschluss_m: anschluss / 100,
+    zusatz_m: zusatz / 100,
+  };
+}
+
+export interface LeitungsHinweis {
+  /** Index des Stützpunkts bzw. Anfangspunkt des Abschnitts. */
+  index: number;
+  art: "ohne_hoehe" | "frei_im_raum" | "ueber_geschoss";
+  text: string;
+}
+
+/**
+ * Prüfhinweise zu den Höhen einer Leitung (siehe oben). `waende`: Wandkörper des
+ * Geschosses im Plan; `geschosshoehe_cm`: null = Decke unbekannt, dann kein Hinweis
+ * „frei im Raum“ und „über dem Geschoss“.
+ */
+export function leitungsHinweise(
+  l: Pick<InstLeitungData, "punkte" | "hoehen_cm">,
+  umgebung: { waende: readonly (readonly Punkt[])[]; geschosshoehe_cm: number | null },
+): LeitungsHinweis[] {
+  const aus: LeitungsHinweis[] = [];
+  const hoehen = hoehenListe(l);
+  const mitHoehe = hoehen.filter((h) => h != null).length;
+  if (mitHoehe > 0 && mitHoehe < hoehen.length) {
+    hoehen.forEach((h, i) => {
+      if (h == null) aus.push({ index: i, art: "ohne_hoehe", text: `Punkt ${i + 1} hat keine Höhe; die Abschnitte daran zählen nur mit ihrer Länge im Plan.` });
+    });
+  }
+  const decke = umgebung.geschosshoehe_cm;
+  if (decke == null) return aus;
+  hoehen.forEach((h, i) => {
+    if (h != null && h > decke + HOEHE_TOL_CM) aus.push({ index: i, art: "ueber_geschoss", text: `Punkt ${i + 1} liegt mit ${h} cm über der Geschosshöhe (${decke} cm).` });
+  });
+  const inWand = (p: Punkt): boolean => umgebung.waende.some((w) => punktInVieleck(p, w, 0.5));
+  for (const s of leitungsAbschnitte(l)) {
+    if (s.ha == null || s.hb == null) continue;
+    const amBoden = s.ha <= HOEHE_TOL_CM && s.hb <= HOEHE_TOL_CM;
+    const anDecke = s.ha >= decke - HOEHE_TOL_CM && s.hb >= decke - HOEHE_TOL_CM;
+    if (amBoden || anDecke) continue;
+    const mitte = { x: (s.a.x + s.b.x) / 2, y: (s.a.y + s.b.y) / 2 };
+    if (inWand(s.a) && inWand(s.b) && inWand(mitte)) continue;
+    const was = s.plan_cm < 0.5 ? `Senkrechtes Stück an Punkt ${s.index + 1}` : `Abschnitt ${s.index + 1}–${s.index + 2}`;
+    aus.push({ index: s.index, art: "frei_im_raum", text: `${was} liegt über dem Boden und unter der Decke, aber nicht in einer Wand.` });
+  }
+  return aus;
 }
 
 /* ---------- Räume ---------- */

@@ -528,5 +528,66 @@
     "link": "#/einstellungen",
     "seit_version": "0.11.1",
     "beschreibung": "Noch nicht von Hand geprüft: Import einer Datei mit und ohne Verlegeregeln; die Meldung ist länger geworden (Lesbarkeit). In der Materialübersicht entfällt der Vermerk zur Schicht-Zeile bei Leisten; im CSV-Export lautet die Spalte Kosten nur noch Zubehör-Zeile oder nicht in den Kosten."
+  },
+  {
+    "id": "grundriss-aus-bildern",
+    "titel": "Grundriss und Installation aus Bildern nachbauen",
+    "art": "offen",
+    "bereich": "Grundriss",
+    "beschreibung": "Gesammelt, nicht begonnen: Aus Bildern (Grundrisse, Installationspläne) Grundriss und Installation nachbauen und als importierbares Projekt-JSON ausgeben. Die Bilder werden noch gesammelt.",
+    "link": "#/",
+    "seit_version": "0.12.0"
+  },
+  {
+    "id": "verlegeregeln-steicofloor-leistenbedarf-widerspruch",
+    "titel": "STEICOfloor: Leistenbedarf widersprüchlich (1,3 Stück/m² gegenüber ca. 2,45 m/m²)",
+    "art": "pruefen",
+    "bereich": "Verlegeregeln",
+    "beschreibung": "Die Anleitung 2026 nennt 1,3 Stück/m² (bei 2.000 mm Leistenlänge 2,6 m/m²), das Produktblatt 05/2023 ca. 2,45 m/m². Aus Deckbreite Platte und Leiste abgeleitet passen eher 2,45 m/m² (keine Herstellerangabe). Klären, welcher Wert gilt.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "verlegeregel",
+      "id": "vr-steico-steicofloor-boden"
+    },
+    "seit_version": "0.12.0"
+  },
+  {
+    "id": "material-nur-teil-mit-preis",
+    "titel": "Nur 92 von 409 Materialien haben einen Preis",
+    "art": "einschraenkung",
+    "bereich": "Materialübersicht",
+    "beschreibung": "In den Stammdaten tragen 92 Materialien einen Preis. Für alle anderen sowie für Kleber und Gebinde rechnet die Materialübersicht keine Kosten.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "material"
+    },
+    "seit_version": "0.12.0"
+  },
+  {
+    "id": "drei-verlegeplaene-nicht-in-3d",
+    "titel": "Verlegepläne werden in 3D nicht gezeigt",
+    "art": "einschraenkung",
+    "bereich": "3D",
+    "beschreibung": "Die 3D-Ansicht der Räume zeigt die Flächen, aber nicht die Platten und Leisten des Verlegeplans.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.12.0"
+  },
+  {
+    "id": "installation-hoehen-leitungen",
+    "titel": "Installation: Höhen der Leitungen, Senkrechte zu Symbolen, Hinweis „frei im Raum“",
+    "art": "pruefen",
+    "bereich": "Installation",
+    "beschreibung": "Nur durch Tests belegt (Handrechnung: 300 cm im Plan mit 0 → 400 cm Höhe = 500 cm; Decke 250 → Dose 30 = 220 cm), nicht im Browser bedient: Höhen je Punkt eintragen, „+ senkrecht“, Alle auf Boden/Decke, Ziehen eines Punkts mit senkrechtem Stück, Fang auf die Wandmitte, Hinweise rechts, 3D. Festlegungen zur Bestätigung: Abschnitte zwischen zwei Höhen sind gerade Strecken im Raum (schräg, nicht erst waagrecht und dann senkrecht); der Anschluss an ein Symbol greift bis 2 cm Abstand im Plan und nur bei gleichem Gewerk und Höhe am Leitungsende.",
+    "link": "#/p/{projekt}/s/{stand}/installation",
+    "seit_version": "0.12.0"
+  },
+  {
+    "id": "installation-decke-geschosshoehe",
+    "titel": "Installation: Decke = Geschosshöhe",
+    "art": "einschraenkung",
+    "bereich": "Installation",
+    "beschreibung": "„Alle an Decke“ und der Hinweis „frei im Raum“ nehmen die Geschosshöhe als Decke. Eigene Raumhöhen, Wandhöhen, Dachschrägen und abgehängte Decken werden dabei nicht berücksichtigt. Der Hinweis prüft nur, ob der Abschnitt im Plan in einem Wandkörper liegt, nicht Öffnungen in der Wand.",
+    "link": "#/p/{projekt}/s/{stand}/installation",
+    "seit_version": "0.12.0"
   }
 ]

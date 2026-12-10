@@ -12,13 +12,15 @@ import {
   type InstLeitungData,
   type InstPunktData,
 } from "../../../../shared/installation/model.ts";
-import { heizkreisRechnen, leitungLaenge, raumKeyVonPunkt } from "../../../../shared/installation/rechnen.ts";
+import { heizkreisRechnen, hoehenListe, leitungLaenge, leitungsHinweise, raumKeyVonPunkt } from "../../../../shared/installation/rechnen.ts";
+import { geschossDaten, geschosse } from "../../geschosse.ts";
 import { schwerpunkt } from "../../../../shared/installation/geo.ts";
 import { geheZu, geschossId, setzeAuswahl } from "../../state.ts";
-import { F, Hinweis, Klein, Knopf, Kv, P, Reihe, Sel, ZahlFeld, type Option } from "../../ui/index.ts";
+import { F, Hinweis, Klein, Knopf, Kv, P, Reihe, Sel, ZahlEingabe, ZahlFeld, type Option } from "../../ui/index.ts";
 import { ladeBibliothek, MaterialAuswahl, materialVon, zeigeMaterial } from "../bibliothek/index.tsx";
 import { aendere, auswahlInst, dupliziere, gewerk, instImGeschoss, loesche, raumFlaechen, raumName, setzeWerkzeug, wz } from "./daten.ts";
-import { artName, artVonElement, elementName, fmtZahl, LEER, normWinkel } from "./logik.ts";
+import { artName, artVonElement, elementName, fmtZahl, fuegeSenkrechtEin, LEER, normWinkel, setzeAlleHoehen, setzeHoehe } from "./logik.ts";
+import { wandVielecke } from "./unterlage.tsx";
 
 type PunktEl = Extract<InstElement, { type: typeof INST_PUNKT }>;
 type LeitungEl = Extract<InstElement, { type: typeof INST_LEITUNG }>;
@@ -154,11 +156,57 @@ function PunktEigenschaften(p: { el: PunktEl }) {
 
 /* ---------- Leitung ---------- */
 
+/** Geschosshöhe des Geschosses der Leitung; null, wenn das Geschoss fehlt. */
+function geschossHoehe(id: string): number | null {
+  const g = geschosse.value.find((x) => x.id === id);
+  return g ? geschossDaten(g).hoehe_cm : null;
+}
+
+function LeitungHoehen(p: { el: LeitungEl }) {
+  const el = p.el;
+  const d = el.data;
+  const hoehen = hoehenListe(d);
+  const decke = geschossHoehe(d.geschossId);
+  const setze = (neu: InstLeitungData | null, name: string) => {
+    if (neu) aendere(el, neu, name);
+  };
+  return (
+    <div class="inst-hoehen">
+      <h3>Höhen der Stützpunkte</h3>
+      <Klein>Über dem Boden des Geschosses. Leer = keine Höhe, der Abschnitt zählt dann nur im Plan. „+ senkrecht“ setzt an derselben Stelle einen weiteren Punkt, dessen Höhe du danach einträgst.</Klein>
+      {d.punkte.map((_, i) => (
+        <div class="inst-hoehe" key={`${i}:${d.punkte.length}`}>
+          <span class="n">Punkt {i + 1}</span>
+          <ZahlEingabe wert={hoehen[i] ?? null} einheit="cm" leerErlaubt min={0} onCommit={(n) => setze(setzeHoehe(d, i, n), "Höhe ändern")} />
+          <Knopf klein title="Senkrechtes Stück an diesem Punkt einfügen" onClick={() => setze(fuegeSenkrechtEin(d, i, hoehen[i] ?? null), "Senkrechtes Stück einfügen")}>
+            + senkrecht
+          </Knopf>
+        </div>
+      ))}
+      <Reihe>
+        <Knopf klein onClick={() => setze(setzeAlleHoehen(d, 0), "Alle Höhen: Boden")}>
+          Alle auf Boden
+        </Knopf>
+        {decke != null ? (
+          <Knopf klein onClick={() => setze(setzeAlleHoehen(d, decke), "Alle Höhen: Decke")}>
+            Alle an Decke ({fmtZahl(decke, 0)} cm)
+          </Knopf>
+        ) : null}
+        <Knopf klein onClick={() => setze(setzeAlleHoehen(d, null), "Höhen leeren")}>
+          Leeren
+        </Knopf>
+      </Reihe>
+    </div>
+  );
+}
+
 function LeitungEigenschaften(p: { el: LeitungEl }) {
   const el = p.el;
   const d = el.data;
   const setze = (teil: Partial<InstLeitungData>, name?: string) => aendere(el, { ...d, ...teil }, name);
-  const l = leitungLaenge(d);
+  const symbole = instImGeschoss.value.filter((x): x is PunktEl => x.type === INST_PUNKT);
+  const l = leitungLaenge(d, symbole);
+  const hinweise = leitungsHinweise(d, { waende: wandVielecke(d.geschossId).value, geschosshoehe_cm: geschossHoehe(d.geschossId) });
   return (
     <P art={artName(el)} titel={elementName(el)} aktionen={<Aktionen el={el} />}>
       <F label="Name" value={d.name} maxLength={80} onCommit={(t) => setze({ name: t.trim() }, "Umbenennen")} />
@@ -166,7 +214,8 @@ function LeitungEigenschaften(p: { el: LeitungEl }) {
       <F label="Dimension" value={d.dimension ?? ""} maxLength={60} onCommit={(t) => setze({ dimension: textOderNull(t) })} />
       <F label="Verlegung" value={d.verlegung ?? ""} maxLength={80} onCommit={(t) => setze({ verlegung: textOderNull(t) })} />
       <F label="Kreis" value={d.kreis ?? ""} maxLength={60} onCommit={(t) => setze({ kreis: textOderNull(t) })} />
-      <ZahlFeld label="Senkrechter Anteil" wert={d.senkrecht_cm ?? null} einheit="cm" leerErlaubt min={0} onCommit={(n) => setze({ senkrecht_cm: n })} />
+      <LeitungHoehen el={el} />
+      <ZahlFeld label="Zusätzlich senkrecht" wert={d.senkrecht_cm ?? null} einheit="cm" leerErlaubt min={0} onCommit={(n) => setze({ senkrecht_cm: n })} />
       <ZahlFeld label="Zuschlag" wert={d.zuschlag_prozent ?? null} einheit="%" leerErlaubt min={0} onCommit={(n) => setze({ zuschlag_prozent: n })} />
       <KatalogFelder felder={artVonElement(el)?.felder ?? []} werte={d.eigenschaften} onChange={(eigenschaften) => setze({ eigenschaften })} />
       <MaterialFeld el={el} />
@@ -174,13 +223,21 @@ function LeitungEigenschaften(p: { el: LeitungEl }) {
       <div class="inst-ergebnis">
         <h3>Länge (berechnet)</h3>
         <Kv name="Im Plan">{fmtZahl(l.waagrecht_m)} m</Kv>
-        <Kv name="Senkrecht">{d.senkrecht_cm == null ? LEER : `${fmtZahl(l.senkrecht_m)} m`}</Kv>
+        <Kv name="Durch Höhen">{(l.hoehe_m ?? 0) > 0 ? `${fmtZahl(l.hoehe_m)} m` : LEER}</Kv>
+        <Kv name="Anschluss an Symbole">{(l.anschluss_m ?? 0) > 0 ? `${fmtZahl(l.anschluss_m)} m` : LEER}</Kv>
+        <Kv name="Zusätzlich senkrecht">{d.senkrecht_cm == null ? LEER : `${fmtZahl(l.zusatz_m)} m`}</Kv>
         <Kv name="Zuschlag">{d.zuschlag_prozent == null ? LEER : `${fmtZahl(l.zuschlag_m)} m`}</Kv>
         <Kv name="Gesamt">
           <b>{fmtZahl(l.gesamt_m)} m</b>
         </Kv>
-        <Klein>{d.punkte.length} Stützpunkte. Ohne eingetragenen Zuschlag wird keiner gerechnet.</Klein>
+        <Klein>
+          {d.punkte.length} Stützpunkte. Abschnitte mit Höhe an beiden Enden zählen mit ihrer Länge im Raum. Endet die Leitung an einem Symbol dieses Gewerks mit Montagehöhe, wird
+          die Senkrechte dorthin ergänzt. Ohne eingetragenen Zuschlag wird keiner gerechnet.
+        </Klein>
       </div>
+      {hinweise.map((h) => (
+        <Hinweis key={`${h.art}:${h.index}`}>{h.text}</Hinweis>
+      ))}
     </P>
   );
 }

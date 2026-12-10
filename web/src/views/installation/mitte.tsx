@@ -226,7 +226,7 @@ function Raumbild(p: { geschossId: string }) {
         <span class="inst-legende">
           <i class="hohl" /> ohne Höhe{inst.symboleOhneHoehe > 0 ? ` (${inst.symboleOhneHoehe})` : ""}: liegt auf dem Boden
         </span>
-        Leitungen ohne Höhenangabe liegen auf dem Boden. Bearbeiten in 2D.
+        Leitungen auf der Höhe ihrer Punkte{inst.leitungenOhneHoehe > 0 ? `; ohne Höhe (${inst.leitungenOhneHoehe}) auf dem Boden` : ""}. Bearbeiten in 2D, Höhen rechts.
       </p>
     </>
   );

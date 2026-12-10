@@ -18,6 +18,7 @@ import {
   type InstLeitungData,
   type InstPunktData,
 } from "../../../../shared/installation/model.ts";
+import { hoehenListe } from "../../../../shared/installation/rechnen.ts";
 
 /* ---------- Symbole ---------- */
 
@@ -114,6 +115,7 @@ export function leseInstElement(el: { id: string; type: string; data: unknown })
   const fehlt: Record<string, unknown> = {};
   if (typeof d.name !== "string") fehlt.name = "";
   if (typeof d.eigenschaften !== "object" || d.eigenschaften === null) fehlt.eigenschaften = {};
+  if (el.type === INST_LEITUNG && d.hoehen_cm != null && !Array.isArray(d.hoehen_cm)) fehlt.hoehen_cm = null;
   if (el.type === INST_HEIZKREIS) {
     if (!Array.isArray(d.zuleitung)) fehlt.zuleitung = [];
     if (d.anschluss === undefined) fehlt.anschluss = null;
@@ -288,8 +290,11 @@ export function stuetzpunkte(el: InstElement): Stuetzpunkt[] {
 export function setzeStuetzpunkt(el: InstElement, teil: StuetzTeil, index: number, p: Punkt): InstElement["data"] | null {
   const ersetze = (liste: readonly Punkt[]): Punkt[] | null => (index >= 0 && index < liste.length ? liste.map((q, i) => (i === index ? kopie(p) : q)) : null);
   if (el.type === INST_LEITUNG && teil === "punkte") {
-    const punkte = ersetze(el.data.punkte);
-    return punkte ? { ...el.data, punkte } : null;
+    // Punkte an derselben Stelle direkt davor und danach (senkrechtes Stück) wandern mit.
+    const alt = el.data.punkte;
+    const mit = zwillinge(alt, index);
+    if (!mit) return null;
+    return { ...el.data, punkte: alt.map((q, i) => (mit.has(i) ? kopie(p) : q)) };
   }
   if (el.type === INST_HEIZKREIS) {
     if (teil === "flaeche") {
@@ -314,7 +319,10 @@ export function entferneStuetzpunkt(el: InstElement, teil: StuetzTeil, index: nu
     index >= 0 && index < liste.length && liste.length - 1 >= min ? liste.filter((_, i) => i !== index) : null;
   if (el.type === INST_LEITUNG && teil === "punkte") {
     const punkte = ohne(el.data.punkte, 2);
-    return punkte ? { ...el.data, punkte } : null;
+    if (!punkte) return null;
+    const d = { ...el.data, punkte };
+    if (Array.isArray(el.data.hoehen_cm)) d.hoehen_cm = hoehenListe(el.data).filter((_, i) => i !== index);
+    return d;
   }
   if (el.type === INST_HEIZKREIS) {
     if (teil === "flaeche") {
@@ -328,6 +336,48 @@ export function entferneStuetzpunkt(el: InstElement, teil: StuetzTeil, index: nu
     if (teil === "anschluss") return { ...el.data, anschluss: null };
   }
   return null;
+}
+
+/** Indizes der Punkte, die an derselben Stelle wie `index` liegen und mit ihm zusammenhängen (einschließlich). */
+function zwillinge(punkte: readonly Punkt[], index: number): Set<number> | null {
+  const p = punkte[index];
+  if (!p) return null;
+  const aus = new Set([index]);
+  for (let i = index - 1; i >= 0 && abstand(punkte[i]!, p) < GLEICHE_STELLE_CM; i--) aus.add(i);
+  for (let i = index + 1; i < punkte.length && abstand(punkte[i]!, p) < GLEICHE_STELLE_CM; i++) aus.add(i);
+  return aus;
+}
+
+/* ---------- Höhen der Leitungen ---------- */
+
+/** Abstand, unter dem zwei Stützpunkte als dieselbe Stelle gelten (senkrechtes Stück). */
+export const GLEICHE_STELLE_CM = 0.5;
+
+/** Leitung mit neuer Höhe an Punkt `index` (null = leeren). Die Liste wird auf die Länge von `punkte` gebracht. */
+export function setzeHoehe(d: InstLeitungData, index: number, h: number | null): InstLeitungData | null {
+  if (index < 0 || index >= d.punkte.length) return null;
+  const hoehen = hoehenListe(d);
+  hoehen[index] = h;
+  return { ...d, hoehen_cm: hoehen.some((x) => x != null) ? hoehen : null };
+}
+
+/** Leitung mit derselben Höhe an allen Punkten (null = alle leeren). */
+export function setzeAlleHoehen(d: InstLeitungData, h: number | null): InstLeitungData {
+  return { ...d, hoehen_cm: h == null ? null : d.punkte.map(() => h) };
+}
+
+/**
+ * Leitung mit einem senkrechten Stück an Punkt `index`: Hinter dem Punkt wird ein
+ * zweiter an derselben Stelle mit Höhe `h` eingefügt; die Abschnitte danach beginnen
+ * auf der neuen Höhe.
+ */
+export function fuegeSenkrechtEin(d: InstLeitungData, index: number, h: number | null): InstLeitungData | null {
+  const p = d.punkte[index];
+  if (!p) return null;
+  const hoehen = hoehenListe(d);
+  hoehen.splice(index + 1, 0, h);
+  const punkte = [...d.punkte.slice(0, index + 1), kopie(p), ...d.punkte.slice(index + 1)];
+  return { ...d, punkte, hoehen_cm: hoehen.some((x) => x != null) ? hoehen : null };
 }
 
 /** Daten des ganzen Elements um (dx, dy) verschoben. */

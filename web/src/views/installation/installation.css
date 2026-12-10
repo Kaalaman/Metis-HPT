@@ -64,3 +64,7 @@
 .inst-legende{display:inline-flex;align-items:center;gap:5px;margin-right:12px;white-space:nowrap}
 .inst-legende i{width:9px;height:9px;border-radius:50%;background:var(--muted);border:1.5px solid var(--muted);flex:none}
 .inst-legende i.hohl{background:none}
+.inst-hoehen{display:flex;flex-direction:column;gap:4px;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}
+.inst-hoehe{display:flex;align-items:center;gap:6px}
+.inst-hoehe .n{min-width:60px;color:var(--muted)}
+.inst-hoehe input{min-width:0}

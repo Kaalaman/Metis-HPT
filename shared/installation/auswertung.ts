@@ -10,16 +10,30 @@
  * - Punkte: `raumKey` des Elements; fehlt er, die Lage gegen `raeume`.
  * - Leitungen: gezählt wird nur der Teil des Linienzugs innerhalb der gewählten
  *   Räume (dafür ist `raeume` nötig; ohne `raeume` entfallen Leitungen). Der
- *   senkrechte Anteil zählt mit, wenn der erste Punkt der Leitung in einem der
- *   gewählten Räume liegt. Ein Zuschlag wird auf die gezählte Länge gerechnet.
+ *   frei eingetragene senkrechte Anteil (`senkrecht_cm`) zählt mit, wenn der erste
+ *   Punkt der Leitung in einem der gewählten Räume liegt; die Mehrlänge durch Höhen
+ *   anteilig nach dem Teil des Abschnitts in den Räumen (senkrechte Stücke nach ihrer
+ *   Lage); ein Anschluss an ein Symbol, wenn das Leitungsende in den Räumen liegt.
+ *   Ein Zuschlag wird auf die gezählte Länge gerechnet.
+ * - Senkrechter Anteil einer Leitung = Mehrlänge durch Höhen + Anschlüsse an Symbole
+ *   + `senkrecht_cm` (Rechnung siehe rechnen.ts).
  * - Heizkreise: `raumKey`; fehlt er, der Flächenschwerpunkt gegen `raeume`.
  */
 
 import { laengeInVielecken, linienzugLaenge, runde, schwerpunkt } from "./geo.ts";
 import { ART_HEIZKREIS, artRang, artVon, GEWERKE } from "./katalog.ts";
+import type { Punkt } from "./geo.ts";
 import type { Gewerk, InstElement, RaumFlaeche } from "./model.ts";
 import { INST_HEIZKREIS, INST_LEITUNG, INST_PUNKT } from "./model.ts";
-import { heizkreisRechnen, heizkreisUeberschlagM, laengeZusammensetzen, raumKeyVonPunkt } from "./rechnen.ts";
+import {
+  heizkreisRechnen,
+  heizkreisUeberschlagM,
+  laengeZusammensetzen,
+  leitungsAbschnitte,
+  leitungsAnschluesse,
+  raumKeyVonPunkt,
+  type AnschlussSymbol,
+} from "./rechnen.ts";
 
 export interface AuswertungsFilter {
   /** Nur dieses Geschoss; fehlt/null = alle. */
@@ -90,6 +104,8 @@ export function auswerten(elemente: readonly InstElement[], filter: AuswertungsF
   };
 
   const kreise: AuswertungsZeile[] = [];
+  // Symbole für die senkrechten Anschlüsse der Leitungen (unabhängig von den Filtern).
+  const symbole: AnschlussSymbol[] = elemente.filter((e): e is Extract<InstElement, { type: typeof INST_PUNKT }> => e.type === INST_PUNKT);
 
   for (const el of elemente) {
     const d = el.data;
@@ -112,18 +128,30 @@ export function auswerten(elemente: readonly InstElement[], filter: AuswertungsF
       g.anzahl++;
       g.zeile.elementIds.push(el.id);
     } else if (el.type === INST_LEITUNG) {
-      let waagrecht = linienzugLaenge(el.data.punkte);
-      let senkrecht = el.data.senkrecht_cm ?? 0;
+      const ld = el.data;
+      const abschnitte = leitungsAbschnitte(ld);
+      const anschluesse = leitungsAnschluesse(ld, symbole);
+      let waagrecht = linienzugLaenge(ld.punkte);
+      let senkrecht =
+        abschnitte.reduce((s, a) => s + a.raum_cm - a.plan_cm, 0) + anschluesse.reduce((s, a) => s + a.laenge_cm, 0) + Math.max(0, ld.senkrecht_cm ?? 0);
       if (keys) {
-        const rs = gewaehlt(el.data.geschossId);
-        waagrecht = laengeInVielecken(
-          el.data.punkte,
-          rs.map((r) => r.punkte),
-        );
-        const erster = el.data.punkte[0];
+        const rs = gewaehlt(ld.geschossId);
+        const vielecke = rs.map((r) => r.punkte);
+        const imRaum = (p: Punkt): boolean => raumKeyVonPunkt(p, rs) != null;
+        waagrecht = laengeInVielecken(ld.punkte, vielecke);
+        // Mehrlänge durch Höhen anteilig nach dem Teil des Abschnitts in den Räumen.
+        senkrecht = 0;
+        for (const a of abschnitte) {
+          const mehr = a.raum_cm - a.plan_cm;
+          if (mehr <= 0) continue;
+          if (a.plan_cm < 1e-6) senkrecht += imRaum(a.a) ? mehr : 0;
+          else senkrecht += (mehr * laengeInVielecken([a.a, a.b], vielecke)) / a.plan_cm;
+        }
+        for (const a of anschluesse) if (imRaum(a.punkt)) senkrecht += a.laenge_cm;
+        const erster = ld.punkte[0];
         const key = erster ? raumKeyVonPunkt(erster, rs) : null;
-        if (!key) senkrecht = 0;
-        if (waagrecht < 1e-6 && !key) continue;
+        if (key) senkrecht += Math.max(0, ld.senkrecht_cm ?? 0);
+        if (waagrecht < 1e-6 && senkrecht < 1e-6 && !key) continue;
       }
       const l = laengeZusammensetzen(waagrecht, senkrecht, el.data.zuschlag_prozent);
       const name = artVon(el.data.art)?.name ?? el.data.art;
