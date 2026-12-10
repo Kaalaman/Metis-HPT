@@ -24,7 +24,7 @@ const flaeche = (flaecheKey: string, aufmass: AufmassData | null, aussparungen: 
   aufmass,
 });
 
-test("Aufmaß Boden: gemessenes Trapez ersetzt das Rechteck aus dem Grundriss, Rauminhalt bleibt", () => {
+test("Aufmaß Boden: gemessenes Trapez ersetzt das Rechteck und zieht Wände, Decke und Rauminhalt mit", () => {
   const grund = rechteck(810, 700);
   // Rechte Wand unten 10 cm weiter: (810 + 820) / 2 · 700 = 570.500 cm² = 57,05 m².
   const aufmass: AufmassData = { punkte: [P(0, 0), P(810, 0), P(820, 700), P(0, 700)], grundlage: grund };
@@ -37,12 +37,60 @@ test("Aufmaß Boden: gemessenes Trapez ersetzt das Rechteck aus dem Grundriss, R
   nah(r.boden.aufmass.grundrissFlaeche_m2, 56.7);
   assert.equal(r.boden.aufmass.veraltet, false);
   assert.deepEqual(r.boden.aufmass.grundriss, grund);
-  // Rauminhalt aus dem Grundriss: 56,70 · 2,50 = 141,75 m³. Bodenfläche in den Kennwerten aus dem Aufmaß.
-  nah(r.kennwerte.volumen_m3, 141.75);
+  // Rauminhalt aus dem gemessenen Boden: 57,05 · 2,50 = 142,625 m³.
+  assert.equal(r.bodenGemessen, true);
+  nah(r.kennwerte.volumen_m3, 142.625);
   nah(r.kennwerte.bodenflaeche_m2, 57.05);
-  // Wände und Decke bleiben abgeleitet.
+  // Decke folgt dem Boden (ohne eigenes Aufmaß).
   assert.equal(r.decken[0]!.aufmass, null);
-  nah(r.decken[0]!.flaeche_m2, 56.7);
+  nah(r.decken[0]!.flaeche_m2, 57.05);
+  // Wände: rechte Wand schräg √(10² + 700²), untere 820 cm, Umfang entsprechend.
+  const laengen = r.waende.map((w) => w.laenge_cm).sort((a, b) => a - b);
+  nah(laengen[0]!, 700, 0.01);
+  nah(laengen[1]!, Math.hypot(10, 700), 0.01);
+  nah(laengen[2]!, 810, 0.01);
+  nah(laengen[3]!, 820, 0.01);
+  nah(r.kennwerte.wandflaeche_m2, ((700 + Math.hypot(10, 700) + 810 + 820) * 250) / 1e4, 1e-3);
+  // Ohne Aufmaß: alles aus dem Grundriss.
+  const ohne = raumFlaechen({ punkte: grund, geschosshoehe_cm: 250 });
+  assert.equal(ohne.bodenGemessen, false);
+  nah(ohne.kennwerte.volumen_m3, 141.75);
+});
+
+test("Gemessener Boden mit eingefügter Ecke: Wand in zwei Flächen, Tür auf dem richtigen Stück", () => {
+  const grund = rechteck(400, 300);
+  // Raumkante 0 läuft (0,0) → (400,0); Tür ab 250 cm.
+  const kanten = [{ wandId: "w0", oeffnungen: [{ id: "t", art: "tuer" as const, abstand_cm: 250, breite_cm: 80, hoehe_cm: 200 }] }, { wandId: "w1" }, { wandId: "w2" }, { wandId: "w3" }];
+  // Ecke bei (200, -5) eingefügt (Wand knickt nach außen); versatz y = 5.
+  const aufmass: AufmassData = {
+    punkte: [P(0, 5), P(200, 0), P(400, 5), P(400, 305), P(0, 305)],
+    grundlage: grund,
+    versatz: { x: 0, y: 5 },
+    kanten: [0, 0, 1, 2, 3],
+  };
+  const r = raumFlaechen({ punkte: grund, geschosshoehe_cm: 250, kanten, flaechen: [flaeche("boden", aufmass)] });
+  assert.equal(r.bodenGemessen, true);
+  assert.deepEqual(
+    r.waende.map((w) => w.key),
+    ["wand:w0", "wand:w0:1", "wand:w1", "wand:w2", "wand:w3"],
+  );
+  assert.deepEqual(
+    r.waende.map((w) => w.grundrissKante),
+    [0, 0, 1, 2, 3],
+  );
+  assert.deepEqual(
+    r.waende.map((w) => w.name),
+    ["Wand 1 · Teil 1", "Wand 1 · Teil 2", "Wand 2", "Wand 3", "Wand 4"],
+  );
+  // Erstes Stück ≈ 200,06 cm: Tür (250) liegt im zweiten Stück bei ≈ 49,94 cm.
+  assert.equal(r.waende[0]!.aussparungen.length, 0);
+  assert.equal(r.waende[1]!.aussparungen.filter((a) => a.id === "t").length, 1);
+  // Umriss im Grundriss-Koordinatensystem: die eingefügte Ecke liegt 5 cm über der Kante.
+  assert.deepEqual(r.umriss[1], P(200, -5));
+  // Unbrauchbare Zuordnung: Aufmaß gilt nur für den Boden.
+  const falsch = raumFlaechen({ punkte: grund, geschosshoehe_cm: 250, kanten, flaechen: [flaeche("boden", { ...aufmass, kanten: [0, 9, 1, 2, 3] })] });
+  assert.equal(falsch.bodenGemessen, false);
+  assert.equal(falsch.waende.length, 4);
 });
 
 test("Aufmaß: Versatz verschiebt Öffnungen und Abbildung, geänderter Grundriss wird gemeldet", () => {

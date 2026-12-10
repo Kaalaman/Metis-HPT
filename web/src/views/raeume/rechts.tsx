@@ -55,7 +55,6 @@ import {
   fuegeEckeEin,
   gewaehlteAussparung,
   gewaehlteEcke,
-  legeAufmassAn,
   loescheEcke,
   loescheGewaehlte,
   loeseBedingung,
@@ -493,8 +492,8 @@ function AussparungBearbeiten(p: { f: FlaecheInfo; a: AussparungData }) {
       )}
       <Diagonalen a={a} />
       <Reihe>
-        <Knopf klein onClick={() => loescheGewaehlte()}>
-          {umriss ? "Aufmaß verwerfen" : "Aussparung löschen"}
+        <Knopf klein onClick={() => loescheGewaehlte()} disabled={umriss && !f.detail.aufmass}>
+          {umriss ? "Auf Grundriss zurücksetzen" : "Aussparung löschen"}
         </Knopf>
         <Knopf klein onClick={() => waehleAussparung(null)}>
           Fertig
@@ -553,7 +552,7 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
         <>
           <Kv name="Nach Aufmaß">{z(f.brutto_m2, 2, "m²")}</Kv>
           <Kv name="Laut Grundriss">{z(d.aufmass.grundrissFlaeche_m2, 2, "m²")}</Kv>
-          <Klein>Brutto, Netto, Verlegeplan und Mengen dieser Fläche rechnen mit dem Aufmaß. Grundriss, Rauminhalt und die anderen Flächen bleiben wie geplant.</Klein>
+          <Klein>Brutto, Netto, Verlegeplan und Mengen dieser Fläche rechnen mit dem Aufmaß. Der Grundriss bleibt wie geplant.</Klein>
           {d.aufmass.veraltet ? (
             <>
               <Hinweis>Der Grundriss hat sich geändert, seit das Aufmaß angelegt wurde (gestrichelt: Umriss laut Grundriss). Gerechnet wird weiter mit dem Aufmaß.</Hinweis>
@@ -565,25 +564,16 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
             </>
           ) : null}
           <Reihe>
-            <Knopf klein art={wahlAus?.id === UMRISS ? "pri" : undefined} onClick={() => waehleAussparung(wahlAus?.id === UMRISS ? null : UMRISS)}>
-              {wahlAus?.id === UMRISS ? "Bearbeiten beenden" : "Umriss bearbeiten"}
-            </Knopf>
             <Knopf klein onClick={verwerfeAufmass} title="Wieder den Umriss aus dem Grundriss verwenden (Rückgängig möglich)">
-              Aufmaß verwerfen
+              Auf Grundriss zurücksetzen
             </Knopf>
           </Reihe>
-          {wahlAus?.id === UMRISS ? <AussparungBearbeiten f={f} a={wahlAus} /> : null}
         </>
       ) : (
-        <>
-          <Klein>Aus dem Grundriss abgeleitet. Für die Detailplanung lässt sich die Fläche neu ausmessen: Ecken ziehen, gemessene Kantenlängen und Diagonalen eintragen.</Klein>
-          <Reihe>
-            <Knopf klein onClick={legeAufmassAn}>
-              Aufmaß anlegen
-            </Knopf>
-          </Reihe>
-        </>
+        <Klein>Aus dem Grundriss abgeleitet. Für die Detailplanung lässt sich die Fläche nachmessen: „Fläche bearbeiten“, dann den Umriss anklicken, Ecken ziehen, gemessene Kantenlängen und Diagonalen eintragen.</Klein>
       )}
+      {d.art === "boden" && d.aufmass ? <Klein>Der gemessene Boden ist der Umriss des Raums: Wände, Decke und Rauminhalt folgen ihm.</Klein> : null}
+      {wahlAus?.id === UMRISS ? <AussparungBearbeiten f={f} a={wahlAus} /> : null}
 
       <h3 class="rm-h">Aufbau</h3>
       {a ? (

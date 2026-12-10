@@ -67,9 +67,10 @@ Nach den ersten Tests ergänzt:
   (`docs/offene-punkte.json`) und Änderungsprotokoll (`docs/aenderungen.json`) – beide bei jedem Push mitpflegen.
 - Räume: Aussparungen als beliebiges Vieleck (`shared/raum/aussparung.ts`, `skizze.ts`): zeichnen mit Fang und
   Längeneingabe, Ecken ziehen, einfügen und löschen, feste Maße.
-- Räume: Aufmaß einer Fläche (Boden, Wand, Decke): der Umriss aus dem Grundriss lässt sich wie eine Aussparung
-  nachmessen (Ecken, Kantenlängen, Diagonalen); Flächen, Verlegeplan und Mengen dieser Fläche rechnen damit,
-  Grundriss und Rauminhalt bleiben. Ändert sich der Grundriss danach, meldet die Prüfliste das.
+- Räume: „Fläche bearbeiten“ – Umriss nachmessen (Ecken, Kantenlängen, Diagonalen) und Aussparungen in einem
+  Modus; die Fläche rechnet mit dem Aufmaß. Ein gemessener Boden ist der Umriss des Raums: Wände (geteilte Kanten
+  als eigene Wandflächen), Decke und Rauminhalt folgen ihm; der Grundriss bleibt. Ändert sich der Grundriss danach,
+  meldet die Prüfliste das.
 - Installation in Wand und Decke: Leitungen tragen eine Höhe je Stützpunkt (gerechnet als Strecke im Raum,
   senkrechte Stücke an derselben Stelle), Senkrechte zu Symbolen mit Montagehöhe am Leitungsende werden ergänzt,
   Fang auf die Wandmitte, Hinweis bei Abschnitten frei im Raum; 3D zeigt die Leitungen auf ihrer Höhe.

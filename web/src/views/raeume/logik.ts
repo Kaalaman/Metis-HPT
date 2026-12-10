@@ -31,9 +31,53 @@ export function z(n: number | null | undefined, nachkomma = 2, einheit = ""): st
 export const UMRISS = "umriss";
 export const UMRISS_NAME = "Umriss (Aufmaß)";
 
-/** Neues Aufmaß aus dem abgeleiteten Umriss: zunächst genau dieser, ohne Maße und Bedingungen. */
+/** Neues Aufmaß aus dem abgeleiteten Umriss: zunächst genau dieser, ohne Maße und Bedingungen; Kante j ↔ Raumkante j. */
 export function neuesAufmass(abgeleitet: readonly Pkt[]): AufmassData {
-  return { punkte: abgeleitet.map((p) => ({ x: p.x, y: p.y })), grundlage: abgeleitet.map((p) => ({ x: p.x, y: p.y })) };
+  return {
+    punkte: abgeleitet.map((p) => ({ x: p.x, y: p.y })),
+    grundlage: abgeleitet.map((p) => ({ x: p.x, y: p.y })),
+    kanten: abgeleitet.map((_, i) => i),
+  };
+}
+
+/**
+ * Zuordnung der Kanten zum Grundriss (`AufmassData.kanten`) nach einer Änderung der Ecken
+ * nachführen. Eine Ecke mehr: Die geteilte Kante gehört mit beiden Stücken zu ihrer Raumkante.
+ * Eine Ecke weniger: Die beiden Kanten an der Ecke werden eine, mit der Raumkante der vorderen.
+ * Welche Ecke dazukam oder wegfiel, ergibt sich aus dem Vergleich der Punkte (die übrigen bleiben
+ * beim Einfügen und Löschen, wo sie sind). Ohne bekannte Zuordnung: keine.
+ */
+export function kantenNach(alt: Pick<AufmassData, "punkte" | "grundlage" | "kanten">, neu: readonly Pkt[]): number[] | undefined {
+  const n = alt.punkte.length;
+  const k = Array.isArray(alt.kanten) && alt.kanten.length === n ? alt.kanten : n === alt.grundlage.length ? alt.punkte.map((_, i) => i) : null;
+  if (!k) return undefined;
+  if (neu.length === n) return [...k];
+  const d = (p: Pkt, q: Pkt): number => Math.hypot(p.x - q.x, p.y - q.y);
+  // Bestes i: ohne neu[i] (Einfügen) bzw. ohne alt[i] (Löschen) stimmen die übrigen Punkte am besten überein.
+  const bestes = (lang: readonly Pkt[], kurz: readonly Pkt[]): number => {
+    let best = 0;
+    let fehler = Infinity;
+    for (let i = 0; i < lang.length; i++) {
+      let s = 0;
+      for (let j = 0; j < kurz.length; j++) s += d(kurz[j]!, lang[j < i ? j : j + 1]!);
+      if (s < fehler) {
+        fehler = s;
+        best = i;
+      }
+    }
+    return best;
+  };
+  if (neu.length === n + 1) {
+    const i = bestes(neu, alt.punkte);
+    const aus = [...k];
+    aus.splice(i, 0, k[(i - 1 + n) % n]!);
+    return aus;
+  }
+  if (neu.length === n - 1) {
+    const i = bestes(alt.punkte, neu);
+    return k.filter((_, j) => j !== i);
+  }
+  return undefined;
 }
 
 /** Aufmaß als Form für den Zeichenkern. */
@@ -47,6 +91,9 @@ export function umrissAlsForm(a: AufmassData): AussparungData {
 /** Bearbeitete Form zurück ins Aufmaß (Grundlage und Versatz bleiben). */
 export function aufmassMitForm(alt: AufmassData, form: AussparungData): AufmassData {
   const aus: AufmassData = { ...alt, punkte: form.punkte };
+  const kanten = kantenNach(alt, form.punkte);
+  if (kanten) aus.kanten = kanten;
+  else delete aus.kanten;
   if (form.masse?.length) aus.masse = form.masse;
   else delete aus.masse;
   if (form.bedingungen?.length) aus.bedingungen = form.bedingungen;

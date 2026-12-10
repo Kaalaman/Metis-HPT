@@ -32,9 +32,11 @@ import { anzeigePunkte, AussparungEbene, aussparungHinweise, trefferVon, Zeichen
 import {
   bearbeitbar,
   beendeZeichnen,
+  bearbeiten,
+  flaechenEbene,
   gewaehlt,
-  legeAufmassAn,
   macheRueckgaengig,
+  schalteBearbeiten,
   macheWiederholen,
   schliesseZeichnung,
   starteZeichnen,
@@ -248,6 +250,8 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
   };
 
   // Aussparungen zeichnen und bearbeiten (nur auf der Ebene der Fläche, nicht im Verlegeplan).
+  const ebene = flaechenEbene.value;
+  void bearbeiten.value;
   const edit = bearbeitbar.value;
   const zeichnet = edit && zeichenModus.value;
   const wahl = gewaehlt.value;
@@ -283,26 +287,24 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
 
   const kopf = (
     <>
+      {ebene ? (
+        <button
+          type="button"
+          class={"btn sm rm-werkzeug" + (edit ? " pri" : "")}
+          aria-pressed={edit}
+          onClick={() => schalteBearbeiten(!edit)}
+          title="Umriss nachmessen und anpassen, Aussparungen zeichnen und ändern"
+        >
+          {edit ? "Bearbeiten beenden" : "Fläche bearbeiten"}
+        </button>
+      ) : null}
       {edit ? (
         <>
-          <button type="button" class={"btn sm rm-werkzeug" + (zeichnet ? " pri" : "")} aria-pressed={zeichnet} onClick={() => (zeichnet ? beendeZeichnen() : starteZeichnen())} title="Aussparung als Vieleck in die Fläche zeichnen">
-            {zeichnet ? "Zeichnen beenden" : "Aussparung zeichnen"}
-          </button>
-          {d.aufmass ? (
-            <button
-              type="button"
-              class={"btn sm" + (wahl === UMRISS ? " pri" : "")}
-              aria-pressed={wahl === UMRISS}
-              onClick={() => waehleAussparung(wahl === UMRISS ? null : UMRISS)}
-              title="Gemessenen Umriss bearbeiten: Ecken ziehen, Längen und Diagonalen eintragen"
-            >
-              {wahl === UMRISS ? "Umriss fertig" : "Umriss bearbeiten"}
+          {zeichnet ? (
+            <button type="button" class="btn sm" onClick={beendeZeichnen} title="Die angefangene Aussparung verwerfen (Esc)">
+              Zeichnen abbrechen
             </button>
-          ) : (
-            <button type="button" class="btn sm" onClick={legeAufmassAn} disabled={zeichnet} title="Fläche neu ausmessen: Umriss aus dem Grundriss übernehmen und anpassen">
-              Aufmaß anlegen
-            </button>
-          )}
+          ) : null}
           <button type="button" class="btn sm" disabled={verlauf.undo == null} onClick={macheRueckgaengig} title={verlauf.undo != null ? `Rückgängig: ${verlauf.undo} (Strg+Z)` : "Nichts rückgängig zu machen"} aria-label="Rückgängig">
             ↶
           </button>
@@ -311,7 +313,7 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
           </button>
         </>
       ) : null}
-      <button type="button" class={"btn sm" + (edit ? "" : " rm-zurueck")} onClick={() => (s ? waehleSchicht(null) : waehleFlaeche(null))}>
+      <button type="button" class={"btn sm" + (ebene ? "" : " rm-zurueck")} onClick={() => (s ? waehleSchicht(null) : waehleFlaeche(null))}>
         {s ? "Zur Fläche" : "Zur Raumübersicht"}
       </button>
       <Umschalter3D merkKey={MERK} />
@@ -409,11 +411,11 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
             </polygon>
           ))}
           <polygon
-            class={"rm-umriss" + (edit && d.aufmass ? " greifbar" : "") + (edit && wahl === UMRISS ? " on" : "")}
-            data-aus={edit && d.aufmass ? UMRISS : undefined}
+            class={"rm-umriss" + (edit ? " greifbar" : "") + (edit && wahl === UMRISS ? " on" : "")}
+            data-aus={edit ? UMRISS : undefined}
             points={punkteText(umriss)}
           >
-            {d.aufmass ? <title>Umriss nach Aufmaß: anklicken zum Bearbeiten</title> : null}
+            {edit ? <title>Umriss anklicken: Ecken ziehen, Maße und Diagonalen rechts eintragen</title> : null}
           </polygon>
           {edit ? <AussparungEbene f={f} fs={fs} /> : null}
           {start && re && !re.grund && re.art !== "system" ? (
@@ -439,7 +441,11 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
               ? "Decke in Draufsicht, bei Schrägen abgewickelt (in echter Länge). "
               : "Boden in Draufsicht wie im Grundriss. "}
           Gestrichelt: Öffnungen und Aussparungen.
-          {edit ? " Eigene Aussparung anklicken: Ecken ziehen, in der Fläche der Aussparung ziehen verschiebt sie, der kleine Punkt in der Kantenmitte fügt eine Ecke ein; Maße rechts eintragen. Entf löscht die gewählte Ecke bzw. Aussparung." : ""}
+          {edit
+            ? " Umriss oder Aussparung anklicken: Ecken ziehen, in der Form ziehen verschiebt sie, der kleine Punkt in der Kantenmitte fügt eine Ecke ein; Maße und Diagonalen rechts eintragen. Klick auf eine freie Stelle beginnt eine neue Aussparung (Ecke für Ecke, Enter schließt). Entf löscht die gewählte Ecke bzw. Aussparung."
+            : ebene
+              ? " „Fläche bearbeiten“: Umriss nachmessen und anpassen, Aussparungen zeichnen."
+              : ""}
           {re?.art === "platten" && !re.grund ? " Weiß: ganze Platten. Getönt: Zuschnitte. Rot umrandet: kleiner als das Mindest-Reststück." : ""}
           {re?.art === "system" && !re.grund
             ? " Weiß: ganze Platten. Getönt: Zuschnitte; gestrichelt umrandet: aus einem Reststück. Dunkel: Leisten. Rot umrandet: kürzer als die Mindestlänge. Die Nummern nennen die Platte, aus der ein Stück kommt (7a, 7b = zwei Stücke aus Platte 7)."

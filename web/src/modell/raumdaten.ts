@@ -500,11 +500,12 @@ export function berechneRaumStand(roh: readonly ElementEingang[], geschosse?: re
         schluessel: r.schluessel,
         anker: ankerFuer(r),
         name,
-        flaeche_m2: r.flaeche_m2,
+        // Gemessener Boden: Raumfläche aus dem Aufmaß (shared/raum/flaechen.ts), sonst aus dem Grundriss.
+        flaeche_m2: rf.bodenGemessen ? k.bodenflaeche_m2 : r.flaeche_m2,
         volumen_m3: volumen,
         flaechen,
         kennwerte: {
-          bodenflaeche_m2: r.flaeche_m2,
+          bodenflaeche_m2: rf.bodenGemessen ? k.bodenflaeche_m2 : r.flaeche_m2,
           umfang_cm: k.umfang_cm,
           wandflaeche_m2: wandSumme ? k.wandflaeche_m2 : null,
           wandflaecheNetto_m2: wandSumme ? k.wandflaecheNetto_m2 : null,
@@ -561,7 +562,8 @@ export function wandStaende(r: Pick<RaumInfo, "flaechen" | "kanten">): WandStand
   const aus: WandStand[] = [];
   for (const f of r.flaechen) {
     if (f.detail.art !== "wand") continue;
-    const k = r.kanten[f.detail.kante];
+    // Lage im Grundriss: Raumkante des Grundrisses (auch bei gemessenem Boden).
+    const k = r.kanten[f.detail.grundrissKante];
     if (!k) continue;
     aus.push({
       flaecheKey: f.flaecheKey,

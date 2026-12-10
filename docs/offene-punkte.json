@@ -595,17 +595,17 @@
     "titel": "Aufmaß einer Fläche: nur teilweise in der Oberfläche ausprobiert",
     "art": "pruefen",
     "bereich": "Räume",
-    "beschreibung": "Im Browser geprüft (0.13.1, Boden): Aufmaß anlegen, Ecke ziehen, Diagonale festlegen; Fläche und Vergleichsumriss stimmen. Noch nicht durchgespielt: Wand und Decke, Verwerfen und Rückgängig, 3D-Darstellung, Verlegeplan auf dem gemessenen Umriss.",
+    "beschreibung": "Im Browser geprüft (0.14.0, Boden): Fläche bearbeiten, Ecke ziehen und einfügen, Diagonale festlegen, Aussparung per Klick zeichnen; Wände, Decke, Rauminhalt und 3D folgen dem Boden. Noch nicht durchgespielt: Aufmaß an Wand und Decke, Zurücksetzen mit Rückgängig, Verlegeplan auf dem gemessenen Umriss, Grundrissänderung nach dem Aufmaß.",
     "link": "#/p/{projekt}/s/{stand}/raum",
-    "seit_version": "0.13.1"
+    "seit_version": "0.14.0"
   },
   {
     "id": "raeume-aufmass-grenzen",
-    "titel": "Aufmaß: Rauminhalt, Decke in 3D und Nachbarflächen bleiben beim Grundriss",
+    "titel": "Aufmaß: Grundriss bleibt; Wand- und Deckenaufmaß wirken nicht zurück",
     "art": "einschraenkung",
     "bereich": "Räume",
-    "beschreibung": "Das Aufmaß gilt nur für die eine Fläche: Rauminhalt, Grundriss und die anderen Flächen (z. B. die anschließenden Wände bei einem gemessenen Boden) rechnen weiter mit dem Grundriss. Die Decke zeigt in 3D den Umriss aus dem Grundriss. Beim Teilen einer Wand im Grundriss entfällt das Aufmaß der Wand. Rückgängig nach „Aufmaß verwerfen“ stellt den Startpunkt eines Verlegeplans nicht mit zurück, wenn die Fläche verschoben war.",
+    "beschreibung": "Nur ein gemessener Boden zieht die anderen Flächen des Raums mit (Wände, Decke, Rauminhalt). Ein Aufmaß an Wand oder Decke gilt nur für diese Fläche; die Decke zeigt ihr eigenes Aufmaß in 3D nicht. Der Grundriss und die Nachbarräume bleiben unverändert. Hat eine Wand schon ein eigenes Aufmaß und wird danach der Boden geändert, meldet die Wand „Grundriss geändert“. Beim Teilen einer Wand im Grundriss entfällt ihr Aufmaß; das Erben von Wanddaten nimmt bei geteilten Bodenkanten die ganze Raumkante. Rückgängig nach „Auf Grundriss zurücksetzen“ stellt den Startpunkt eines Verlegeplans nicht mit zurück, wenn die Fläche verschoben war.",
     "link": "#/p/{projekt}/s/{stand}/raum",
-    "seit_version": "0.13.0"
+    "seit_version": "0.14.0"
   }
 ]

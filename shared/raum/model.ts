@@ -129,6 +129,9 @@ export interface AussparungData {
  * `grundlage`: der abgeleitete Umriss beim Anlegen (ohne `versatz`). Weicht der jetzige davon ab,
  * hat sich der Grundriss seitdem geändert: Das Aufmaß gilt weiter, die Fläche meldet das.
  *
+ * Boden: Der gemessene Boden ist der Umriss des Raums für Wände, Decke und Rauminhalt
+ * (shared/raum/flaechen.ts, `raumFlaechen`); der Grundriss selbst bleibt unverändert.
+ *
  * `versatz`: Rückt eine Ecke beim Bearbeiten nach links oder oben über den Rand, wird die ganze
  * Fläche (Aufmaß und Aussparungen) so verschoben, dass wieder alle Koordinaten >= 0 sind; `versatz`
  * zählt diese Verschiebung gegenüber dem abgeleiteten Umriss. Fehlt er, ist er 0.
@@ -139,6 +142,12 @@ export interface AufmassData {
   bedingungen?: AussparungBedingung[];
   grundlage: Punkt[];
   versatz?: { x: number; y: number };
+  /**
+   * Nur Boden: je Kante des Aufmaßes (punkte[j] → punkte[j+1]) der Index der Raumkante im Grundriss,
+   * aus der sie hervorgeht. Eine eingefügte Ecke teilt eine Kante in zwei Stücke derselben Raumkante.
+   * Fehlt die Liste und hat das Aufmaß so viele Ecken wie der Grundriss, gilt Kante j ↔ Kante j.
+   */
+  kanten?: number[];
 }
 
 /**

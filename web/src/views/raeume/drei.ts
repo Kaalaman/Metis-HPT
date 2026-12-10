@@ -6,8 +6,9 @@
  * (`FlaecheInfo.detail` aus shared/raum), deren Flächenkoordinaten zurück in den Raum
  * gerechnet werden:
  *  - Boden: `flaecheZuPlan(abbildung)`, z = 0.
- *  - Aufmaß (gemessener Umriss): Boden und Wand zeigen ihn; die Decke bleibt beim Umriss aus dem
- *    Grundriss (ihre Ecken gehören zu `detail.grundriss`).
+ *  - Aufmaß (gemessener Umriss): Boden und Wand zeigen ihn. Ein gemessener Boden ist der Umriss
+ *    des Raums; Wände und Decke folgen ihm schon in shared/raum. Ein eigenes Aufmaß der Decke
+ *    zeigt 3D nicht (ihre Ecken gehören zu `detail.grundriss`).
  *  - Decke: Umriss = `detail.grundriss`, z = Deckenhöhe am Punkt (`hoeheAnPunkt`, dieselbe
  *    Rechnung wie in shared/raum). Aussparungen: `flaecheZuPlan(abbildung)`, z aus der Ebene
  *    dieses Deckenstücks (damit ein Loch auch über einen Knick hinaus eben bleibt).
@@ -96,8 +97,8 @@ export function flaecheImRaum(raum: RaumInfo, f: FlaecheInfo): { punkte: V3[]; l
   let zu: (p: Pkt) => V3;
   let punkte: V3[];
   if (d.art === "wand") {
-    const k = raum.kanten[d.kante];
-    if (!k) return null;
+    // Kante der Wandfläche im Grundriss-Koordinatensystem (bei gemessenem Boden dessen Kante).
+    const k = { a: d.kanteVon, b: d.kanteBis };
     const l = Math.hypot(k.b.x - k.a.x, k.b.y - k.a.y);
     if (!(l > 1e-9)) return null;
     // Mit Aufmaß sind die Flächenkoordinaten um `versatz` verschoben (shared/raum/flaechen.ts).

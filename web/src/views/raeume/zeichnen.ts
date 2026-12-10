@@ -75,15 +75,32 @@ function fangOptionen(f: FlaecheInfo, alt: boolean): FangOptionen {
   return { aktiv: !alt, raster_cm: e.raster_cm, radius_cm: fangRadius(f), winkelSchritt_grad: e.winkelfang_grad };
 }
 
-/** Bearbeitbar ist die Fläche selbst, nicht die Ansicht eines Verlegeplans. */
-export const bearbeitbar = computed<boolean>(() => flaeche.value != null && schicht.value == null);
+/** Ansicht der Fläche selbst (nicht eines Verlegeplans). */
+export const flaechenEbene = computed<boolean>(() => flaeche.value != null && schicht.value == null);
+
+/**
+ * Modus „Fläche bearbeiten“: Umriss und Aussparungen in einem. Der Umriss ist greifbar (das Aufmaß
+ * entsteht bei der ersten Änderung), Aussparungen lassen sich wählen und ändern, ein Klick auf eine
+ * freie Stelle beginnt eine neue Aussparung. Außerhalb des Modus wird nur angezeigt.
+ */
+export const bearbeiten = signal(false);
+
+/** Bearbeitbar ist die Fläche selbst im Modus „Fläche bearbeiten“. */
+export const bearbeitbar = computed<boolean>(() => flaechenEbene.value && bearbeiten.value);
+
+export function schalteBearbeiten(an: boolean): void {
+  if (!an) {
+    if (zeichenModus.peek()) beendeZeichnen();
+    gewaehlt.value = null;
+    gewaehlteEcke.value = null;
+    ziehMeldung.value = null;
+  }
+  bearbeiten.value = an;
+}
 
 /** Form mit der Kennung `id`: eine Aussparung des Nutzers oder (`UMRISS`) das Aufmaß. */
 export function formVon(f: FlaecheInfo, id: string): AussparungData | null {
-  if (id === UMRISS) {
-    const a = aufmassVon(f);
-    return a ? umrissAlsForm(a) : null;
-  }
+  if (id === UMRISS) return umrissAlsForm(aufmassVon(f) ?? neuesAufmass(f.polygon));
   return nutzerAussparungen(f).find((a) => a.id === id) ?? null;
 }
 
@@ -149,7 +166,8 @@ function ablehnen(text: string): void {
 // ---------------------------------------------------------------- Zeichnen
 
 export function starteZeichnen(): void {
-  if (!bearbeitbar.peek()) return;
+  if (!flaechenEbene.peek()) return;
+  bearbeiten.value = true;
   startpunktModus.value = false;
   gewaehlt.value = null;
   gewaehlteEcke.value = null;
@@ -208,6 +226,7 @@ export function schliesseZeichnung(): void {
 
 export function waehleAussparung(id: string | null, ecke: number | null = null): void {
   if (id && zeichenModus.peek()) beendeZeichnen();
+  if (id && flaechenEbene.peek()) bearbeiten.value = true;
   gewaehlt.value = id;
   gewaehlteEcke.value = id ? ecke : null;
 }
@@ -216,8 +235,9 @@ function ersetze(a: AussparungData, name: string): void {
   const f = flaeche.peek();
   if (!f) return;
   if (a.id === UMRISS) {
-    const alt = aufmassVon(f);
-    if (alt) setzeAufmass(f, aufmassMitForm(alt, a), name);
+    // Erste Änderung am Umriss legt das Aufmaß an (Ausgang: Umriss aus dem Grundriss).
+    const alt = aufmassVon(f) ?? neuesAufmass(f.polygon);
+    setzeAufmass(f, aufmassMitForm(alt, a), name);
     return;
   }
   setzeAussparungen(f, nutzerAussparungen(f).map((x) => (x.id === a.id ? a : x)), name);
@@ -230,16 +250,6 @@ function aktuelle(id: string): { f: FlaecheInfo; a: AussparungData } | null {
 }
 
 // ---------------------------------------------------------------- Aufmaß
-
-/** Aufmaß aus dem jetzigen Umriss anlegen und zum Bearbeiten wählen. */
-export function legeAufmassAn(): void {
-  const f = flaeche.peek();
-  if (!f || !bearbeitbar.peek() || aufmassVon(f)) return;
-  if (zeichenModus.peek()) beendeZeichnen();
-  setzeAufmass(f, neuesAufmass(f.polygon), "Aufmaß anlegen");
-  gewaehlt.value = UMRISS;
-  gewaehlteEcke.value = null;
-}
 
 /** Aufmaß verwerfen: Es gilt wieder der Umriss aus dem Grundriss. */
 export function verwerfeAufmass(): void {
@@ -442,7 +452,13 @@ export function zeigerAb(z: ZeigerInfo, t: Treffer | null): void {
   }
   ziehMeldung.value = null;
   if (!t) {
-    waehleAussparung(null);
+    // Freie Stelle: zuerst die Auswahl aufheben, sonst eine neue Aussparung beginnen.
+    if (gewaehlt.peek() != null) {
+      waehleAussparung(null);
+      return;
+    }
+    starteZeichnen();
+    setzePunkt();
     return;
   }
   const jetzt = aktuelle(t.id);

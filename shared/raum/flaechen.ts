@@ -41,6 +41,16 @@
  *    hinausragt, wird abgeschnitten; liegt die Öffnung ganz darüber, entfällt die Aussparung.
  *  - Boden, Decke, Rauminhalt, `eckhoehen_cm`, `hoeheMin_cm`/`hoeheMax_cm` bleiben unverändert
  *    aus Raumhöhe bzw. Deckenprofil: Der Rauminhalt folgt der Decke, nicht der Wandhöhe.
+ *
+ * Gemessener Boden (Aufmaß am Boden, `AufmassData` in model.ts):
+ *  - Der gemessene Boden ist der Umriss des Raums: Wände, Decken, Rauminhalt und Kennwerte
+ *    rechnen mit ihm (`RaumFlaechen.umriss`), der Grundriss bleibt unverändert.
+ *  - Jede Kante des Aufmaßes gehört zu einer Raumkante des Grundrisses (`AufmassData.kanten`) und
+ *    übernimmt deren Wand, eigene Höhe und Öffnungen. Ist eine Raumkante durch eingefügte Ecken in
+ *    mehrere Stücke geteilt, wird jedes Stück eine eigene Wandfläche ("wand:<id>", "wand:<id>:1" …);
+ *    eine Öffnung kommt auf das Stück, in dem ihr Abstand vom Anfang der Raumkante liegt.
+ *  - Lässt sich keine Zuordnung bilden (Liste fehlt oder passt nicht, Eckenzahl anders als im
+ *    Grundriss), gilt das Aufmaß nur für den Boden selbst.
  */
 
 import type { AufmassData, AussparungData, Deckenprofil, FlaecheData, RaumDatenData } from "./model.ts";
@@ -209,8 +219,13 @@ export interface DeckenFlaeche extends FlaecheGemeinsam {
 
 export interface WandFlaeche extends FlaecheGemeinsam {
   art: "wand";
-  /** Index der Raumkante (punkte[kante] → punkte[kante + 1]). */
+  /** Index der Kante von `RaumFlaechen.umriss` (umriss[kante] → umriss[kante + 1]). */
   kante: number;
+  /** Index der Raumkante im Grundriss (punkte des Eingangs), zu der die Fläche gehört; ohne gemessenen Boden = `kante`. */
+  grundrissKante: number;
+  /** Anfangs- und Endpunkt der Kante im Grundriss-Koordinatensystem (bei gemessenem Boden dessen Kante). */
+  kanteVon: Punkt;
+  kanteBis: Punkt;
   wandId: string | null;
   /** Länge der Kante = Breite der Wandfläche unten. */
   laenge_cm: number;
@@ -254,6 +269,10 @@ export interface RaumKennwerte {
 }
 
 export interface RaumFlaechen {
+  /** Umriss des Raums, mit dem Wände, Decken und Rauminhalt gerechnet sind (Grundriss oder gemessener Boden). */
+  umriss: Punkt[];
+  /** true = `umriss` ist der gemessene Boden. */
+  bodenGemessen: boolean;
   boden: BodenFlaeche;
   /** In der Reihenfolge der Raumkanten. */
   waende: WandFlaeche[];
@@ -521,6 +540,101 @@ function oeffnungsVieleck(
  * Bei weniger als 3 Punkten kommt ein leeres Ergebnis (Flächen 0, keine Wände/Decken).
  */
 export function raumFlaechen(eingang: RaumEingang): RaumFlaechen {
+  const roh = raumFlaechenGrundriss(eingang);
+  const boden = roh.boden;
+  const n = eingang.punkte.length;
+  const aufmass = boden.aufmass ? gueltigesAufmass((eingang.flaechen ?? []).find((f) => f.flaecheKey === "boden")?.aufmass) : null;
+  const zuordnung = aufmass ? bodenKanten(aufmass, n) : null;
+  if (!aufmass || !zuordnung) return roh;
+  // Gemessener Boden als Raumumriss (Regel siehe Dateikopf).
+  const umriss = boden.punkte.map((p) => flaecheZuPlan(boden.abbildung, p));
+  const kanten = gemesseneKanten(eingang.kanten ?? [], zuordnung, umriss);
+  const innen = raumFlaechenGrundriss({ ...eingang, punkte: umriss, kanten, flaechen: (eingang.flaechen ?? []).filter((f) => f.flaecheKey !== "boden") });
+  // Namen wie im Grundriss: "Wand <Raumkante + 1>"; geteilte Raumkanten mit " · Teil n".
+  const stueckZahl = new Map<number, number>();
+  for (const k of zuordnung) stueckZahl.set(k, (stueckZahl.get(k) ?? 0) + 1);
+  const teil = new Map<number, number>();
+  const waende = innen.waende.map((w) => {
+    const k = zuordnung[w.kante]!;
+    const nr = (teil.get(k) ?? 0) + 1;
+    teil.set(k, nr);
+    const grundname = eingang.kanten?.[k]?.wandName?.trim() || `Wand ${k + 1}`;
+    const name = (stueckZahl.get(k) ?? 1) > 1 ? `${grundname} · Teil ${nr}` : grundname;
+    return { ...w, grundrissKante: k, name };
+  });
+  return {
+    ...innen,
+    umriss: rundePunkte(umriss),
+    bodenGemessen: true,
+    boden,
+    waende,
+    alle: [boden, ...waende, ...innen.decken],
+    kennwerte: { ...innen.kennwerte, bodenflaeche_m2: boden.flaeche_m2 },
+  };
+}
+
+/**
+ * Zuordnung Kante des Aufmaßes → Raumkante des Grundrisses (`AufmassData.kanten`); null, wenn
+ * keine brauchbare vorliegt. Ohne Liste bei gleicher Eckenzahl: Kante j ↔ Kante j.
+ */
+export function bodenKanten(a: Pick<AufmassData, "punkte" | "kanten">, n: number): number[] | null {
+  const m = a.punkte.length;
+  if (n < 3 || m < 3) return null;
+  const k = a.kanten;
+  if (Array.isArray(k)) {
+    if (k.length !== m || !k.every((x) => Number.isInteger(x) && x >= 0 && x < n)) return null;
+    return [...k];
+  }
+  return m === n ? Array.from({ length: n }, (_, i) => i) : null;
+}
+
+/**
+ * Kanten-Eingang für den gemessenen Umriss: Jede Kante übernimmt Wand und eigene Höhe ihrer
+ * Raumkante; Öffnungen kommen auf das Stück, in dem ihr Abstand vom Anfang der Raumkante liegt
+ * (gezählt über die gemessenen Längen der Stücke in Laufrichtung).
+ */
+function gemesseneKanten(alt: readonly (KanteEingang | null | undefined)[], zuordnung: readonly number[], umriss: readonly Punkt[]): (KanteEingang | null)[] {
+  const m = zuordnung.length;
+  const aus: (KanteEingang | null)[] = zuordnung.map((k) => {
+    const e = alt[k];
+    if (!e) return null;
+    const kopie: KanteEingang = { ...e };
+    delete kopie.oeffnungen;
+    return kopie;
+  });
+  const laenge = (j: number): number => abstand(umriss[j]!, umriss[(j + 1) % m]!);
+  for (let k = 0; k < alt.length; k++) {
+    const oeffnungen = alt[k]?.oeffnungen ?? [];
+    if (oeffnungen.length === 0) continue;
+    // Stücke der Raumkante k in Laufrichtung: Beginn dort, wo die Vorgängerkante zu einer anderen Raumkante gehört.
+    const start = zuordnung.findIndex((x, j) => x === k && zuordnung[(j - 1 + m) % m] !== k);
+    const stuecke: number[] = [];
+    if (start >= 0) for (let j = start; zuordnung[j % m] === k && stuecke.length < m; j++) stuecke.push(j % m);
+    else {
+      const j = zuordnung.indexOf(k);
+      if (j >= 0) stuecke.push(j);
+    }
+    if (stuecke.length === 0) continue;
+    for (const o of oeffnungen) {
+      let rest = o.abstand_cm;
+      let ziel = stuecke[stuecke.length - 1]!;
+      for (const j of stuecke) {
+        if (rest < laenge(j) || j === ziel) {
+          ziel = j;
+          break;
+        }
+        rest -= laenge(j);
+      }
+      const e = aus[ziel];
+      if (!e) continue;
+      e.oeffnungen = [...(e.oeffnungen ?? []), { ...o, abstand_cm: Math.max(0, rest) }];
+    }
+  }
+  return aus;
+}
+
+/** Flächen eines Raums aus dem Umriss `eingang.punkte` (ohne Rücksicht auf einen gemessenen Boden). */
+function raumFlaechenGrundriss(eingang: RaumEingang): RaumFlaechen {
   const punkte = eingang.punkte.map((p) => ({ x: p.x, y: p.y }));
   const n = punkte.length >= 3 ? punkte.length : 0;
   const decke = deckeVon(eingang);
@@ -685,6 +799,9 @@ export function raumFlaechen(eingang: RaumEingang): RaumFlaechen {
       ...gemeinsam(key, name, wandPunkte, aussparungen, gespeichert.get(key)),
       art: "wand",
       kante: i,
+      grundrissKante: i,
+      kanteVon: { x: runde(a.x), y: runde(a.y) },
+      kanteBis: { x: runde(b.x), y: runde(b.y) },
       wandId,
       laenge_cm: runde(laenge),
       eigeneHoehe_cm: eigen,
@@ -723,5 +840,5 @@ export function raumFlaechen(eingang: RaumEingang): RaumFlaechen {
     })),
   };
 
-  return { boden, waende, decken, alle: [boden, ...waende, ...decken], kennwerte };
+  return { umriss: rundePunkte(punkte), bodenGemessen: false, boden, waende, decken, alle: [boden, ...waende, ...decken], kennwerte };
 }

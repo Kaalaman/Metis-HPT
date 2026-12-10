@@ -68,3 +68,20 @@ test("Grundlage neu übernimmt den Grundriss ohne Versatz; Planstarts und Diagon
   ]);
   assert.equal(diagonalPaare(6).length, 9);
 });
+
+test("Kantenzuordnung folgt eingefügten und gelöschten Ecken", async () => {
+  const { kantenNach } = await import("../src/views/raeume/logik.ts");
+  const a = neuesAufmass(rechteck);
+  assert.deepEqual(a.kanten, [0, 1, 2, 3]);
+  // Ecke auf Kante 1 eingefügt (Index 2)
+  const ein = [P(0, 0), P(400, 0), P(405, 150), P(400, 300), P(0, 300)];
+  assert.deepEqual(kantenNach(a, ein), [0, 1, 1, 2, 3]);
+  // Ecke vor der ersten eingefügt (Index 0): gehört zur letzten Kante
+  const vorn = [P(0, 150), P(0, 0), P(400, 0), P(400, 300), P(0, 300)];
+  assert.deepEqual(kantenNach(a, vorn), [3, 0, 1, 2, 3]);
+  // wieder löschen
+  assert.deepEqual(kantenNach({ ...a, punkte: ein, kanten: [0, 1, 1, 2, 3] }, rechteck), [0, 1, 2, 3]);
+  // altes Aufmaß ohne Liste, gleiche Eckenzahl: Kante j ↔ j
+  assert.deepEqual(kantenNach({ punkte: rechteck, grundlage: rechteck }, rechteck), [0, 1, 2, 3]);
+  assert.equal(kantenNach({ punkte: ein, grundlage: rechteck }, rechteck), undefined);
+});

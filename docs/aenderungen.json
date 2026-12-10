@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.14.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Räume: ein Modus „Fläche bearbeiten“",
+        "beschreibung": "Statt „Aussparung zeichnen“, „Aufmaß anlegen“ und „Umriss bearbeiten“ gibt es einen Knopf „Fläche bearbeiten“. Darin ist der Umriss direkt greifbar (das Aufmaß entsteht bei der ersten Änderung), Aussparungen lassen sich wählen und ändern, und ein Klick auf eine freie Stelle beginnt eine neue Aussparung. Außerhalb des Modus wird nur angezeigt. „Auf Grundriss zurücksetzen“ verwirft das Aufmaß.",
+        "art": "geaendert",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Räume: gemessener Boden zieht Wände, Decke und Rauminhalt mit",
+        "beschreibung": "Ist der Boden nachgemessen, ist er der Umriss des Raums: Wandlängen, Wandflächen, Decke, Raumfläche und Rauminhalt folgen ihm, auch in 3D. Fügt man im Boden eine Ecke ein, wird die Wand an dieser Kante zu zwei Wandflächen („Wand 3 · Teil 1“, „Teil 2“); Türen und Fenster kommen auf das passende Stück. Der Grundriss selbst bleibt unverändert.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      }
+    ]
+  },
+  {
     "version": "0.13.1",
     "datum": "2026-12-10",
     "eintraege": [
