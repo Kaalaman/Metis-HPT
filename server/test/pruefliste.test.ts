@@ -232,7 +232,7 @@ test("Änderungsprotokoll über HTTP: gesehen je Name, geräteübergreifend", as
 
 // ---------- Die echten Dateien im Repo ----------
 
-const LINK = /^#\/(|bibliothek|einstellungen|p\/\{projekt\}\/s\/\{stand\}\/(grundriss|installation|raum|material|modell|bibliothek))$/;
+const LINK = /^#\/(|bibliothek|einstellungen|p\/\{projekt\}\/s\/\{stand\}\/(grundriss|installation|raum|technik|material|modell|bibliothek))$/;
 
 test("docs/offene-punkte.json: lesbar, Kennungen eindeutig, Links passen zu den Routen der App", () => {
   const roh = JSON.parse(readFileSync(join(DOCS, OFFENE_PUNKTE_DATEI), "utf8")) as unknown[];

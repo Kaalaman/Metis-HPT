@@ -51,6 +51,8 @@ export interface SyncHub extends SyncHubHandle {
   meldeBibliothek(by: BibVon, aenderungen: readonly BibAenderung[]): void;
   /** Meldet, dass viele Datensätze auf einmal geändert wurden (Import): alle laden neu. */
   meldeBibliothekNeu(by: BibVon): void;
+  /** Meldet, dass sich Fotos der Bibliothek geändert haben: alle laden die Fotoliste neu. */
+  meldeBibFotos(by: BibVon): void;
   closeSave(saveId: string): void;
   closeAll(): void;
   /** Zählt nur die Kanäle der Speicherstände. */
@@ -474,11 +476,18 @@ export function createSyncHub(db: Db): SyncHub {
     broadcast(bib, () => text);
   }
 
+  function meldeBibFotos(by: BibVon): void {
+    if (bib.members.size === 0) return;
+    const text = JSON.stringify({ t: "bib-fotos", by } satisfies ServerMessage);
+    broadcast(bib, () => text);
+  }
+
   return {
     join,
     joinBibliothek,
     meldeBibliothek,
     meldeBibliothekNeu,
+    meldeBibFotos,
     bibliothekVerbindungen: () => bib.members.size,
     closeSave,
     closeAll() {

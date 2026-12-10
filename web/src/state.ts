@@ -12,7 +12,7 @@ import { normiereWerte, STANDARD_WERTE, waehrungsZeichen, type StandardWerte } f
 // ---------- Ansichten und Adresse ----------
 
 /** Reiter im geöffneten Speicherstand, in der Reihenfolge der Kopfzeile. */
-export const PROJEKT_REITER = ["grundriss", "installation", "raum", "material", "modell", "bibliothek"] as const;
+export const PROJEKT_REITER = ["grundriss", "installation", "raum", "technik", "material", "modell", "bibliothek"] as const;
 export type ProjektReiter = (typeof PROJEKT_REITER)[number];
 /** Alle Ansichten. "bibliothek" gibt es von der Startseite aus und als Reiter im Projekt. */
 export type AnsichtId = "start" | "einstellungen" | ProjektReiter;

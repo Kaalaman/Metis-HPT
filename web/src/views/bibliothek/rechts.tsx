@@ -1,4 +1,5 @@
 import { EinrichtungRechts } from "./einrichtung.tsx";
+import { BibFotoLeiste } from "../../ui/bib-fotoleiste.tsx";
 import { waehrung } from "../../state.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { UEBERGANG_KENNZEICHNUNG, UEBERGANGSWIDERSTAENDE, vorgabeWaermestrom, WAERMESTROM_NAME } from "../../../../shared/bauphysik/index.ts";
@@ -374,6 +375,7 @@ function MaterialRechts(p: { m: MaterialRecord }) {
       ))}
       <QuelleNeu onNeu={(q) => quellen((alt) => [...alt, q])} />
       <Klein>„Belegt“ nennt die Feldnamen, die die Quelle stützt, z. B. rohdichte_kg_m3, lambda_w_mk, mu_min, mu_max, sd_m, c_j_kgk, format, preis.</Klein>
+      <BibFotoLeiste art="material" id={m.id} />
     </P>
   );
 }
@@ -750,6 +752,7 @@ function AufbauRechts(p: { a: AufbauRecord }) {
         </Knopf>
       )}
       <Klein>Eine neue Schicht kommt ans Ende (innen bzw. oben) und lässt sich mit den Pfeilen verschieben.</Klein>
+      <BibFotoLeiste art="aufbau" id={a.id} />
     </P>
   );
 }

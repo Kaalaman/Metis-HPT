@@ -1,6 +1,6 @@
 # Metis-HPT – Hausplaner
 
-Web-App zum Planen eines Hauses: Grundriss, Installation, Räume, Verlegeplan und Material.
+Web-App zum Planen eines Hauses: Grundriss, Installation, Räume, Verlegeplan, Technik (Auslegung als Überschlag) und Material.
 Der Server läuft im Heimnetz in einem LXC-Container. Es gibt keine Anmeldung mit Passwort,
 jeder wählt nur einen Namen – deshalb nicht ins Internet freigeben.
 
@@ -34,6 +34,7 @@ Schnellweg im bestehenden Debian-Container: `scripts/install.sh` (Aktualisieren 
 | `shared/verlegeplan/` | Verlegeplan für Platten, Reststücke, Lattung, Schüttung |
 | `shared/mengen/` | Mengen je Material, Kosten aus Materialpreisen, Export als CSV/JSON |
 | `shared/installation/` | Elektro, Wasser, Fußbodenheizung, Lüftung: Katalog, Längen, Heizkreise, Auswertung |
+| `shared/auslegung/` | Reiter „Technik“: Heizlast, Heizkreise (Durchfluss, Druckverlust, Abgleich), Lüftung, PV – Überschlag, kein Nachweis |
 | `web/` | Oberfläche (Vite, TypeScript, Preact): Rahmen mit drei Spalten und die Ansichten unter `web/src/views/` |
 | `docs/` | `entwurf.html` (klickbarer Entwurf, maßgeblich für Aussehen und Plan), `INSTALL-LXC.md` |
 | `scripts/` | Installation, Aktualisierung und Sicherung im LXC |
@@ -94,6 +95,19 @@ Nach den ersten Tests ergänzt:
   `web/src/views/grundriss/kontext.ts`): Aktionen zum angeklickten Teil, Bedingungen und Maße, Tür/Fenster an der
   Klickstelle, Zeichenwerkzeuge und Verlauf im Leeren, Kette beenden beim Zeichnen; auch mit Menütaste/Umschalt+F10.
   Räume und Installation folgen.
+- Fotos (`shared/fotos.ts`, Ablage in `<DATA_DIR>/fotos`, Routen in `server/src/routes/fotos.ts`): an einer Fläche in
+  „Räume“ hinzufügen, mit vier Passpunkten ausrichten und perspektivisch entzerrt, maßstäblich und halbdurchsichtig in
+  der Flächenansicht zeigen – zur Dokumentation, wo Leitungen liegen (Rechnung in `shared/entzerrung.ts`, ohne
+  Objektivverzeichnung). Dazu Fotos an Material, Aufbau und Einrichtung in der Bibliothek. Bilder werden im Browser
+  verkleinert, sind nicht im Export und werden nach einem Tag ohne Verwendung beim Serverstart entfernt.
+- Reiter „Technik“ (`shared/auslegung/`, `web/src/views/technik/`) zwischen „Räume“ und „Material“, in Teilbereichen:
+  Heizlast je Raum (Transmission je Fläche mit „grenzt an“ und U-Wert aus Aufbau oder Eingabe, dazu Lüftung),
+  Heizung (Heizkreise aus der Installation: Wärmeabgabe, Leistung, Durchfluss, Druckverlust, Abgleich je Verteiler,
+  Vergleich mit der Heizlast), Lüftung (Luftmengen je Raum aus den Ventilen, Bilanz, Geschwindigkeit und Druckverlust
+  der Kanäle) und PV-Anlage (Modulraster je Dachfläche, kWp, Jahresertrag aus eingetragenem spezifischem Ertrag).
+  Überschlag zur Planung, kein Nachweis nach einer Norm; keine Vorgabewerte – fehlende Angaben werden genannt;
+  Ergebnisse vor Bestellung oder Ausführung fachlich prüfen lassen. Weitere Gewerke: Eintrag in `BEREICHE`
+  (`views/technik/logik.ts`) und ein Rechenkern in `shared/auslegung/`.
 - Bauphysik je Aufbau (`shared/bauphysik/`): U-Wert mit Rechenweg, auch für Gefache (oberer/unterer Grenzwert),
   sd, Masse, Wärmespeicherfähigkeit, Temperaturverlauf. Überschlägige Berechnung zur Planung, kein Nachweis;
   Wärmeübergangswiderstände aus Sekundärquelle und je Aufbau überschreibbar.

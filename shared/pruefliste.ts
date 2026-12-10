@@ -274,7 +274,7 @@ export function loeseLink(link: string | null | undefined, wahl: { projektId?: s
 }
 
 /** Muster für einen Reiter im geöffneten Speicherstand. */
-export function projektLink(reiter: "grundriss" | "installation" | "raum" | "material" | "modell" | "bibliothek"): string {
+export function projektLink(reiter: "grundriss" | "installation" | "raum" | "technik" | "material" | "modell" | "bibliothek"): string {
   return `#/p/{projekt}/s/{stand}/${reiter}`;
 }
 

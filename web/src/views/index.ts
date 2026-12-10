@@ -7,6 +7,7 @@ import { materialAnsicht } from "./material/index.tsx";
 import { platzhalterAnsicht } from "./platzhalter.tsx";
 import { raeumeAnsicht } from "./raeume/index.tsx";
 import { startAnsicht } from "./start.tsx";
+import { technikAnsicht } from "./technik/index.tsx";
 import type { Ansicht } from "./typ.ts";
 
 export type { Ansicht } from "./typ.ts";
@@ -33,6 +34,7 @@ export const ANSICHTEN: Record<AnsichtId, Ansicht> = {
   grundriss: grundrissAnsicht,
   installation: installationAnsicht,
   raum: raeumeAnsicht,
+  technik: technikAnsicht,
   material: materialAnsicht,
   modell: platzhalterAnsicht("modell", "3D-Modell", SPAETER),
   bibliothek: bibliothekAnsicht,

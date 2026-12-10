@@ -122,7 +122,7 @@ test("flaechenAusElementen: Aufbau, Verlegepläne mit Grund und das Merkmal „n
 
 test("Links der Prüfliste passen zur Routenlogik der App", () => {
   const wahl = { projektId: "proj 1", saveId: "stand/2" };
-  for (const reiter of ["grundriss", "installation", "raum", "material", "modell", "bibliothek"] as const) {
+  for (const reiter of ["grundriss", "installation", "raum", "technik", "material", "modell", "bibliothek"] as const) {
     const href = loeseLink(projektLink(reiter), wahl);
     assert.ok(href);
     const r = parseHash(href);

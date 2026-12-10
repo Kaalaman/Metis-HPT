@@ -12,7 +12,7 @@ import type { VerlegeregelRecord } from "./verlegeregeln.ts";
  * die für alle Projekte gilt:
  *   ws://<host>/ws?kanal=bibliothek&name=<Name, URL-kodiert>
  * Jede Oberfläche hält diese Verbindung zusätzlich und unabhängig vom geöffneten Projekt.
- * Dort gilt: Server → Client `bib-init`, `bib`, `bib-neu`, `peers`, `error`;
+ * Dort gilt: Server → Client `bib-init`, `bib`, `bib-neu`, `bib-fotos`, `peers`, `error`;
  * Client → Server nur `sel` mit Schlüsseln aus `bibSchluessel` (wer bearbeitet was).
  * Gespeichert wird die Bibliothek weiter über REST (shared/api.ts); der Kanal meldet nur.
  * Unbekannte Nachrichtentypen ignoriert der Client.
@@ -94,6 +94,8 @@ export type ServerMessage =
   | { t: "bib"; by: BibVon; aenderungen: BibAenderung[] }
   /** Bibliothek-Kanal: viele Datensätze auf einmal geändert (Import) – Bibliothek neu laden. */
   | { t: "bib-neu"; by: BibVon }
+  /** Bibliothek-Kanal: Fotos der Bibliothek geändert (shared/fotos.ts) – Fotoliste neu laden. */
+  | { t: "bib-fotos"; by: BibVon }
   | { t: "error"; cid: string | null; code: ErrorCode; message: string };
 
 export type ErrorCode = "bad_message" | "save_not_found" | "too_large" | "internal";

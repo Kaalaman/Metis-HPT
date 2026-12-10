@@ -1,4 +1,5 @@
 import { computed, signal } from "@preact/signals";
+import { BibFotoLeiste } from "../../ui/bib-fotoleiste.tsx";
 import {
   EINRICHTUNG_KATEGORIEN,
   EINRICHTUNG_MAX_CM,
@@ -301,6 +302,7 @@ export function EinrichtungRechts() {
         </label>
         <F key={`h${e.id}${e.version}`} label="Hinweis" value={e.hinweis ?? ""} maxLength={400} onCommit={(t) => setze({ hinweis: t.trim() || null })} />
         <Klein>Breite = entlang der Vorderseite, Tiefe = von der Rückseite (Wand) nach vorn. Höhe leer = in 3D eine Darstellungshöhe.</Klein>
+        <BibFotoLeiste art="einrichtung" id={e.id} />
       </P>
     </>
   );

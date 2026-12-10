@@ -29,7 +29,8 @@ starten: Erledigtes wird übersprungen, der Schlüssel bleibt erhalten. Die gesa
 zusätzlich in `/var/log/metis-hpt-install.log`.
 
 Später aktualisieren: `bash /opt/metis-hpt/scripts/update.sh`  
-Sichern: `bash /opt/metis-hpt/scripts/backup.sh`
+Sichern: `bash /opt/metis-hpt/scripts/backup.sh`  
+(Datenbank als `metis-<Zeit>.sqlite`, dazu neue Fotos aus `<DATA_DIR>/fotos` nach `<BACKUP_DIR>/fotos`.)
 
 ## Getestet / Nicht getestet
 
@@ -103,7 +104,7 @@ systemd-Unit, der Health-Check, `sqlite3 .backup` und das Aufräumen alter Siche
 - Start des Servers unter Linux, Systembenutzer, Rechte am Datenordner
 - die systemd-Unit, jede einzelne Härtungs-Zeile, Autostart, Neustart bei Fehler
 - Update-Ablauf
-- Sicherung mit `sqlite3 .backup`, Rücksicherung, `vzdump`
+- Sicherung mit `sqlite3 .backup` und Kopie des Fotoordners, Rücksicherung, `vzdump`
 - Netzwerk- und Firewall-Einstellungen in Proxmox
 - Betrieb hinter einem Reverse-Proxy
 

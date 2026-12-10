@@ -1,5 +1,65 @@
 [
   {
+    "version": "0.28.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Neuer Reiter „Technik“: Auslegung als Überschlag",
+        "beschreibung": "Zwischen „Räume“ und „Material“ gibt es den Reiter „Technik“ mit den Teilbereichen Heizlast, Heizung, Lüftung und PV-Anlage (links wählbar; weitere Gewerke lassen sich ergänzen). Alles ist ein Überschlag zur Planung, kein Nachweis nach einer Norm – das steht in jedem Teilbereich, zusammen mit dem, was nicht enthalten ist. Es gibt keine Vorgabewerte: Fehlt eine Angabe, wird nicht gerechnet, sondern genannt, was fehlt. Die Eingaben liegen im Speicherstand und werden live abgeglichen.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/technik"
+      },
+      {
+        "titel": "Technik: Heizlast je Raum",
+        "beschreibung": "Je Raum: Wärmestrom durch jede Fläche (U · A · Temperaturunterschied) plus Lüftung (0,335 Wh/(m³K) · Luftwechsel · Volumen · Temperaturunterschied). Flächen, Volumen, Türen und Fenster kommen aus dem Reiter „Räume“, der U-Wert aus dem Aufbau der Fläche oder als eigener Wert. Neu einzutragen: je Fläche, woran sie grenzt (Außenluft, Erdreich, unbeheizter oder beheizter Raum), Innentemperatur und Luftwechsel je Raum, Außentemperatur, U-Werte für Fenster und Türen. Gerechnet wird mit lichten Innenflächen, ohne Wärmebrücken.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/technik"
+      },
+      {
+        "titel": "Technik: Heizung – Heizkreise, Durchfluss, Druckverlust, Abgleich",
+        "beschreibung": "Die Heizkreise aus dem Reiter „Installation“ (Fläche, Verlegeabstand, Rohrlänge mit Zuleitung) werden nicht noch einmal erfasst. Je Kreis: Wärmeabgabe je m² = k · (mittlere Heizwassertemperatur − Raumtemperatur), Leistung, Durchfluss aus Leistung und Spreizung, Druckverlust aus der Rohrreibung; je Verteiler der ungünstigste Kreis und der Druck, den die anderen abdrosseln müssen; je Raum Leistung der Kreise gegen die Heizlast. Einzutragen: Vorlauf, Rücklauf, Innendurchmesser des Rohrs und k (Angabe des Herstellers), wahlweise je Kreis. Rechenweg nach der eigenen Tabelle „Heizung.xlsx“; anders als dort wird ab Re 2300 turbulent gerechnet.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/technik"
+      },
+      {
+        "titel": "Technik: Lüftung – Luftmengen, Bilanz, Kanäle",
+        "beschreibung": "Aus den Zuluft- und Abluftventilen der Installation (Volumenstrom am Ventil): Luftmengen und Luftwechsel je Raum, Bilanz Zuluft gegen Abluft. Je Kanal, der an einem Ventil endet: Volumenstrom, Luftgeschwindigkeit und Druckverlust aus der Rohrreibung über die gezeichnete Länge; Außenluft und Fortluft führen die Summe. Einzutragen: Innenmaße runder und flacher Kanäle und die höchste gewünschte Luftgeschwindigkeit. Verzweigte Netze, Bögen und Einbauten sind nicht enthalten.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/technik"
+      },
+      {
+        "titel": "Technik: PV-Anlage – Modulbelegung, Leistung, Ertrag",
+        "beschreibung": "Je Dachfläche ein Rechteck mit Rand, Modulmaßen, Fuge und Lage (hochkant/quer): Raster und Modulzahl, Leistung in kWp und Jahresertrag aus dem eingetragenen spezifischen Ertrag (kWh je kWp). Die Modulzahl lässt sich auch fest eintragen. Einstrahlung, Hindernisse und Verschattung sind nicht enthalten.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/technik"
+      }
+    ]
+  },
+  {
+    "version": "0.27.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Räume: Fotos an Wand, Boden und Decke – entzerrt und maßstäblich",
+        "beschreibung": "In den Eigenschaften einer Fläche gibt es den Abschnitt „Fotos“: Foto hinzufügen (am Handy/Tablet auch direkt mit der Kamera), dann „Ausrichten“: Vier Marken im Foto auf vier Punkte der Fläche ziehen – meist die Wandecken, sonst Tür- oder Fensterecken bzw. eingetragene Maße. Das Foto wird perspektivisch entzerrt und liegt maßstäblich und halbdurchsichtig in der Flächenansicht unter Aussparungen und Maßen. So bleibt dokumentiert, wo Kabel und Rohre vor dem Verputzen liegen. Deckkraft und Sichtbarkeit je Foto, Titel und Notiz, Vorschau der Entzerrung mit dem Umriss und den Öffnungen aus dem Grundriss zum Vergleich.",
+        "art": "neu",
+        "link": null
+      },
+      {
+        "titel": "Bibliothek: Fotos an Materialien, Aufbauten und Einrichtung",
+        "beschreibung": "Material, Aufbau und Einrichtungsgegenstand haben in den Eigenschaften einen Abschnitt „Fotos“ (z. B. Produktfoto, Plattenkante). Änderungen erscheinen bei allen sofort.",
+        "art": "neu",
+        "link": "#/bibliothek"
+      },
+      {
+        "titel": "Fotos werden auf dem Server abgelegt",
+        "beschreibung": "Fotos werden im Browser verkleinert (längste Kante 2560 Pixel) und liegen im Datenordner unter „fotos“. Nicht mehr verwendete Dateien entfernt der Server beim Start nach einem Tag. Das Sicherungsskript kopiert den Ordner mit. Projekt- und Bibliotheksdateien (Export) enthalten die Bilder nicht.",
+        "art": "geaendert",
+        "link": null
+      }
+    ]
+  },
+  {
     "version": "0.26.0",
     "datum": "2026-12-10",
     "eintraege": [

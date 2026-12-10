@@ -751,5 +751,140 @@
     "beschreibung": "Die Zeichen (Kissen, Lehnen, Becken, Kochstellen …) sind nach Anteilen der Maße gezeichnet (shared/einrichtung.ts, symbolPfad), nicht nach Norm-Planzeichen. Aussehen von Zeichen, Möbelliste beim Werkzeug und Reiter „Einrichtung“ ist im klickbaren Entwurf noch nicht festgehalten. Im Browser geprüft: Liste, Bearbeiten, Setzen, Drehen, Verschieben, 3D-Höhe; nicht geprüft: Live-Abgleich mit zwei Fenstern, Import/Export über die Oberfläche, Firefox und Safari.",
     "link": "#/p/{projekt}/s/{stand}/grundriss",
     "seit_version": "0.25.0"
+  },
+  {
+    "id": "fotos-entzerrung-grenzen",
+    "titel": "Foto-Entzerrung: nur die Ebene der Fläche, ohne Objektivverzeichnung",
+    "art": "einschraenkung",
+    "bereich": "Räume",
+    "beschreibung": "Entzerrt wird mit einer Homographie aus vier Passpunkten (shared/entzerrung.ts). Was vor der Wand liegt (Dosen, Rohre auf Putz), ist perspektivisch versetzt; die Verzeichnung des Objektivs (besonders Weitwinkel/Ultraweitwinkel am Handy) wird nicht herausgerechnet, gerade Kanten am Bildrand können leicht gebogen bleiben. Lagen aus dem Foto sind deshalb Anhaltswerte, kein Aufmaß – vor dem Bohren nachmessen.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.27.0"
+  },
+  {
+    "id": "fotos-nicht-im-export",
+    "titel": "Fotos sind nicht in Projekt- und Bibliotheksdateien",
+    "art": "einschraenkung",
+    "bereich": "Betrieb",
+    "beschreibung": "Der Export enthält die foto-Elemente bzw. keine Bibliotheksfotos, aber nicht die Bilddateien. Auf einem anderen Server eingelesen fehlen die Bilder (Hinweis „Bilddatei fehlt“). Gesichert werden die Bilder nur über den Datenordner (scripts/backup.sh kopiert <DATA_DIR>/fotos mit; im LXC nicht ausprobiert).",
+    "link": "#/",
+    "seit_version": "0.27.0"
+  },
+  {
+    "id": "fotos-ohne-bezug",
+    "titel": "Fotos einer Fläche, die es nicht mehr gibt, sind unsichtbar",
+    "art": "offen",
+    "bereich": "Räume",
+    "beschreibung": "Ein Foto hängt an Geschoss, Raum-Kennung und Fläche (z. B. wand:<Wand-id>). Wird die Wand gelöscht oder geteilt, ist das Foto nirgends mehr zu sehen, bleibt aber gespeichert (und seine Datei auf dem Server). Offen: Übersicht aller Fotos des Speicherstands mit Neuzuordnung, Fotos an Grundriss- und Installationselementen.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.27.0"
+  },
+  {
+    "id": "fotos-browser-pruefung",
+    "titel": "Fotos: im Browser nur teilweise geprüft",
+    "art": "pruefen",
+    "bereich": "Räume",
+    "beschreibung": "Geprüft in Chromium mit einem künstlich schräg aufgenommenen Wandbild: Hochladen, Marken ziehen, Zuordnung zu Tür-/Umrissecken, Vorschau, Anzeige in der Flächenansicht, Bibliotheksfoto. Nicht geprüft: echte Handyfotos (Lage aus den Kameradaten, HEIC vom iPhone), Kamera direkt am Handy/Tablet, Bedienung mit dem Finger, zwei Fenster gleichzeitig, Firefox und Safari, große Wände (Rechenzeit beim ersten Öffnen etwa 1 s).",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.27.0"
+  },
+  {
+    "id": "fotos-aufnahmedatum-dateidatum",
+    "titel": "Festlegung bestätigen: Aufnahmedatum = Dateidatum",
+    "art": "pruefen",
+    "bereich": "Räume",
+    "beschreibung": "Als Aufnahmezeit gilt das Änderungsdatum der Datei auf dem Gerät; die Kameradaten (EXIF) werden nicht ausgelesen und beim Verkleinern entfernt (auch GPS). Bei Fotos, die erst kopiert oder per Messenger geschickt wurden, stimmt das Datum deshalb nicht.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.27.0"
+  },
+  {
+    "id": "technik-fachliche-freigabe",
+    "titel": "Technik: alle Ergebnisse sind Überschlag – fachliche Freigabe nötig",
+    "art": "einschraenkung",
+    "bereich": "Technik",
+    "beschreibung": "Heizlast, Heizkreise, Lüftung und PV im Reiter „Technik“ sind Überschläge zur Planung und kein Nachweis nach einer Norm (z. B. DIN EN 12831, DIN EN 1264, DIN 1946-6). Vor Bestellung oder Ausführung von einer Fachperson prüfen und freigeben lassen. Die Rechenwege stehen im Kopf der Dateien in shared/auslegung/.",
+    "link": "#/p/{projekt}/s/{stand}/technik",
+    "seit_version": "0.28.0"
+  },
+  {
+    "id": "technik-stoffwerte-luft",
+    "titel": "Technik: Stoffwerte der Luft ohne geprüfte Quelle",
+    "art": "pruefen",
+    "bereich": "Technik",
+    "beschreibung": "Dichte 1,2 kg/m³, spezifische Wärmekapazität 1005 J/(kg·K) (daraus 0,335 Wh/(m³K) für den Lüftungswärmeverlust) und kinematische Viskosität 15 · 10⁻⁶ m²/s sind übliche Rechenwerte für etwa 20 °C, nicht aus einer Norm oder einem Tabellenwerk belegt und nicht temperatur- oder höhenabhängig gerechnet (shared/auslegung/heizlast.ts, lueftung.ts).",
+    "link": "#/p/{projekt}/s/{stand}/technik",
+    "seit_version": "0.28.0"
+  },
+  {
+    "id": "technik-stoffwerte-wasser",
+    "titel": "Technik: Stoffwerte von Wasser ohne geprüfte Quelle",
+    "art": "pruefen",
+    "bereich": "Technik",
+    "beschreibung": "Für Durchfluss und Druckverlust der Heizkreise: Dichte 996 kg/m³, spezifische Wärmekapazität 4180 J/(kg·K), dynamische Viskosität 0,0008 Pa·s – gerundete Literaturwerte für etwa 30 °C ohne Beleg, nicht temperaturabhängig. Die eigene Tabelle „Heizung.xlsx“ rechnet mit 995 kg/m³, 4186 J/(kg·K) und 0,001 Pa·s; im laminaren Bereich ist der Druckverlust dort entsprechend etwa ein Viertel höher (shared/auslegung/heizung.ts).",
+    "link": "#/p/{projekt}/s/{stand}/technik",
+    "seit_version": "0.28.0"
+  },
+  {
+    "id": "technik-rohrreibung-formeln",
+    "titel": "Technik: Formeln der Rohrreibung ohne geprüfte Quelle",
+    "art": "pruefen",
+    "bereich": "Technik",
+    "beschreibung": "Druckverlust nach Darcy-Weisbach mit λ = 64/Re (laminar, Re < 2300) und λ = 0,3164/Re^0,25 (Blasius, glattes Rohr) – Lehrbuchwissen, hier ohne geprüfte Quelle. Zwischen Re 2300 und 4000 wird wie turbulent gerechnet und „Übergang“ angezeigt. Rauigkeit (gewellte Lüftungsrohre), Bögen, Abzweige und Einbauten fehlen; der tatsächliche Druckverlust liegt höher (shared/auslegung/stroemung.ts).",
+    "link": "#/p/{projekt}/s/{stand}/technik",
+    "seit_version": "0.28.0"
+  },
+  {
+    "id": "technik-heizlast-innenmasse",
+    "titel": "Technik: Heizlast mit lichten Innenflächen, ohne Wärmebrücken",
+    "art": "einschraenkung",
+    "bereich": "Technik",
+    "beschreibung": "Die Flächen der Heizlast sind die lichten Innenflächen aus dem Reiter „Räume“; Wandquerschnitte an Ecken und Deckenauflagern und Wärmebrücken fehlen, ebenso ein Aufheizzuschlag. Das Ergebnis liegt dadurch eher zu niedrig. Der U-Wert aus dem Aufbau enthält die Übergangswiderstände gegen Außenluft, auch wenn die Fläche an Erdreich oder einen Raum grenzt. Erdberührte Bauteile werden mit einer eingetragenen Erdreichtemperatur wie jede andere Fläche gerechnet.",
+    "link": "#/p/{projekt}/s/{stand}/technik",
+    "seit_version": "0.28.0"
+  },
+  {
+    "id": "technik-heizlast-grenzt-an-von-hand",
+    "titel": "Technik: „grenzt an“ wird je Fläche von Hand festgelegt",
+    "art": "offen",
+    "bereich": "Technik",
+    "beschreibung": "Das Programm erkennt nicht, ob eine Wand, ein Boden oder eine Decke an Außenluft, Erdreich oder einen anderen Raum grenzt. Die Angabe wird je Fläche eingetragen (oder für alle offenen Flächen eines Raums auf einmal). Grenzen zwei beheizte Räume mit verschiedenen Temperaturen aneinander, muss die Temperatur der anderen Seite in beiden Räumen eingetragen werden. Gelöschte Räume hinterlassen ihre Eingaben (Elemente vom Typ ausl_raum) im Speicherstand.",
+    "link": "#/p/{projekt}/s/{stand}/technik",
+    "seit_version": "0.28.0"
+  },
+  {
+    "id": "technik-heizung-k-herstellerwert",
+    "titel": "Technik: Wärmeabgabe k der Flächenheizung ist eine Eingabe",
+    "art": "einschraenkung",
+    "bereich": "Technik",
+    "beschreibung": "Die Leistung eines Heizkreises wird mit k · (mittlere Heizwassertemperatur − Raumtemperatur) gerechnet. k hängt von System, Verlegeabstand, Überdeckung und Bodenbelag ab und wird nicht aus dem Bodenaufbau ermittelt – Wert aus den Unterlagen des Herstellers eintragen. Nicht enthalten: Wärmeabgabe nach unten, Prüfung der Oberflächentemperatur, Einstellwerte der Ventile, Pumpenauswahl. Der Verteiler eines Kreises ist der nächstgelegene Heizkreisverteiler am Anschluss des Kreises.",
+    "link": "#/p/{projekt}/s/{stand}/technik",
+    "seit_version": "0.28.0"
+  },
+  {
+    "id": "technik-lueftung-kein-netz",
+    "titel": "Technik: Lüftung rechnet nur Kanäle, die an einem Ventil enden",
+    "art": "einschraenkung",
+    "bereich": "Technik",
+    "beschreibung": "Ein Kanal bekommt den Volumenstrom des Ventils an seinem Ende (höchstens 2 cm daneben im Plan); mehrere Kanäle an einem Ventil teilen ihn gleichmäßig. Sammelkanäle und Abzweige werden nicht durchgerechnet. Die Innenmaße gelten je Form für alle Kanäle; flache Kanäle zählen als Rechteck. Soll-Luftmengen je Raum (Lüftungskonzept) gibt das Programm nicht vor.",
+    "link": "#/p/{projekt}/s/{stand}/technik",
+    "seit_version": "0.28.0"
+  },
+  {
+    "id": "technik-pv-ertrag-eingabe",
+    "titel": "Technik: PV-Ertrag aus eingetragenem spezifischem Ertrag",
+    "art": "einschraenkung",
+    "bereich": "Technik",
+    "beschreibung": "Der Jahresertrag ist Leistung · spezifischer Ertrag (kWh je kWp und Jahr), den der Nutzer für Standort, Ausrichtung und Neigung einträgt; das Programm kennt keine Einstrahlungsdaten. Dachflächen sind eigene Rechtecke ohne Bezug zum Grundriss; Dachfenster, Kamine, Verschattung, vorgeschriebene Abstände, Statik und Stringplanung fehlen.",
+    "link": "#/p/{projekt}/s/{stand}/technik",
+    "seit_version": "0.28.0"
+  },
+  {
+    "id": "technik-browserpruefung",
+    "titel": "Technik: Stand der Prüfung im Browser",
+    "art": "offen",
+    "bereich": "Technik",
+    "beschreibung": "Im Browser geprüft (Chromium, Testdaten): Reiter, alle vier Teilbereiche, Eingaben und Ergebnisse, Sammelauswahl „grenzt an“, Anlegen einer Dachfläche. Nicht geprüft: Live-Abgleich mit zwei Fenstern, schmale Bildschirme und Handy, Firefox und Safari, Heizkreise im Muster „Schnecke“, U-Wert aus einem Aufbau der Bibliothek an echten Flächen (in den Testdaten hatte keine Fläche einen Aufbau). Der Reiter ist im klickbaren Entwurf docs/entwurf.html noch nicht festgehalten.",
+    "link": "#/p/{projekt}/s/{stand}/technik",
+    "seit_version": "0.28.0"
   }
 ]

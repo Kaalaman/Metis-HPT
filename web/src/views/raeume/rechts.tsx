@@ -49,6 +49,7 @@ import {
 } from "./logik.ts";
 
 import { RichtungAusLinieKnopf, SystemEinstellungen, SystemErgebnisAnzeige } from "./system.tsx";
+import { FotoAbschnitt } from "./fotos.tsx";
 import { abweichendeMasse, bedingungName, kantenLaenge, massName, massZuDiagonale, massZuEcke, massZuKante, pruefeAussparungen, randAbstand, richtungVon } from "../../../../shared/raum/aussparung.ts";
 import type { AussparungData, FlaechenRand } from "../../../../shared/raum/model.ts";
 import {
@@ -727,6 +728,7 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
         <summary>Rechteckige Aussparung anlegen</summary>
         <AussparungNeu f={f} />
       </details>
+      <FotoAbschnitt f={f} />
     </P>
   );
 }

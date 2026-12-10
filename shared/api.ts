@@ -62,6 +62,20 @@ import type { Verlegeregel } from "./verlegeregeln.ts";
  *   DELETE /api/einrichtung/:id                → 204 (gesetzte Möbel im Grundriss bleiben, sie sind Kopien)
  *   POST   /api/einrichtung/:id/duplicate      → EinrichtungRecord (neue Kennung, Name + " (Kopie)")
  *
+ * Fotos (shared/fotos.ts). Dateien unter <DATA_DIR>/fotos, unveränderlich; nicht mehr verwendete
+ * räumt der Server beim Start auf (nach 24 h, siehe server/src/store/fotos.ts).
+ *   POST   /api/fotos                          FotoHochladen (Base64, im Browser verkleinert) → 201 FotoDto
+ *   GET    /api/fotos/:id                      → FotoDto
+ *   GET    /api/fotos/:id/bild                 → Bilddatei (JPEG/PNG/WebP)
+ *   GET    /api/fotos/:id/vorschau             → Vorschaubild
+ *   GET    /api/bibliothek/fotos               → BibFotoDto[] (alle Fotos der Bibliothek)
+ *   POST   /api/bibliothek/fotos               { fotoId, art, bibId, titel? } → 201 BibFotoDto
+ *   PATCH  /api/bibliothek/fotos/:fotoId       { titel } → BibFotoDto
+ *   DELETE /api/bibliothek/fotos/:fotoId       → 204
+ *   Änderungen an Fotos der Bibliothek meldet der Bibliothek-Kanal mit `bib-fotos`. Fotos im
+ *   Speicherstand sind Elemente vom Typ `foto` und laufen über den Live-Abgleich.
+ *   Projektdateien (Export) enthalten die `foto`-Elemente, aber NICHT die Bilddateien.
+ *
  * Startseite: Prüfliste und Änderungsprotokoll (Typen in shared/pruefliste.ts)
  *   GET    /api/pruefliste                     → PrueflisteDto (docs/offene-punkte.json + Stand "geprüft" aller Punkte)
  *   PUT    /api/pruefliste/status              PruefStatusEingabe { id, geprueft, notiz?, merkmal? } → PruefStatus

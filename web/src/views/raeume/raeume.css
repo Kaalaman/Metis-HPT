@@ -124,3 +124,32 @@ svg.rm-edit.rm-klick .rm-umriss-hit,svg.rm-edit.rm-klick .rm-linie-hit{pointer-e
 .rm-flaeche-canvas{padding:0;position:relative;min-height:360px;overflow:hidden}
 .rm-werkzeuge{display:inline-flex;gap:2px}
 .rm-werkzeuge .btn .gr-taste{margin-left:4px;opacity:.6;font-size:.85em}
+
+/* Fotos an einer Fläche: Vorschaubilder rechts, Schicht in der Flächenansicht, Ausrichten in der Mitte */
+.rm-foto-leiste{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.rm-foto-vs{position:relative;padding:0;border:2px solid var(--line);border-radius:6px;overflow:hidden;background:var(--faint);cursor:pointer;aspect-ratio:4/3}
+.rm-foto-vs img{display:block;width:100%;height:100%;object-fit:cover}
+.rm-foto-vs.on{border-color:var(--primary)}
+.rm-foto-vs.aus img{opacity:.45}
+.rm-foto-marke-offen{position:absolute;right:3px;top:3px;width:9px;height:9px;border-radius:50%;background:var(--g-el);box-shadow:0 0 0 2px var(--surface)}
+.rm-deckkraft{display:flex;align-items:center;gap:8px;font-size:calc(13px*var(--fs))}
+.rm-deckkraft input{flex:1;accent-color:var(--primary)}
+.rm-deckkraft .n{color:var(--muted);min-width:3.5em;text-align:right}
+.canvas svg image.rm-foto{pointer-events:none}
+.rm-foto-aus{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;flex:1;min-height:0;padding:8px 14px 12px}
+.rm-foto-pane{display:flex;flex-direction:column;min-height:300px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--faint)}
+.rm-foto-werkzeuge{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--surface)}
+.rm-foto-werkzeuge .cap{margin-right:auto}
+.rm-foto-svg{flex:1;min-height:0;width:100%;touch-action:none;user-select:none}
+.rm-foto-viereck{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;pointer-events:none;filter:drop-shadow(0 0 1px #000)}
+.rm-foto-marke{cursor:grab}
+.rm-foto-marke circle{fill:none;stroke:currentColor;stroke-width:2.5;vector-effect:non-scaling-stroke}
+.rm-foto-marke circle.hit{fill:transparent;stroke:none}
+.rm-foto-marke line{stroke:currentColor;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.rm-foto-marke text{fill:currentColor;font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:3px;vector-effect:non-scaling-stroke}
+.rm-foto-marke.on circle:not(.hit){stroke-width:4}
+.rm-foto-kontrolle{fill:none;stroke:#e4007c;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.rm-foto-pp{stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.rm-marke-farbe{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.rm-pp-kopf{font-size:calc(13px*var(--fs));font-weight:500}
+.rm-pp.on{background:var(--faint);border-radius:6px;padding:4px}

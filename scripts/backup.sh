@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Metis-HPT Hausplaner – Sicherung der Datenbank.
+# Metis-HPT Hausplaner – Sicherung der Datenbank und der Fotos.
 #
 # Aufruf als root im Container:   bash /opt/metis-hpt/scripts/backup.sh
 # Der Dienst darf dabei laufen.
@@ -80,6 +80,19 @@ main() {
   fi
   mv "$tmp" "$target"
   printf 'Sicherung geschrieben: %s (%s Bytes)\n' "$target" "$(stat -c %s "$target")"
+
+  # Fotos (seit 0.27.0): Dateien unter $DATA_DIR/fotos ändern sich nie. Deshalb nur neue dazukopieren
+  # (-n überschreibt nichts); was der Server als unbenutzt entfernt, bleibt in der Sicherung liegen.
+  # Gilt für alle Sicherungen gemeinsam und wird von BACKUP_KEEP nicht aufgeräumt.
+  if [ -d "$DATA_DIR/fotos" ]; then
+    if [ "$(id -u)" -eq 0 ]; then
+      install -d -o "$APP_USER" -g "$APP_USER" -m 750 "$BACKUP_DIR/fotos"
+    else
+      mkdir -p "$BACKUP_DIR/fotos"
+    fi
+    as_owner find "$DATA_DIR/fotos" -maxdepth 1 -type f ! -name '*.teil' -exec cp -p -n -t "$BACKUP_DIR/fotos" -- {} +
+    printf 'Fotos gesichert nach %s (%s Dateien)\n' "$BACKUP_DIR/fotos" "$(find "$BACKUP_DIR/fotos" -maxdepth 1 -type f | wc -l)"
+  fi
 
   if [ "$BACKUP_KEEP" -gt 0 ]; then
     # Dateinamen enthalten nur Datum und Uhrzeit, deshalb ist die Namensreihenfolge die Zeitreihenfolge.

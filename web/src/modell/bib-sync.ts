@@ -33,6 +33,7 @@ import {
  * neu. Gespeichert wird weiter über REST; hier kommen nur die Meldungen an:
  *  - `bib`: gespeicherte Datensätze bzw. Löschungen → die Stores spielen sie ein,
  *  - `bib-neu`: Import → die Stores laden neu,
+ *  - `bib-fotos`: Fotos der Bibliothek geändert → modell/bib-fotos.ts lädt die Fotoliste neu,
  *  - `peers`: wer welchen Datensatz gerade ausgewählt hat.
  * Die Logik dazu steht in bib-abgleich.ts.
  */
@@ -101,6 +102,12 @@ interface Empfaenger {
 }
 
 const empfaenger: Empfaenger[] = [];
+
+/** Wer bei `bib-fotos` (und nach dem Verbinden) die Fotos der Bibliothek neu laden will. */
+const fotoEmpfaenger: (() => void)[] = [];
+export function beiBibFotos(fn: () => void): void {
+  fotoEmpfaenger.push(fn);
+}
 
 export interface Abgleicher<T extends Versioniert> {
   /** Vor dem Laden der ganzen Liste rufen. */
@@ -201,6 +208,7 @@ function aufNachricht(msg: ServerMessage): void {
       const wieder = warVerbunden;
       warVerbunden = true;
       for (const e of empfaenger) e.neuLaden(wieder);
+      for (const f of fotoEmpfaenger) f();
       break;
     }
     case "peers":
@@ -211,6 +219,9 @@ function aufNachricht(msg: ServerMessage): void {
       for (const e of empfaenger) e.aenderungen(msg.aenderungen, msg.by, eigene);
       break;
     }
+    case "bib-fotos":
+      for (const f of fotoEmpfaenger) f();
+      break;
     case "bib-neu":
       // Der eigene Import lädt selbst neu.
       if (msg.by.clientId != null && msg.by.clientId === selfSignal.peek()?.clientId) break;

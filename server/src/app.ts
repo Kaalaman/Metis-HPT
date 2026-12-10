@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import fastifyStatic from "@fastify/static";
 import fastifyWebsocket from "@fastify/websocket";
 import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
@@ -12,6 +12,8 @@ import { projectRoutes } from "./routes/projects.ts";
 import { prueflisteRoutes } from "./routes/pruefliste.ts";
 import { todoRoutes } from "./routes/todo.ts";
 import { einrichtungRoutes } from "./routes/einrichtung.ts";
+import { fotoRoutes } from "./routes/fotos.ts";
+import { raeumeFotosAuf } from "./store/fotos.ts";
 import { verlegeregelnRoutes } from "./routes/verlegeregeln.ts";
 import { wsRoutes } from "./routes/ws.ts";
 import { importSeed } from "./seed.ts";
@@ -99,6 +101,15 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     }
   }
 
+  // Fotos liegen neben der Datenbank. Nicht mehr verwendete Dateien beim Start entfernen.
+  const fotoOrdner = join(dirname(db.path), "fotos");
+  try {
+    const weg = raeumeFotosAuf(db, fotoOrdner);
+    if (weg.fotos > 0 || weg.dateien > 0 || weg.bibVerknuepfungen > 0) app.log.info(weg, "Nicht mehr verwendete Fotos entfernt");
+  } catch (error) {
+    app.log.error(error, "Aufräumen der Fotos fehlgeschlagen");
+  }
+
   app.get("/api/health", async (): Promise<HealthDto> => ({
     ok: true,
     version: pkg.version,
@@ -112,6 +123,7 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     await verlegeregelnRoutes(scope, ctx);
     await einrichtungRoutes(scope, ctx);
     await todoRoutes(scope, ctx);
+    await fotoRoutes(scope, ctx, { ordner: fotoOrdner });
     await prueflisteRoutes(scope, ctx, { docsDir: options.docsDir ?? resolve(ROOT_DIR, "docs"), version: pkg.version });
     await wsRoutes(scope, ctx);
   });

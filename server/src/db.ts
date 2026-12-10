@@ -164,6 +164,31 @@ const MIGRATIONS: readonly string[] = [
      erledigt_von TEXT,
      erledigt_am  TEXT
    );`,
+
+  // 8: Fotos (shared/fotos.ts). Die Bilddateien liegen in <DATA_DIR>/fotos, hier nur die Angaben;
+  //    eine Datei ändert sich nie. Verwendet werden Fotos von `foto`-Elementen (Speicherstand) und
+  //    in bib_fotos (Datensätze der Bibliothek). Nicht mehr verwendete Dateien räumt der Server auf.
+  `CREATE TABLE IF NOT EXISTS fotos (
+     id             TEXT PRIMARY KEY,
+     mime           TEXT NOT NULL,
+     breite         INTEGER NOT NULL,
+     hoehe          INTEGER NOT NULL,
+     bytes          INTEGER NOT NULL,
+     dateiname      TEXT NOT NULL DEFAULT '',
+     aufgenommen_am TEXT,
+     created_by     TEXT NOT NULL,
+     created_at     TEXT NOT NULL
+   );
+
+   CREATE TABLE IF NOT EXISTS bib_fotos (
+     foto_id    TEXT PRIMARY KEY REFERENCES fotos(id) ON DELETE CASCADE,
+     art        TEXT NOT NULL,
+     bib_id     TEXT NOT NULL,
+     titel      TEXT NOT NULL DEFAULT '',
+     created_by TEXT NOT NULL,
+     created_at TEXT NOT NULL
+   );
+   CREATE INDEX IF NOT EXISTS bib_fotos_ziel ON bib_fotos(art, bib_id);`,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

@@ -12,6 +12,7 @@ import type { Einrichtung, EinrichtungRecord } from "../../shared/einrichtung.ts
 import type { Verlegeregel, VerlegeregelRecord } from "../../shared/verlegeregeln.ts";
 import type { AenderungenDto, PrueflisteDto, PruefStatus, PruefStatusEingabe } from "../../shared/pruefliste.ts";
 import type { TodoAenderung, TodoDto } from "../../shared/todo.ts";
+import type { BibFotoArt, BibFotoDto, FotoDto, FotoHochladen } from "../../shared/fotos.ts";
 import { nutzerName } from "./state.ts";
 
 /**
@@ -286,3 +287,13 @@ export const createTodo = (text: string) => ruf<TodoDto>("POST", "/api/todo", { 
 export const updateTodo = (id: string, aenderung: TodoAenderung) => ruf<TodoDto>("PUT", `/api/todo/${e(id)}`, aenderung);
 export const deleteTodo = (id: string) => ruf<void>("DELETE", `/api/todo/${e(id)}`);
 export const deleteErledigteTodos = () => ruf<{ geloescht: number }>("DELETE", "/api/todo/erledigte");
+
+// ---------- Fotos (shared/fotos.ts) ----------
+
+export const ladeFotoHoch = (daten: FotoHochladen) => ruf<FotoDto>("POST", "/api/fotos", daten);
+/** Adresse der Bilddatei bzw. des Vorschaubildes (für <img> und zum Öffnen in einem neuen Fenster). */
+export const fotoUrl = (id: string, groesse: "bild" | "vorschau" = "bild") => `/api/fotos/${e(id)}/${groesse}`;
+export const listBibFotos = () => ruf<BibFotoDto[]>("GET", "/api/bibliothek/fotos");
+export const verknuepfeBibFoto = (daten: { fotoId: string; art: BibFotoArt; bibId: string; titel?: string }) => ruf<BibFotoDto>("POST", "/api/bibliothek/fotos", daten);
+export const aendereBibFoto = (fotoId: string, titel: string) => ruf<BibFotoDto>("PATCH", `/api/bibliothek/fotos/${e(fotoId)}`, { titel });
+export const loescheBibFoto = (fotoId: string) => ruf<void>("DELETE", `/api/bibliothek/fotos/${e(fotoId)}`);

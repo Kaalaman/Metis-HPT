@@ -1,0 +1,39 @@
+/* Technik – Ergänzungen zu styles.css, nur mit den vorhandenen Variablen.
+   styles.css wird im Bundle NACH dieser Datei eingebunden: Regeln, die Basisklassen
+   überschreiben, haben deshalb bewusst eine höhere Spezifität (.tk-… davor). */
+
+/* Mittlere Spalte: mehrere Karten untereinander, keine wird gestaucht. */
+.tk-mitte{display:contents}
+.card.tk-k{flex:none}
+.card.tk-k > .ctx h2{overflow-wrap:anywhere}
+.tk-leer{padding:14px;display:flex;flex-direction:column;gap:6px;max-width:80ch}
+.tk-grenzen{padding:10px 14px;display:flex;flex-direction:column;gap:6px;max-width:110ch}
+.tk-grenzen .tk-warn{font-weight:600}
+
+/* Linke Spalte */
+.tk-links .tk-kurz{display:block;color:var(--muted);font-size:calc(12px*var(--fs));font-weight:400}
+.tk-links .tk-knopf{padding-top:8px}
+.tk-links .sec > .cap{margin-top:8px}
+
+/* Tabellen */
+.tk-tab td{vertical-align:top}
+.tk-tab td.r,.tk-tab th.r{white-space:nowrap}
+.tk-tab td.tk-name{min-width:140px;overflow-wrap:anywhere;font-weight:500}
+.tk-tab td.tk-summe{font-weight:600}
+.tk-tab .tk-grund{color:var(--muted);font-size:calc(12px*var(--fs));font-weight:400;white-space:normal}
+.tk-tab tbody.tk-ruhig tr,.tk-tab.tk-fl tbody tr{cursor:default}
+.tk-tab tbody.tk-ruhig tr:hover,.tk-tab.tk-fl tbody tr:hover{background:none}
+.tk-tab tr.tk-unter td.tk-name{padding-left:28px;font-weight:400}
+.tk-tab tfoot td{border-top:1px solid var(--line);border-bottom:0;color:var(--muted)}
+.tk-tab tfoot tr:last-child td{font-weight:600;color:var(--ink)}
+.tk-tab .tk-zahl{width:96px;margin-left:auto}
+.tk-tab .tk-zahl .in input{text-align:right}
+.tk-tab .in select{min-width:150px}
+
+/* Fehlende Angaben */
+.tk-fehlt{color:var(--g-fb);font-size:calc(12px*var(--fs));white-space:normal}
+td.tk-fehlt{font-size:inherit}
+
+/* Rechte Spalte */
+.tk-haken{display:flex;align-items:center;gap:8px;cursor:pointer}
+.tk-haken input{margin:0;accent-color:var(--primary)}

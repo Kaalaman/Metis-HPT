@@ -31,6 +31,8 @@ import { baueGeschossSzene, baueRaumSzene, hatHoehe } from "./drei.ts";
 import { pfadStufen, type PfadEingabe } from "./pfad.ts";
 import { abwicklung, gebundeneLinien, hilfslinienAus, HL, kantenWinkel, linienAus, linienNachEckenAenderung, naechsteLinie, pfadText, punkteText, UMRISS, verwaistText, z } from "./logik.ts";
 import { SystemBild } from "./system.tsx";
+import { FotoAusrichtenKarte, FotoEbene } from "./fotos.tsx";
+import { fotoAusrichten } from "./foto-daten.ts";
 import { anzeigePunkte, AussparungEbene, aussparungHinweise, MassLinien, trefferVon, ZeichenLeiste } from "./aussparung-ebene.tsx";
 import { Zeichenflaeche, type ZeigerInfo as ZfZeiger } from "../grundriss/Zeichenflaeche.tsx";
 import { effect } from "@preact/signals";
@@ -483,6 +485,7 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
           onDoppelklick={() => doppelklick()}
         >
           <polygon class="rm-grund" points={punkteText(umriss)} />
+          <FotoEbene f={f} />
           {vergleich ? (
             <polygon class="rm-grundriss-ref" points={punkteText(vergleich)}>
               <title>Umriss laut Grundriss</title>
@@ -718,5 +721,6 @@ export function Mitte() {
     );
   }
   if (geschossEbene.value) return <Raumliste />;
+  if (f && fotoAusrichten.value && !schicht.value) return <FotoAusrichtenKarte f={f} foto={fotoAusrichten.value} pfad={pfadTeile(r, f)} />;
   return f ? <Flaechenansicht r={r} f={f} /> : <Raumuebersicht r={r} />;
 }
