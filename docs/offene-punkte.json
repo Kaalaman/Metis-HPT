@@ -278,15 +278,6 @@
     "seit_version": "0.9.0"
   },
   {
-    "id": "verlegeplan-schraege-kanten",
-    "titel": "Reihen mit Versatz: schräge Kanten und Teilhindernisse nach dem Update prüfen",
-    "art": "pruefen",
-    "bereich": "Verlegeplan",
-    "beschreibung": "Wird gerade neu umgesetzt. Bisheriger Stand im Code: An schräger Kante sind die Stücke als umschriebene Rechtecke gerechnet, der Schrägschnitt ist nicht modelliert (Stückmaß = längste Seite); der Plan meldet das als Hinweis.",
-    "link": "#/p/{projekt}/s/{stand}/raum",
-    "seit_version": "0.9.0"
-  },
-  {
     "id": "verlegeplan-gemeinsamer-bedarf",
     "titel": "Gemeinsamer Bedarf über mehrere Räume fehlt in der Oberfläche",
     "art": "einschraenkung",
@@ -316,11 +307,11 @@
   {
     "id": "raeume-raum-identitaet",
     "titel": "Raum-Identität beim Teilen von Wänden",
-    "art": "offen",
+    "art": "pruefen",
     "bereich": "Räume",
-    "beschreibung": "In Arbeit. Bisher hängen Raumdaten und Flächen am Raumschlüssel aus den sortierten Wand-Kennungen: Ändert sich die Wandmenge eines Raums (z. B. durch Teilen einer Wand), greifen Aufbau, Aussparungen und Verlegepläne nicht mehr.",
+    "beschreibung": "Räume hängen an einer dauerhaften Kennung. Im Browser gesehen: Ein alter Stand mit Aufbau, Aussparung und Verlegeplan wird beim Öffnen überführt, die Adresse trägt danach die Raum-Kennung. Noch nicht von Hand geprüft: Wand teilen (beide Wandflächen erben und tragen „Neu – bitte prüfen“), Raum durch neue Wand teilen (der Teil mit dem Ankerpunkt behält die Daten), Räume verschmelzen und wieder trennen, zwei Fenster am selben alten Stand, Heizkreis-Zuordnung nach dem Teilen. Festlegungen zur Bestätigung: Beim Verschmelzen bleibt der benannte Raum bzw. die kleinere Kennung, nicht der mit mehr Daten; verwaiste Daten lassen sich nur ansehen oder löschen, nicht übertragen; wird ein Raum geteilt, erbt der abgetrennte Teil nichts.",
     "link": "#/p/{projekt}/s/{stand}/grundriss",
-    "seit_version": "0.5.0"
+    "seit_version": "0.10.2"
   },
   {
     "id": "raeume-insel-nicht-im-rauminhalt",
@@ -501,5 +492,14 @@
     "beschreibung": "Im Browser bedient (Testdatenbank, helles und dunkles Design): Aufklappen, Zähler, Filter nach Bereich, Abhaken mit Name und Zeit, Notiz, Link zu einer Verlegeregel in der Bibliothek, „Als gelesen markieren“, Punkte aus einem Testprojekt. Noch nicht geprüft: Bedienung nur mit der Tastatur, zwei Nutzer bzw. zwei Geräte, die Anzeige „seit der Prüfung geändert“, Links in ein Projekt mit echten Räumen, Verlegepläne mit Hinweisen aus einem echten Projekt.",
     "link": "#/",
     "seit_version": "0.10.0"
+  },
+  {
+    "id": "verlegeplan-echte-geometrie",
+    "titel": "Verlegeplan: schräge Kanten und Teilhindernisse",
+    "art": "pruefen",
+    "bereich": "Verlegeplan",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.10.2",
+    "beschreibung": "Im Browser gesehen: Aussparung, die eine Reihe teilweise trifft, wird als Ausklinkung gezeichnet und gerechnet (3 Stücke mit Ausklinkung). Noch nicht im Browser geprüft: Raum mit schräger Wand, Aussparung über die volle Reihenhöhe, schräg endende Leisten, Lesbarkeit der Spalte „Form“ in Stück- und Schnittliste. Grenzen: Ein Gegenstück für schräge Abschnitte wird nur zwischen Anfangs- und Endstück derselben Reihenhöhe gesucht, nur verschoben, nicht gedreht; bei stumpfen Platten gar nicht. Leisten werden an Hindernissen immer unterbrochen, nie ausgeklinkt. Versatz wird nur gegen die Vorreihe gleicher Art geprüft. Von 110 Vergleichsfällen gegen den früheren Planer bleiben 34 bitgleich vergleichbar (rechtwinklig, voll sperrende Hindernisse)."
   }
 ]

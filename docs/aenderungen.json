@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.10.2",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Verlegeplan „Reihen mit Versatz“ rechnet mit echter Geometrie",
+        "beschreibung": "Schräge Kanten und Hindernisse, die eine Reihe nur teilweise treffen, werden als wirkliche Schnittfläche gerechnet: Ausklinkungen im Stück, schräg endende und an Hindernissen unterbrochene Leisten, Schnittliste mit Form (gerade, Schrägschnitt, Ausklinkung). Verschnitt ist gekaufte Fläche minus wirklich verlegte Fläche. Für rechtwinklige Räume mit voll sperrenden Hindernissen stimmen die Ergebnisse weiter mit dem früheren Planer überein.",
+        "art": "geaendert",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Räume behalten ihre Daten beim Teilen von Wänden",
+        "beschreibung": "Ein Raum hängt an einer dauerhaften Kennung statt an der Menge seiner Wände. Höhe, Aufbauten und Verlegepläne bleiben, wenn eine Wand geteilt oder ergänzt wird. Geteilte Wandflächen erben den Aufbau und tragen die Marke „Neu – bitte prüfen“. Daten eines Raums, der im Grundriss gerade nicht erkennbar ist, bleiben gespeichert. Alte Stände werden beim Öffnen überführt.",
+        "art": "geaendert",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Prüfliste verlinkt bis zur Fläche",
+        "beschreibung": "Projektpunkte der Prüfliste führen direkt zum Raum, zur Fläche oder zum Verlegeplan.",
+        "art": "geaendert",
+        "link": "#/"
+      }
+    ]
+  },
+  {
     "version": "0.10.1",
     "datum": "2026-12-10",
     "eintraege": [

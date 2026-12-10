@@ -54,13 +54,16 @@ Nach den ersten Tests ergänzt:
 - 3D zeichnet mit WebGL und Tiefentest je Bildpunkt (ohne Zusatzpaket; Rückfall auf Canvas 2D mit Hinweis).
 - Eine an der Wand eingetragene eigene Höhe gilt überall (Vorrang: Wandhöhe > Raumhöhe/Dachschräge > Geschosshöhe).
 - Verlegeplan für Platten mit zwei Verfahren: „Reihen mit Versatz“ (Mindestversatz, Reststücke, Optimierung,
-  Leisten; übernommen aus `docs/referenz/planer.html` und per Vergleichstest gegen das Original geprüft,
+  Leisten; übernommen aus `docs/referenz/planer.html` für rechtwinklige Fälle per Vergleichstest gegen das Original geprüft; schräge Kanten und Teilhindernisse werden mit der echten Schnittfläche gerechnet,
   Kern in `shared/verlegeplan/system/`) und das bisherige „Einfache Raster“.
 - Verlegeregeln als eigener Datensatz (`shared/verlegeregeln.ts`, Seed `server/seed/verlegeregeln.json`, falls
   vorhanden): Anzeige in der Bibliothek, Vorbelegung im Verlegeplan mit Herkunft je Wert, Zubehör in der
   Materialübersicht. Voreinstellungen „aus planer.html“ sind eigene Einstellungen, keine Herstellerangaben.
 - Seed-Dateien ziehen bei späterer Korrektur Sätze nach, die nicht von Hand geändert wurden.
 - Materialübersicht: Plattenschichten mit Verlegeplan zählen nach gekauften Platten.
+- Räume hängen an einer dauerhaften Raum-Kennung (behalten ihre Daten beim Teilen von Wänden); Bibliothek gleicht sich live ab;
+  Verlegeregeln sind in der Bibliothek bearbeitbar; Heizkreis-Muster Schnecke; Startseite mit Prüfliste
+  (`docs/offene-punkte.json`) und Änderungsprotokoll (`docs/aenderungen.json`) – beide bei jedem Push mitpflegen.
 - Bauphysik je Aufbau (`shared/bauphysik/`): U-Wert mit Rechenweg, auch für Gefache (oberer/unterer Grenzwert),
   sd, Masse, Wärmespeicherfähigkeit, Temperaturverlauf. Überschlägige Berechnung zur Planung, kein Nachweis;
   Wärmeübergangswiderstände aus Sekundärquelle und je Aufbau überschreibbar.

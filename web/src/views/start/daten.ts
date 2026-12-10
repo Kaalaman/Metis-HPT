@@ -126,7 +126,7 @@ export async function ladeProjektPunkte(saveId: string | null, neu = false): Pro
       (id) => materialVon(id),
       (materialId, art, regelId) => verlegeregelFuer(materialId, art, regelId),
     );
-    projektStand.value = { saveId, stand: "ja", punkte: sammleProjektPunkte({ saveId, flaechen }), fehler: "" };
+    projektStand.value = { saveId, stand: "ja", punkte: sammleProjektPunkte({ saveId, flaechen, tiefeLinks: true }), fehler: "" };
   } catch (e) {
     if (lauf !== projektLauf) return;
     projektStand.value = { saveId, stand: "fehler", punkte: [], fehler: api.fehlerText(e) };
