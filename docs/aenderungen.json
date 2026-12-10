@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.18.1",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Entwickler-Hinweise ergänzt",
+        "beschreibung": "CLAUDE.md: Einheiten im Modell (Längen cm, Schichtdicken mm, Winkel Grad) und wo an der Oberfläche umgerechnet wird; wo eine neue Ansicht eingetragen wird; auch reine Doku-Änderungen erhalten jetzt eine Patch-Version. Keine Änderung an der App.",
+        "art": "geaendert",
+        "link": null
+      }
+    ]
+  },
+  {
     "version": "0.18.0",
     "datum": "2026-12-10",
     "eintraege": [

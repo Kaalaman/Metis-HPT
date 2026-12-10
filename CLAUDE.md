@@ -34,7 +34,7 @@ Drei Teile: `server/` (Fastify + `node:sqlite`), `web/` (Vite + Preact + `@preac
 
 ## Pflege bei jeder Änderung
 
-- `package.json`-Version erhöhen und `docs/aenderungen.json` (Änderungsprotokoll, neueste Version oben) ergänzen – ein Test (`server/test/pruefliste.test.ts`) verlangt, dass die neueste Version dort gleich der in `package.json` ist.
+- `package.json`-Version erhöhen (auch bei reinen Doku-Änderungen wie CLAUDE.md oder README: dann nur die Patch-Stelle, z. B. 0.18.0 → 0.18.1) und `docs/aenderungen.json` (Änderungsprotokoll, neueste Version oben) ergänzen – ein Test (`server/test/pruefliste.test.ts`) verlangt, dass die neueste Version dort gleich der in `package.json` ist.
 - `docs/offene-punkte.json` (Prüfliste auf der Startseite) pflegen: ungeprüfte Annahmen, Werte ohne Herstellerbeleg usw. als Eintrag mit `seit_version` aufnehmen.
 - README-Abschnitt „Stand“ bei neuen Funktionen nachziehen.
 - Keine erfundenen Material-/Normwerte: unbelegte Werte als solche kennzeichnen und in die Prüfliste aufnehmen. Keine Daten von ubakus (AGB); baubook/WUFI/MASEA nur mit Genehmigung.
