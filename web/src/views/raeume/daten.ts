@@ -30,7 +30,7 @@ import * as sync from "../../sync.ts";
 import { aufbauVon, materialVon } from "../bibliothek/index.tsx";
 import { toast } from "../../ui/index.ts";
 import { alteAdresse, geschossAbgleich, KEIN_ORT, ortAusTeilen, ortImGeschoss, teileAusOrt, type RaumOrt } from "./pfad.ts";
-import { flaecheDatenOhnePruefmarke, flaecheDatenMit, neuerLattungPlan, neuerPlattenPlan, hilfslinienAus, normiereAufmass, rasterHinweise, raumDatenMit, verlegeplaeneMit, verschobeneLinien, verschobenePlanStarts } from "./logik.ts";
+import { flaecheDatenOhnePruefmarke, flaecheDatenMit, gebundeneLinien, neuerLattungPlan, neuerPlattenPlan, hilfslinienAus, normiereAufmass, rasterHinweise, raumDatenMit, systemDrehung, verlegeplaeneMit, verschobeneLinien, verschobenePlanStarts } from "./logik.ts";
 
 /**
  * Zustand der Räume-Ansicht (Auswahl von Raum, Fläche und Schicht) und alles Speichern.
@@ -60,6 +60,8 @@ const schichtWahl = computed<number | null>(() => ort.value.schichtIndex);
 export const geschossEbene = computed<boolean>(() => ort.value.geschossId != null && ort.value.raumKey == null);
 /** true = der nächste Klick in die Fläche setzt den Startpunkt des Verlegeplans. */
 export const startpunktModus = signal(false);
+/** true = der nächste Klick auf eine Linie (Umriss, Aussparung, Hilfslinie) legt die Verlegerichtung parallel dazu. */
+export const richtungModus = signal(false);
 
 /** Räume des aktuellen Geschosses. */
 export const raeume = computed<RaumInfo[]>(() => alleRaeume().filter((r) => r.geschossId === geschossId.value));
@@ -153,6 +155,7 @@ export const rechnung = computed<VerlegeRechnung | null>(() => {
 export function geheZuOrt(o: RaumOrt, ersetzen = false): void {
   if (route.peek().ansicht !== "raum") return;
   startpunktModus.value = false;
+  richtungModus.value = false;
   setzeUnterpfad(teileAusOrt(o), { ersetzen });
 }
 
@@ -179,6 +182,7 @@ export function waehleSchicht(index: number | null): void {
 effect(() => {
   ort.value;
   startpunktModus.value = false;
+  richtungModus.value = false;
 });
 
 // Geschoss in der Adresse und aktuelles Geschoss zusammenhalten (siehe `geschossAbgleich`).
@@ -328,11 +332,18 @@ export function aufmassVon(f: FlaecheInfo): AufmassData | null {
  * Aufmaß setzen (null = verwerfen, wieder Umriss aus dem Grundriss). Rückt eine Ecke über den
  * linken oder oberen Rand, wird die Fläche verschoben (`normiereAufmass`); ein Schritt im Verlauf.
  */
-export function setzeAufmass(f: FlaecheInfo, aufmass: AufmassData | null, name: string, weitere: readonly { f: FlaecheInfo; aufmass: AufmassData }[] = []): void {
+export function setzeAufmass(
+  f: FlaecheInfo,
+  aufmass: AufmassData | null,
+  name: string,
+  weitere: readonly { f: FlaecheInfo; aufmass: AufmassData }[] = [],
+  /** Hilfslinien dieser Fläche mit angepassten Bezügen (Ecke eingefügt/gelöscht); fehlt = unverändert. */
+  linien?: HilfslinieData[],
+): void {
   if (aufmass && weitere.length > 0) {
     // Mehrere Flächen (Mitziehen): ein Schritt im Verlauf.
     const ops: ElementOp[] = [...raumOps(f.geschossId, f.raumKey)];
-    for (const x of [{ f, aufmass }, ...weitere]) ops.push(flaecheOp(x.f, aufmassTeil(x.f, x.aufmass)));
+    for (const x of [{ f, aufmass, linien }, ...weitere]) ops.push(flaecheOp(x.f, aufmassTeil(x.f, x.aufmass, "linien" in x ? x.linien : undefined)));
     aussparungVerlauf()?.ausfuehren(elementStand, ops, name);
     sync.send(ops);
     aussparungVerlaufStand.value++;
@@ -351,14 +362,15 @@ export function setzeAufmass(f: FlaecheInfo, aufmass: AufmassData | null, name: 
     );
     return;
   }
-  setzeFlaechenform(f, aufmassTeil(f, aufmass), name);
+  setzeFlaechenform(f, aufmassTeil(f, aufmass, linien), name);
 }
 
 type FormTeil = { aussparungen?: AussparungData[]; aufmass?: AufmassData | null; verlegeplaene?: Record<string, unknown> | undefined; hilfslinien?: HilfslinieData[] };
 
 /** Hilfslinien einer Fläche. */
 export function hilfslinienVon(f: FlaecheInfo): HilfslinieData[] {
-  return hilfslinienAus(f.element?.data);
+  // Gebundene Enden stehen auf der jetzigen Lage ihrer Ecke (Umriss, Aussparung, andere Hilfslinie).
+  return gebundeneLinien(hilfslinienAus(f.element?.data), f.polygon, f.aussparungenInfo);
 }
 
 /** Alle Hilfslinien einer Fläche neu setzen; ein Schritt im Verlauf. */
@@ -367,16 +379,16 @@ export function setzeHilfslinien(f: FlaecheInfo, hilfslinien: HilfslinieData[], 
 }
 
 /** Aufmaß mit Normierung (`normiereAufmass`): Aussparungen und Planstarts rücken mit. */
-function aufmassTeil(f: FlaecheInfo, aufmass: AufmassData): FormTeil {
+function aufmassTeil(f: FlaecheInfo, aufmass: AufmassData, linien?: HilfslinieData[]): FormTeil {
   const n = normiereAufmass(aufmass, nutzerAussparungen(f));
-  if (n.aufmass === aufmass) return { aufmass };
+  if (n.aufmass === aufmass) return linien ? { aufmass, hilfslinien: linien } : { aufmass };
   const alt = aufmass.versatz ?? { x: 0, y: 0 };
   const neu = n.aufmass.versatz ?? { x: 0, y: 0 };
   return {
     aufmass: n.aufmass,
     aussparungen: n.aussparungen,
     verlegeplaene: verschobenePlanStarts(f.element?.data.verlegeplaene, neu.x - alt.x, neu.y - alt.y),
-    hilfslinien: verschobeneLinien(hilfslinienVon(f), neu.x - alt.x, neu.y - alt.y),
+    hilfslinien: verschobeneLinien(linien ?? hilfslinienVon(f), neu.x - alt.x, neu.y - alt.y),
   };
 }
 
@@ -465,6 +477,7 @@ export function setzeVerfahren(verfahren: "raster" | "system"): void {
   const vorher = s?.plan?.art === "platten" ? s.plan : null;
   aendereSystemPlan((w) => w, verfahren);
   startpunktModus.value = false;
+  richtungModus.value = false;
   // Erst jetzt benutzt der Plan das einfache Raster: seine neutral vorbelegten Werte melden.
   if (vorher && verfahren === "raster" && vorher.verfahren === "system") {
     const h = rasterHinweise({ ...vorher, verfahren }, s?.material);
@@ -510,4 +523,27 @@ export function verwerfeEigeneWerte(): void {
 export function setzeStart(p: { x: number; y: number }): void {
   aendereEinstellungen({ start: { x: p.x, y: p.y } });
   startpunktModus.value = false;
+  richtungModus.value = false;
+}
+
+/** Drehung der Reihen bei „Reihen mit Versatz“ setzen (Grad, zusätzlich zur Reihenrichtung; 0 = keine). */
+export function setzeDrehung(grad: number): void {
+  const f = flaeche.peek();
+  const s = schicht.peek();
+  if (!f || !s?.plan || s.plan.art !== "platten") return;
+  const { drehung_grad: _alt, ...rest } = s.plan;
+  const d = Math.round(grad * 100) / 100;
+  speicherePlan(f, s.index, d === 0 ? rest : { ...rest, drehung_grad: d });
+}
+
+/**
+ * Verlegerichtung parallel zu einer Linie mit der Richtung `winkel` (Grad, aus `kantenWinkel`):
+ * Raster und Lattung bekommen den Winkel, „Reihen mit Versatz“ die passende Drehung zur Reihenrichtung.
+ */
+export function setzeRichtungAusLinie(winkel: number): void {
+  const re = rechnung.peek();
+  richtungModus.value = false;
+  if (!re) return;
+  if (re.art === "system") setzeDrehung(systemDrehung(winkel, re.vorgaben.parameter.reihenrichtung));
+  else aendereEinstellungen({ winkel_grad: winkel });
 }

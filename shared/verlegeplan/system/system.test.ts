@@ -513,3 +513,37 @@ test("vorgabenAusRegel: Kante \"N+F\" gilt als Nut und Feder; Deckmaß je Dicke 
   const v50 = vorgabenAusRegel(regel, undefined, { dicke_mm: 50 });
   assert.equal(v50.parameter.plattenbreite_mm, 400);
 });
+
+test("Drehung: 0° rechnet wie ohne Angabe, gedrehte Fläche mit gleicher Drehung wie ungedreht", async () => {
+  const { dreheUmUrsprung } = await import("./index.ts");
+  const p: SystemParameter = { ...TEST, mitLeisten: false };
+  const f: Flaeche = { punkte: rechteck(410, 330), aussparungen: [] };
+  const ohne = berechneSystemVerlegung(f, p);
+  const null0 = berechneSystemVerlegung(f, p, null, { drehung_grad: 0 });
+  assert.deepEqual(null0.platten, ohne.platten);
+
+  // Fläche um 30° gedreht und Verlegung um 30° gedreht: dieselben Platten wie ungedreht.
+  const gedreht: Flaeche = { punkte: f.punkte.map((q) => dreheUmUrsprung(q, 30)), aussparungen: [] };
+  const mit = berechneSystemVerlegung(gedreht, p, null, { drehung_grad: 30 });
+  assert.equal(mit.status, "ok");
+  assert.equal(mit.ergebnis?.plattenBestellung, ohne.ergebnis?.plattenBestellung);
+  assert.equal(mit.platten.length, ohne.platten.length);
+  // Die Stücke liegen in der gedrehten Fläche: zurückgedreht wieder im Rechteck.
+  for (const s of mit.platten)
+    for (const q of s.teile[0]!.punkte) {
+      const z = dreheUmUrsprung(q, -30);
+      assert.ok(z.x > -0.01 && z.x < 410.01 && z.y > -0.01 && z.y < 330.01, JSON.stringify(z));
+    }
+
+  // Schräg verlegt in der ungedrehten Fläche: belegte Fläche gleich wie gerade (bis auf Rundung).
+  const schraeg = berechneSystemVerlegung(f, p, null, { drehung_grad: 30 });
+  const summe = (v: typeof ohne) => v.platten.reduce((a, s) => a + s.flaeche_m2, 0);
+  assert.ok(Math.abs(summe(schraeg) - summe(ohne)) < 0.01, `${summe(schraeg)} ≠ ${summe(ohne)}`);
+});
+
+test("dreheUmUrsprung: Vielfache von 90° exakt", async () => {
+  const { dreheUmUrsprung } = await import("./index.ts");
+  assert.deepEqual(dreheUmUrsprung({ x: 3, y: 4 }, 90), { x: -4, y: 3 });
+  assert.deepEqual(dreheUmUrsprung({ x: 3, y: 4 }, -90), { x: 4, y: -3 });
+  assert.deepEqual(dreheUmUrsprung({ x: 3, y: 4 }, 540), { x: -3, y: -4 });
+});

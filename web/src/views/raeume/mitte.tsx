@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useMemo } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import type { FlaecheInfo, RaumInfo, VerlegeRechnung } from "../../modell/raumdaten.ts";
 import { aktuellesGeschoss, geschossName } from "../../geschosse.ts";
 import { bestaetige, Karte, Klein, Knopf, Li, Liste, Sec, type PfadTeil } from "../../ui/index.ts";
@@ -16,6 +16,8 @@ import {
   raumGewaehlt,
   rechnung,
   schicht,
+  richtungModus,
+  setzeRichtungAusLinie,
   setzeStart,
   startpunktModus,
   verwaist,
@@ -27,9 +29,9 @@ import {
 } from "./daten.ts";
 import { baueGeschossSzene, baueRaumSzene, hatHoehe } from "./drei.ts";
 import { pfadStufen, type PfadEingabe } from "./pfad.ts";
-import { abwicklung, HL, pfadText, punkteText, UMRISS, verwaistText, z } from "./logik.ts";
+import { abwicklung, gebundeneLinien, hilfslinienAus, HL, kantenWinkel, linienAus, linienNachEckenAenderung, naechsteLinie, pfadText, punkteText, UMRISS, verwaistText, z } from "./logik.ts";
 import { SystemBild } from "./system.tsx";
-import { anzeigePunkte, AussparungEbene, aussparungHinweise, trefferVon, ZeichenLeiste } from "./aussparung-ebene.tsx";
+import { anzeigePunkte, AussparungEbene, aussparungHinweise, MassLinien, trefferVon, ZeichenLeiste } from "./aussparung-ebene.tsx";
 import { Zeichenflaeche, type ZeigerInfo as ZfZeiger } from "../grundriss/Zeichenflaeche.tsx";
 import { effect } from "@preact/signals";
 import { zeichnen } from "../../state.ts";
@@ -51,6 +53,10 @@ import {
   taste,
   tasteAuf,
   werkzeug,
+  auswahlIds,
+  ziehEcken,
+  ziehGruppe,
+  ziehForm,
   zeichenModus,
   zeigerAb,
   zeigerAuf,
@@ -216,6 +222,34 @@ function PlanBild(p: { rechnung: VerlegeRechnung }) {
   );
 }
 
+/**
+ * Hilfslinien zum Zeichnen: Beim Bearbeiten mit der Vorschau einer gerade gezogenen Form, damit
+ * gebundene Enden schon während des Ziehens mitlaufen. Die gezogene Linie selbst folgt nur dem Zeiger.
+ */
+function hilfslinienAnzeige(f: FlaecheInfo, edit: boolean, umriss: readonly { x: number; y: number }[]) {
+  if (!edit) return hilfslinienVon(f);
+  const z = ziehForm.value;
+  const ecken = ziehEcken.value;
+  const linien = z && ecken ? linienNachEckenAenderung(hilfslinienAus(f.element?.data), z.id, ecken) : hilfslinienAus(f.element?.data);
+  const roh = linien.map((l) => {
+    const id = HL + l.id;
+    const [a, b] = anzeigePunkte(id, [l.a, l.b]);
+    const gezogen = ziehForm.value?.id === id;
+    if (gezogen) return { id: l.id, a: a ?? l.a, b: b ?? l.b };
+    // In einer gezogenen Gruppe bleibt ein Ende nur an einer Ecke, die mitwandert.
+    const g = ziehGruppe.value;
+    if (g && g.ids.includes(id)) {
+      const aus: typeof l = { id: l.id, a: a ?? l.a, b: b ?? l.b };
+      if (l.anA && g.ids.includes(l.anA.form)) aus.anA = l.anA;
+      if (l.anB && g.ids.includes(l.anB.form)) aus.anB = l.anB;
+      return aus;
+    }
+    return { ...l, a: a ?? l.a, b: b ?? l.b };
+  });
+  const formen = f.aussparungenInfo.map((a) => ({ id: a.id, punkte: a.quelle === "nutzer" ? anzeigePunkte(a.id, a.punkte) : a.punkte }));
+  return gebundeneLinien(roh, umriss, formen);
+}
+
 /** Schlüssel der zuletzt eingepassten Fläche: beim ersten Anzeigen wird „Alles zeigen“ ausgeführt. */
 let eingepasst = "";
 
@@ -225,6 +259,19 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
   const s = schicht.value;
   const re = rechnung.value;
   const klickbar = startpunktModus.value && !!s?.plan && re?.art !== "system";
+  // Richtung wählen: Klick auf eine Linie (Umriss, Aussparung, Hilfslinie) legt parallel dazu.
+  const richtet = richtungModus.value && !!s?.plan && !!re && !re.grund;
+  const [richtLinie, setzeRichtLinie] = useState<number | null>(null);
+  const linien = richtet ? linienAus([f.polygon, ...f.aussparungen], hilfslinienVon(f).map((l) => [l.a, l.b] as const)) : [];
+  const zielLinie = richtet && richtLinie != null ? (linien[richtLinie] ?? null) : null;
+  useEffect(() => {
+    if (!richtet) return;
+    const esc = (ev: KeyboardEvent): void => {
+      if (ev.key === "Escape") richtungModus.value = false;
+    };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [richtet]);
   const b = d.breite_cm;
   const h = d.hoehe_cm;
   const vergleich = d.aufmass?.grundriss ?? null;
@@ -256,6 +303,7 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
   const zeichnet = edit && zeichenModus.value;
   const misst = edit && werkzeug.value === "mass";
   const wahl = gewaehlt.value;
+  const gewaehlte = new Set(auswahlIds.value);
   const verlauf = aussparungVerlaufInfo();
   const umriss = edit ? anzeigePunkte(UMRISS, f.polygon) : f.polygon;
   useEffect(() => {
@@ -279,9 +327,16 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
       }),
     [ort],
   );
-  const info = (zi: ZfZeiger) => ({ modell: zi.modell, bildschirm: zi.bildschirm, alt: zi.ev.altKey });
+  const info = (zi: ZfZeiger) => ({ modell: zi.modell, bildschirm: zi.bildschirm, alt: zi.ev.altKey, umschalt: zi.ev.shiftKey });
   const zeigerDrueckt = (zi: ZfZeiger): void => {
     if (zi.ev.button !== 0) return;
+    if (richtet) {
+      const i = naechsteLinie(linien, zi.modell, px(10));
+      const l = i != null ? linien[i] : undefined;
+      if (l) setzeRichtungAusLinie(kantenWinkel(l[0], l[1]));
+      setzeRichtLinie(null);
+      return;
+    }
     if (klickbar) {
       klick(zi.modell);
       return;
@@ -336,7 +391,7 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
           </button>
         </>
       ) : null}
-      <button type="button" class="btn sm" onClick={allesZeigen} title="Zoom und Ausschnitt so stellen, dass die ganze Fläche sichtbar ist (Mausrad zoomt, Leertaste oder mittlere Taste + Ziehen verschiebt)">
+      <button type="button" class="btn sm" onClick={allesZeigen} title="Zoom und Ausschnitt so stellen, dass die ganze Fläche sichtbar ist (Mausrad zoomt; Ziehen verschiebt, beim Bearbeiten mit Leertaste oder mittlerer Taste)">
         Alles zeigen
       </button>
       <button type="button" class={"btn sm" + (ebene ? "" : " rm-zurueck")} onClick={() => (s ? waehleSchicht(null) : waehleFlaeche(null))}>
@@ -400,6 +455,11 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
       </div>
       <Hinweise texte={[...aussparungHinweise(f), ...planHinweise]} />
       {edit ? <ZeichenLeiste /> : null}
+      {richtet ? (
+        <p class="note rm-modus" role="status">
+          Richtung wählen: eine Linie anklicken (Umriss, Aussparung oder Hilfslinie), parallel dazu wird verlegt. Esc bricht ab.
+        </p>
+      ) : null}
       {klickbar ? (
         <p class="note rm-modus" role="status">
           Startpunkt setzen: in die Fläche klicken. Nahe an einer Ecke rastet der Punkt auf die Ecke.
@@ -409,11 +469,15 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
         <Zeichenflaeche
           ansicht={ansicht}
           raster_cm={edit ? zeichnen.value.raster_cm : 0}
-          klasse={(klickbar || zeichnet || misst ? "rm-klick" : "") + (edit ? " rm-edit" : "")}
-          cursor={klickbar || zeichnet || misst ? "crosshair" : "default"}
+          klasse={(klickbar || richtet || zeichnet || misst ? "rm-klick" : "") + (edit ? " rm-edit" : "")}
+          cursor={klickbar || zeichnet || misst ? "crosshair" : richtet ? (zielLinie ? "pointer" : "crosshair") : "default"}
+          linksSchiebt={!edit && !klickbar && !richtet}
           label={`${f.name}, ${r.name}${s ? ", mit Verlegeplan" : ""}`}
           onZeigerAb={zeigerDrueckt}
-          onZeigerBewegt={(zi) => (edit ? zeigerBewegt(info(zi)) : undefined)}
+          onZeigerBewegt={(zi) => {
+            if (richtet) setzeRichtLinie(naechsteLinie(linien, zi.modell, px(10)));
+            else if (edit) zeigerBewegt(info(zi));
+          }}
           onZeigerAuf={() => (edit ? zeigerAuf() : undefined)}
           onZeigerWeg={() => (edit ? zeigerWeg() : undefined)}
           onDoppelklick={() => doppelklick()}
@@ -428,7 +492,7 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
           {f.aussparungenInfo.map((a) => (
             <polygon
               key={a.id}
-              class={"rm-aus" + (a.quelle === "nutzer" ? " nutzer" : "") + (edit && a.quelle === "nutzer" ? " greifbar" : "") + (edit && wahl === a.id ? " on" : "")}
+              class={"rm-aus" + (a.quelle === "nutzer" ? " nutzer" : "") + (edit && a.quelle === "nutzer" ? " greifbar" : "") + (edit && gewaehlte.has(a.id) ? " on" : "")}
               data-aus={edit && a.quelle === "nutzer" ? a.id : undefined}
               points={punkteText(edit && a.quelle === "nutzer" ? anzeigePunkte(a.id, a.punkte) : a.punkte)}
             >
@@ -443,13 +507,13 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
           >
             {edit ? <title>Umriss anklicken: Ecken ziehen, Maße und Diagonalen rechts eintragen</title> : null}
           </polygon>
-          {hilfslinienVon(f).map((l) => {
+          {hilfslinienAnzeige(f, edit, umriss).map((l) => {
             const id = HL + l.id;
-            const [a, b] = edit ? anzeigePunkte(id, [l.a, l.b]) : [l.a, l.b];
+            const [a, b] = [l.a, l.b];
             if (!a || !b) return null;
             return (
               <g key={l.id}>
-                <line class={"rm-hilfslinie" + (edit && wahl === id ? " on" : "")} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+                <line class={"rm-hilfslinie" + (edit && gewaehlte.has(id) ? " on" : "")} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
                 {edit ? (
                   <line class="rm-linie-hit" data-aus={id} x1={a.x} y1={a.y} x2={b.x} y2={b.y}>
                     <title>{`Hilfslinie ${laengeText(Math.hypot(b.x - a.x, b.y - a.y), 1)}: anklicken, ziehen verschiebt`}</title>
@@ -458,7 +522,13 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
               </g>
             );
           })}
+          {ebene ? <MassLinien f={f} fs={fs} edit={edit} /> : null}
           {edit ? <AussparungEbene f={f} fs={fs} /> : null}
+          {zielLinie ? (
+            <line class="rm-richtung-ziel" x1={zielLinie[0].x} y1={zielLinie[0].y} x2={zielLinie[1].x} y2={zielLinie[1].y}>
+              <title>{`Parallel zu dieser Linie verlegen (${z(kantenWinkel(zielLinie[0], zielLinie[1]), 1, "°")})`}</title>
+            </line>
+          ) : null}
           {start && re && !re.grund && re.art !== "system" ? (
             <g class="rm-start">
               <line x1={start.x} y1={start.y} x2={start.x + Math.cos(winkel) * pfeil} y2={start.y + Math.sin(winkel) * pfeil} />
@@ -489,9 +559,8 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
           Gestrichelt: Öffnungen und Aussparungen.
           {edit
             ? " Werkzeuge und Tasten wie im Grundriss: V Auswahl, A Aussparung, H Hilfslinie, D Maß, Esc zurück zur Auswahl. Mausrad zoomt, Leertaste oder mittlere Taste + Ziehen verschiebt."
-            : ebene
-              ? " „Fläche bearbeiten“: Umriss nachmessen und anpassen, Aussparungen zeichnen."
-              : ""}
+            : " Ziehen mit der Maus verschiebt die Ansicht, das Mausrad zoomt." +
+              (ebene ? " „Fläche bearbeiten“: Umriss nachmessen und anpassen, Aussparungen zeichnen." : "")}
           {re?.art === "platten" && !re.grund ? " Weiß: ganze Platten. Getönt: Zuschnitte. Rot umrandet: kleiner als das Mindest-Reststück." : ""}
           {re?.art === "system" && !re.grund
             ? " Weiß: ganze Platten. Getönt: Zuschnitte; gestrichelt umrandet: aus einem Reststück. Dunkel: Leisten. Rot umrandet: kürzer als die Mindestlänge. Die Nummern nennen die Platte, aus der ein Stück kommt (7a, 7b = zwei Stücke aus Platte 7)."

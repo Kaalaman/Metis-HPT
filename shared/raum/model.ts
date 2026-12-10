@@ -84,11 +84,19 @@ export type FlaechenRand = "links" | "rechts" | "oben" | "unten";
  * sie nicht. Ändert sich die Fläche selbst (Wand wird länger), bleiben die Punkte stehen; ein Maß,
  * das dann nicht mehr stimmt, zeigt die Oberfläche an (`massIstwert` in aussparung.ts).
  */
-export type AussparungMass =
+export type AussparungMass = (
   | { id: string; art: "laenge"; kante: number; wert_cm: number }
   | { id: string; art: "abstand"; ecke: number; rand: FlaechenRand; wert_cm: number }
   /** Abstand zweier Ecken (Diagonale), vor allem beim Aufmaß: legt die Winkel eines Vierecks fest. */
-  | { id: string; art: "diagonale"; von: number; bis: number; wert_cm: number };
+  | { id: string; art: "diagonale"; von: number; bis: number; wert_cm: number }
+) & {
+  /**
+   * Lage der Maßlinie in der Zeichnung: Abstand zur gemessenen Strecke in cm, rechts von der
+   * Messrichtung positiv (wie `versatz` der Maße im Grundriss). Fehlt = Vorgabe (Kanten außen
+   * neben dem Umriss, Diagonalen und Abstände auf der Messstrecke). Nur Darstellung.
+   */
+  versatz_cm?: number;
+};
 
 /**
  * Bedingung an die Form einer Aussparung (wie die Bedingungen des Grundrisses, nur mit Kanten-
@@ -136,11 +144,26 @@ export interface AussparungData {
  * Fläche (Aufmaß und Aussparungen) so verschoben, dass wieder alle Koordinaten >= 0 sind; `versatz`
  * zählt diese Verschiebung gegenüber dem abgeleiteten Umriss. Fehlt er, ist er 0.
  */
-/** Hilfslinie einer Fläche: eine Strecke von a nach b, nur zum Messen und Fangen. */
+/**
+ * Bindung eines Linienendes an eine Ecke, wie ein gemeinsamer Punkt im Grundriss: `form` ist
+ * "umriss", die Kennung einer Aussparung oder "hl:" + Kennung einer Hilfslinie (Ecke 0 = a, 1 = b).
+ */
+export interface LinienBezug {
+  form: string;
+  ecke: number;
+}
+
+/**
+ * Hilfslinie einer Fläche: eine Strecke von a nach b, nur zum Messen und Fangen. Ein Ende mit
+ * Bezug (`anA`, `anB`) folgt der Ecke, an der es beim Zeichnen eingerastet ist; a bzw. b halten
+ * die zuletzt bekannte Lage (gilt, wenn es die Ecke nicht mehr gibt).
+ */
 export interface HilfslinieData {
   id: string;
   a: Punkt;
   b: Punkt;
+  anA?: LinienBezug;
+  anB?: LinienBezug;
 }
 
 export interface AufmassData {

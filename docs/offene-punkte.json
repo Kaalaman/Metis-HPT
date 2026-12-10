@@ -652,5 +652,32 @@
     "beschreibung": "Im Browser geprüft (Längen in m, Schichtdicken in cm): Felder im Grundriss links und rechts, Raster in der Kopfzeile, beim Zeichnen getippte Länge „2,5“ ergibt 250 cm, Klartext „Bedingung waagrecht an Wand (2,5 m)“, Gesamtdicke und Schichtdicken eines Aufbaus in der Bibliothek. Nur durch Tests geprüft: Einheit mm für Längen, Fläche bearbeiten in den Räumen (Maße, getippte Länge), Installation, Materialübersicht. Rundung: Felder zeigen in m bis zu 5 Nachkommastellen, in mm 2.",
     "link": "#/einstellungen",
     "seit_version": "0.18.0"
+  },
+  {
+    "id": "verlegerichtung-drehung",
+    "titel": "Gedrehte Reihen bei „Reihen mit Versatz“ ungeprüft",
+    "art": "pruefen",
+    "bereich": "Räume / Verlegeplan",
+    "beschreibung": "Mit einer Drehung rechnet das Verfahren in der gedrehten Lage: Fläche zurückdrehen, wie bisher rechnen, Stücke wieder drehen. Durch Tests gesichert ist nur, dass eine gedrehte Fläche mit gleicher Drehung dasselbe Ergebnis liefert wie ungedreht. Nicht mit Herstellerangaben abgeglichen, ob schräg verlegte Reihen bei Systemböden (etwa mit Leisten) überhaupt zulässig sind. „Richtung der Reihen“ (längs/quer) und „Beginn gegenüber“ beziehen sich auf die ungedrehte Lage. Die Wahl über eine Linie nimmt nur die Richtung, nicht die Lage der Linie.",
+    "link": null,
+    "seit_version": "0.20.0"
+  },
+  {
+    "id": "hilfslinien-bindung-grenzen",
+    "titel": "Gebundene Hilfslinien in der Fläche: Unterschiede zum Grundriss",
+    "art": "pruefen",
+    "bereich": "Räume / Fläche bearbeiten",
+    "beschreibung": "Ein Ende, das beim Zeichnen an einer Ecke (Umriss, Aussparung, anderes Hilfslinien-Ende) einrastet, ist seit 0.22.0 ein gemeinsamer Punkt mit ihr: Ziehen am Ende verschiebt die Ecke. Ausnahme: Ecken aus dem Grundriss (Öffnungen), die sich nicht ziehen lassen – dort löst Ziehen am Ende die Bindung. Wird die ganze Linie verschoben (auch in einer Mehrfachauswahl, deren Ziel nicht mitwandert), löst sich die Bindung ebenfalls. Die Bindung zählt nach Eckennummer; beim Einfügen und Löschen in der Fläche rücken die Nummern mit, nicht aber, wenn sich die Eckenzahl des Umrisses von außen ändert (etwa nach einer Grundriss-Änderung ohne Aufmaß). Hilfslinien von vor Version 0.21.0 haben keine Bindung.",
+    "link": null,
+    "seit_version": "0.21.0"
+  },
+  {
+    "id": "flaeche-masslinien-grenzen",
+    "titel": "Maßlinien in der Fläche: Unterschiede zum Grundriss",
+    "art": "pruefen",
+    "bereich": "Räume / Fläche bearbeiten",
+    "beschreibung": "Maßlinien zeigen nur feste Maße; reine Anzeigemaße (ohne Bindung) wie im Grundriss gibt es in der Fläche nicht, ein überbestimmtes Maß wird abgelehnt statt als Anzeigemaß gesetzt. Längen von Hilfslinien bleiben ein Feld rechts, keine Maßlinie. Der Versatz der Maßlinie ist reine Darstellung. Mehrfachauswahl umfasst Aussparungen und Hilfslinien, nicht den Umriss; Rahmenauswahl (Aufziehen) gibt es nicht. Im Browser geprüft: Kantenmaß anlegen, Maßlinie ziehen und löschen, gemeinsamen Punkt ziehen, zwei Hilfslinien gemeinsam verschieben und löschen.",
+    "link": null,
+    "seit_version": "0.22.0"
   }
 ]

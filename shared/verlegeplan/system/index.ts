@@ -79,17 +79,45 @@ export interface SystemVerlegung {
 }
 
 /**
+ * Punkt um den Ursprung drehen (Grad, von +x nach +y). Vielfache von 90° rechnen exakt,
+ * damit achsparallele Flächen ohne Rundungsrauschen bleiben.
+ */
+export function dreheUmUrsprung(q: Pt, grad: number): Pt {
+  const w = ((grad % 360) + 360) % 360;
+  if (w === 0) return { x: q.x, y: q.y };
+  if (w === 90) return { x: -q.y, y: q.x };
+  if (w === 180) return { x: -q.x, y: -q.y };
+  if (w === 270) return { x: q.y, y: -q.x };
+  const r = (w * Math.PI) / 180;
+  const c = Math.cos(r);
+  const s = Math.sin(r);
+  return { x: q.x * c - q.y * s, y: q.x * s + q.y * c };
+}
+
+/** Zusätzliche Angabe der App: Drehung der ganzen Verlegung gegen die Fläche. */
+export interface SystemVerlegungOptionen extends SystemOptionen {
+  /**
+   * Drehung der Reihen in Grad (von +x nach +y) zusätzlich zur `reihenrichtung`:
+   * Reihen „x“ mit 30° laufen unter 30° gegen die x-Achse der Fläche. Gerechnet wird in der
+   * gedrehten Lage, die Stücke werden zurückgedreht. 0 oder fehlend = wie bisher.
+   */
+  drehung_grad?: number;
+}
+
+/**
  * System-Verlegung für eine Fläche der App rechnen.
  * `flaeche` in cm (Flächenkoordinaten, mit Aussparungen); gerechnet wird in mm.
  */
-export function berechneSystemVerlegung(flaeche: Flaeche, p: SystemParameter, grenzen: Pruefgrenzen | null = null, opt: SystemOptionen = {}): SystemVerlegung {
-  const mm = (q: Pt): Pt => ({ x: q.x * 10, y: q.y * 10 });
+export function berechneSystemVerlegung(flaeche: Flaeche, p: SystemParameter, grenzen: Pruefgrenzen | null = null, optionen: SystemVerlegungOptionen = {}): SystemVerlegung {
+  const { drehung_grad, ...opt } = optionen;
+  const dreh = Number.isFinite(drehung_grad) ? (drehung_grad as number) : 0;
+  const mm = (q: Pt): Pt => dreheUmUrsprung({ x: q.x * 10, y: q.y * 10 }, -dreh);
   const r = planeSystem({ punkte: flaeche.punkte.map(mm), hindernisse: flaeche.aussparungen.filter((a) => a.length >= 3).map((a) => a.map(mm)) }, p, grenzen, opt);
   if (!r.ok) {
     return { status: "fehler", grund: r.grund, ergebnis: null, platten: [], leisten: [], belegbar: { punkte: [], aussparungen: [] }, hinweise: [] };
   }
   const cm = (q: Pt): Pt => {
-    const z = r.zuPlan(q);
+    const z = dreheUmUrsprung(r.zuPlan(q), dreh);
     return { x: z.x / 10, y: z.y / 10 };
   };
   const belegbar: Flaeche = { punkte: r.R.map(cm), aussparungen: r.O.filter((o) => o.length >= 3).map((o) => o.map(cm)) };

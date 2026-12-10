@@ -74,7 +74,10 @@ Nach den ersten Tests ergänzt:
   meldet die Prüfliste das.
 - Grundriss und Fläche bedienen sich gleich: dieselbe Zeichenfläche (Zoom, Verschieben, Raster), Werkzeuge mit
   denselben Tasten (Auswahl V, Hilfslinie H, Maß D; in der Fläche Aussparung A), Esc/Enter/Doppelklick/Rücktaste/Alt
-  wie beim Wandzeichnen.
+  wie beim Wandzeichnen; Hilfslinien bleiben an der Ecke, an der sie eingerastet sind (gemeinsamer Punkt: Ziehen am Ende verschiebt die Ecke); feste Maße stehen als Maßlinien, die sich anklicken, ziehen und löschen lassen; Umschalt+Klick wählt mehrere Aussparungen und Hilfslinien zum gemeinsamen Verschieben oder Löschen. Außerhalb von „Fläche bearbeiten“ (Fläche und Verlegeplan) verschiebt Ziehen mit der
+  linken Maustaste die Ansicht.
+- Verlegerichtung frei: Winkel bei Raster und Lattung, Drehung zusätzlich zu längs/quer bei „Reihen mit Versatz“;
+  „Parallel zu einer Linie verlegen“ übernimmt die Richtung einer angeklickten Kante (Umriss, Aussparung, Hilfslinie).
 - Einstellungen „Einheiten und Standardwerte“: Raumhöhe für neue Geschosse, Wanddicken für Außen- und Innenwände
   (Wahl im Wandwerkzeug), Verschnitt-Vorgabe für Platten und übriges Material, Währungszeichen für Preise, Einheiten
   für Längen (mm/cm/m) und Schichtdicken (mm/cm). Gemerkt je Gerät (`web/src/werte.ts`); das Modell bleibt in cm bzw. mm,

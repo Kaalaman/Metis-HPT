@@ -6,7 +6,7 @@ import { VOREINSTELLUNGEN, voreinstellungName } from "../../../../shared/verlege
 import { anwendungName, regelTitel, unsicherText, wertText } from "../../../../shared/verlegeregeln.ts";
 import type { VerlegeRechnung } from "../../modell/raumdaten.ts";
 import { Hinweis, Klein, Knopf, Kv, Reihe, Sel, ZahlFeld } from "../../ui/index.ts";
-import { regel, regelKandidaten, setzeEigenenWert, setzeRegel, setzeVoreinstellung, verwerfeEigeneWerte } from "./daten.ts";
+import { regel, regelKandidaten, richtungModus, setzeDrehung, setzeEigenenWert, setzeRegel, setzeVoreinstellung, startpunktModus, verwerfeEigeneWerte } from "./daten.ts";
 import { pfadText, z } from "./logik.ts";
 
 /**
@@ -131,7 +131,27 @@ function Gruppe(p: { titel: string; children: ComponentChildren }) {
 }
 
 /** Einstellungen der System-Verlegung: Voreinstellung, Verlegeregel und jeder Wert mit Herkunft. */
-export function SystemEinstellungen(p: { re: SystemRechnung; voreinstellung: string | null; flaechenArt: "boden" | "wand" | "decke" }) {
+/** Knopf „Richtung an einer Linie ausrichten“ (Klick auf eine Linie in der Fläche). */
+export function RichtungAusLinieKnopf() {
+  const an = richtungModus.value;
+  return (
+    <Reihe>
+      <Knopf
+        klein
+        art={an ? "pri" : undefined}
+        title="Eine Linie der Fläche anklicken (Umriss, Aussparung oder Hilfslinie); verlegt wird parallel dazu."
+        onClick={() => {
+          startpunktModus.value = false;
+          richtungModus.value = !an;
+        }}
+      >
+        {an ? "Linie in der Fläche anklicken … (abbrechen)" : "Parallel zu einer Linie verlegen"}
+      </Knopf>
+    </Reihe>
+  );
+}
+
+export function SystemEinstellungen(p: { re: SystemRechnung; voreinstellung: string | null; flaechenArt: "boden" | "wand" | "decke"; drehung_grad: number }) {
   const v = p.re.vorgaben;
   const par = v.parameter;
   const r = regel.value;
@@ -234,6 +254,9 @@ export function SystemEinstellungen(p: { re: SystemRechnung; voreinstellung: str
           onChange={(w) => setzeEigenenWert("reihenrichtung", w)}
         />
         <Herkunft v={v} k="reihenrichtung" />
+        <ZahlFeld label="Drehung" wert={p.drehung_grad} einheit="°" min={-360} max={360} nachkomma={2} onCommit={(n) => n != null && setzeDrehung(n)} />
+        <RichtungAusLinieKnopf />
+        <Klein>Drehung: Winkel der Reihen gegen die gewählte Richtung (positiv von x nach y). Gerechnet wird in der gedrehten Lage.</Klein>
         <JaNein v={v} k="beginnGegenueber" title="Die erste Reihe beginnt an der gegenüberliegenden Seite." />
         <Zahl v={v} k="randabstand_mm" />
         <JaNein v={v} k="randreihenGleich" title="Erste und letzte Plattenreihe gleich breit; die Breite der ersten Reihe wird dann berechnet." />

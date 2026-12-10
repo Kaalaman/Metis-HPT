@@ -650,6 +650,11 @@ export type VerlegeplanGespeichert =
       verfahren?: "raster" | "system";
       system?: SystemWahl;
       regelId?: string | null;
+      /**
+       * Nur Verfahren "system": Drehung der Reihen in Grad zusätzlich zur Reihenrichtung
+       * (von +x nach +y, fehlend = 0). Das Raster nimmt `einstellungen.winkel_grad`.
+       */
+      drehung_grad?: number;
     }
   | { art: "lattung"; materialId: string; achsQuelle: "vorschlag" | "eigen"; einstellungen: LattungEinstellungen };
 
@@ -740,7 +745,7 @@ export function rechneVerlegeplan(
   const f = { punkte: flaeche.polygon, aussparungen: flaeche.aussparungen };
   if (plan.art === "platten" && plan.verfahren === "system") {
     const vorgaben = systemVorgaben(plan, material, zusatz);
-    const verlegung = berechneSystemVerlegung(f, vorgaben.parameter, vorgaben.grenzen, { schnell: zusatz.schnell });
+    const verlegung = berechneSystemVerlegung(f, vorgaben.parameter, vorgaben.grenzen, { schnell: zusatz.schnell, drehung_grad: plan.drehung_grad ?? 0 });
     return {
       art: "system",
       einstellungen: plan.einstellungen,

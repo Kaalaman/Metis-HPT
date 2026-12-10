@@ -26,6 +26,7 @@ import {
   setzeRaumHoehe,
   setzeRaumName,
   setzeVerfahren,
+  richtungModus,
   speicherePlan,
   startpunktModus,
   waehleFlaeche,
@@ -47,7 +48,7 @@ import {
   z,
 } from "./logik.ts";
 
-import { SystemEinstellungen, SystemErgebnisAnzeige } from "./system.tsx";
+import { RichtungAusLinieKnopf, SystemEinstellungen, SystemErgebnisAnzeige } from "./system.tsx";
 import { abweichendeMasse, bedingungName, kantenLaenge, massName, massZuDiagonale, massZuEcke, massZuKante, pruefeAussparungen, randAbstand, richtungVon } from "../../../../shared/raum/aussparung.ts";
 import type { AussparungData, FlaechenRand } from "../../../../shared/raum/model.ts";
 import {
@@ -55,7 +56,9 @@ import {
   beendeZeichnen,
   benenneGewaehlte,
   fuegeEckeEin,
+  auswahlIds,
   gewaehlteAussparung,
+  loescheGewaehlteAlle,
   gewaehlteEcke,
   loescheEcke,
   loescheGewaehlte,
@@ -698,7 +701,23 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
           ) : null}
         </div>
       ))}
-      {wahlAus && istHilfslinie(wahlAus.id) ? <HilfslinieBearbeiten a={wahlAus} /> : wahlAus && wahlAus.id !== UMRISS ? <AussparungBearbeiten f={f} a={wahlAus} /> : null}
+      {auswahlIds.value.length > 1 ? (
+        <>
+          <Hinweis>{`${auswahlIds.value.length} Teile gewählt (Umschalt+Klick nimmt weitere dazu oder heraus). In einer davon ziehen verschiebt alle.`}</Hinweis>
+          <Reihe>
+            <Knopf klein onClick={loescheGewaehlteAlle}>
+              Alle gewählten löschen
+            </Knopf>
+            <Knopf klein onClick={() => waehleAussparung(null)}>
+              Auswahl aufheben
+            </Knopf>
+          </Reihe>
+        </>
+      ) : wahlAus && istHilfslinie(wahlAus.id) ? (
+        <HilfslinieBearbeiten a={wahlAus} />
+      ) : wahlAus && wahlAus.id !== UMRISS ? (
+        <AussparungBearbeiten f={f} a={wahlAus} />
+      ) : null}
       <Reihe>
         <Knopf klein art={zeichenModus.value ? "pri" : undefined} onClick={() => (zeichenModus.value ? beendeZeichnen() : starteZeichnen())} title="Beliebige Form Ecke für Ecke in die Fläche klicken">
           {zeichenModus.value ? "Zeichnen beenden" : "Aussparung zeichnen"}
@@ -913,7 +932,14 @@ function PlanEigenschaften(p: { r: RaumInfo; f: FlaecheInfo; s: SchichtInfo }) {
       <ZahlFeld label="Start X" wert={start.x} groesse="laenge" onCommit={(n) => n != null && aendereEinstellungen({ start: { x: n, y: start.y } })} />
       <ZahlFeld label="Start Y" wert={start.y} groesse="laenge" onCommit={(n) => n != null && aendereEinstellungen({ start: { x: start.x, y: n } })} />
       <Reihe>
-        <Knopf klein art={startpunktModus.value ? "pri" : undefined} onClick={() => (startpunktModus.value = !startpunktModus.value)}>
+        <Knopf
+          klein
+          art={startpunktModus.value ? "pri" : undefined}
+          onClick={() => {
+            richtungModus.value = false;
+            startpunktModus.value = !startpunktModus.value;
+          }}
+        >
           {startpunktModus.value ? "Klick in die Fläche … (abbrechen)" : "Startpunkt in der Fläche klicken"}
         </Knopf>
       </Reihe>
@@ -949,7 +975,7 @@ function PlanEigenschaften(p: { r: RaumInfo; f: FlaecheInfo; s: SchichtInfo }) {
           Schicht {s.index + 1}, {dickeText(s.schicht.dicke_mm, 1)} · {f.name}
         </Klein>
         {verfahrenWahl}
-        <SystemEinstellungen re={re} voreinstellung={s.plan.system?.voreinstellung ?? null} flaechenArt={f.art} />
+        <SystemEinstellungen re={re} voreinstellung={s.plan.system?.voreinstellung ?? null} flaechenArt={f.art} drehung_grad={s.plan.drehung_grad ?? 0} />
         {m?.hinweis ? <Hinweis>Hinweis am Material: {m.hinweis}</Hinweis> : null}
 
         <h3 class="rm-h">Ergebnis</h3>
@@ -1001,6 +1027,7 @@ function PlanEigenschaften(p: { r: RaumInfo; f: FlaecheInfo; s: SchichtInfo }) {
           <ZahlFeld label="Versatz je Reihe" wert={e.reihenversatz_mm} einheit="mm" onCommit={(n) => n != null && aendereEinstellungen({ reihenversatz_mm: n })} />
         ) : null}
         <ZahlFeld label="Winkel" wert={e.winkel_grad} einheit="°" min={-360} max={360} onCommit={(n) => n != null && aendereEinstellungen({ winkel_grad: n })} />
+        <RichtungAusLinieKnopf />
         {startFelder}
         <ZahlFeld label="Versatz längs" wert={e.versatz_x_mm} einheit="mm" onCommit={(n) => n != null && aendereEinstellungen({ versatz_x_mm: n })} />
         <ZahlFeld label="Versatz quer" wert={e.versatz_y_mm} einheit="mm" onCommit={(n) => n != null && aendereEinstellungen({ versatz_y_mm: n })} />
@@ -1059,6 +1086,7 @@ function PlanEigenschaften(p: { r: RaumInfo; f: FlaecheInfo; s: SchichtInfo }) {
 
         <h3 class="rm-h">Verlegung</h3>
         <ZahlFeld label="Winkel" wert={e.winkel_grad} einheit="°" min={-360} max={360} onCommit={(n) => n != null && aendereEinstellungen({ winkel_grad: n })} />
+        <RichtungAusLinieKnopf />
         {startFelder}
         <ZahlFeld label="Versatz quer" wert={e.versatz_mm ?? 0} einheit="mm" onCommit={(n) => n != null && aendereEinstellungen({ versatz_mm: n })} />
         <ZahlFeld label="Randabstand" wert={e.randabstand_mm ?? 0} einheit="mm" min={0} onCommit={(n) => n != null && aendereEinstellungen({ randabstand_mm: n })} />

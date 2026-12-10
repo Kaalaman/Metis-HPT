@@ -48,6 +48,7 @@ svg:not(.rm-klick) .rm-aus{pointer-events:auto}
 .rm-start{pointer-events:none}
 .rm-start line{stroke:var(--accent-strong);stroke-width:2.5;vector-effect:non-scaling-stroke}
 .rm-start circle{fill:var(--accent-strong);stroke:var(--surface);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.rm-richtung-ziel{stroke:var(--accent-strong);stroke-width:5;stroke-linecap:round;opacity:.75;vector-effect:non-scaling-stroke;pointer-events:none}
 svg.rm-klick{cursor:crosshair}
 .rm-lbl{font-weight:500;pointer-events:none}
 .rm-lbl2{fill:var(--muted);pointer-events:none}

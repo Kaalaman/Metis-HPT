@@ -1,5 +1,71 @@
 [
   {
+    "version": "0.22.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Fläche bearbeiten: gemeinsame Punkte wie im Grundriss",
+        "beschreibung": "Das gebundene Ende einer Hilfslinie ist jetzt derselbe Punkt wie die Ecke, an der es hängt: Ziehen am Ende verschiebt die Ecke (Umriss oder Aussparung), alle daran hängenden Linien laufen mit.",
+        "art": "geaendert",
+        "link": null
+      },
+      {
+        "titel": "Fläche bearbeiten: Maße als Maßlinien",
+        "beschreibung": "Feste Längen, Diagonalen und Abstände zum Rand stehen als Maßlinien mit Maßzahl wie im Grundriss. Maß-Werkzeug: Kante anklicken und die Maßlinie absetzen, zwei Ecken (Nachbarecken: Kante, sonst Diagonale) oder Ecke einer Aussparung und Rand; der Wert kommt aus der Form und lässt sich rechts ändern. Maßlinie anklicken wählt sie (Entf löscht), ziehen verschiebt sie quer zur Messstrecke. Ein Maß, das nicht mehr zur Form passt, ist rot.",
+        "art": "neu",
+        "link": null
+      },
+      {
+        "titel": "Fläche bearbeiten: Mehrfachauswahl",
+        "beschreibung": "Umschalt+Klick nimmt Aussparungen und Hilfslinien zur Auswahl hinzu oder heraus. In einer gewählten Form ziehen verschiebt alle zusammen (rastet auf das Raster, Alt frei), Entf oder der Knopf rechts löscht alle; jeweils ein Schritt im Verlauf.",
+        "art": "neu",
+        "link": null
+      }
+    ]
+  },
+  {
+    "version": "0.21.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Fläche bearbeiten: Hilfslinien bleiben am angeklickten Punkt",
+        "beschreibung": "Wie im Grundriss: Rastet ein Ende der Hilfslinie beim Zeichnen an einer Ecke des Umrisses, einer Aussparung oder am Ende einer anderen Hilfslinie ein, bleibt es daran und läuft beim Ziehen der Ecke mit. In einer Kette hängen die Linien aneinander. Beim Einfügen und Löschen von Ecken bleibt die Bindung an derselben Ecke.",
+        "art": "neu",
+        "link": null
+      }
+    ]
+  },
+  {
+    "version": "0.20.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Verlegeplan: Richtung frei wählen",
+        "beschreibung": "„Reihen mit Versatz“ hat neben längs/quer jetzt eine Drehung in Grad; gerechnet wird in der gedrehten Lage, Stücke, Reste und Mengen folgen. Raster und Lattung hatten schon einen freien Winkel.",
+        "art": "neu",
+        "link": null
+      },
+      {
+        "titel": "Verlegeplan: parallel zu einer Linie verlegen",
+        "beschreibung": "Knopf „Parallel zu einer Linie verlegen“ bei allen Verfahren: In der Fläche eine Kante des Umrisses, einer Aussparung oder eine Hilfslinie anklicken (die Linie unter dem Zeiger wird hervorgehoben), die Verlegerichtung wird parallel dazu gestellt. Esc bricht ab.",
+        "art": "neu",
+        "link": null
+      }
+    ]
+  },
+  {
+    "version": "0.19.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Fläche und Verlegeplan mit der Maus verschieben",
+        "beschreibung": "In der Ansicht einer Fläche und ihres Verlegeplans verschiebt Ziehen mit der linken Maustaste die Ansicht (Zeiger als Hand), das Mausrad zoomt. Die Lage des Verlegeplans selbst ändert sich dabei nicht. Bei „Fläche bearbeiten“ und beim Setzen des Startpunkts bleibt die linke Taste den Werkzeugen; verschoben wird dort wie bisher mit Leertaste oder mittlerer Taste.",
+        "art": "neu",
+        "link": null
+      }
+    ]
+  },
+  {
     "version": "0.18.1",
     "datum": "2026-12-10",
     "eintraege": [

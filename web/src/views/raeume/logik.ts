@@ -4,7 +4,7 @@
  * aus dem Material, Rechteck-Aussparung, Deckenprofil, Stückliste, Abwicklung.
  */
 import type { Material } from "../../../../shared/library.ts";
-import type { AufmassData, AussparungData, AussparungMass, Deckenprofil, FlaecheData, FlaechenRand, HilfslinieData, ProfilPunkt, RaumDatenData } from "../../../../shared/raum/model.ts";
+import type { AufmassData, AussparungData, AussparungMass, Deckenprofil, FlaecheData, FlaechenRand, HilfslinieData, LinienBezug, ProfilPunkt, RaumDatenData } from "../../../../shared/raum/model.ts";
 import type { LattungEinstellungen } from "../../../../shared/verlegeplan/lattung.ts";
 import type { PlattenStueck } from "../../../../shared/verlegeplan/layout.ts";
 import { einstellungenMitFormat, vorschlagAusMaterial } from "../../../../shared/verlegeplan/model.ts";
@@ -158,7 +158,72 @@ export const istHilfslinie = (id: string | null | undefined): boolean => !!id &&
 /** Gültige Hilfslinien aus den Daten einer Fläche. */
 export function hilfslinienAus(data: Pick<FlaecheData, "hilfslinien"> | null | undefined): HilfslinieData[] {
   const ok = (p: unknown): p is Pkt => typeof p === "object" && p !== null && Number.isFinite((p as Pkt).x) && Number.isFinite((p as Pkt).y);
-  return Array.isArray(data?.hilfslinien) ? data.hilfslinien.filter((l) => l && typeof l.id === "string" && ok(l.a) && ok(l.b)) : [];
+  if (!Array.isArray(data?.hilfslinien)) return [];
+  return data.hilfslinien
+    .filter((l) => l && typeof l.id === "string" && ok(l.a) && ok(l.b))
+    .map((l) => {
+      const { anA, anB, ...rest } = l;
+      const aus: HilfslinieData = { ...rest };
+      if (bezugOk(anA)) aus.anA = anA;
+      if (bezugOk(anB)) aus.anB = anB;
+      return aus;
+    });
+}
+
+function bezugOk(b: unknown): b is LinienBezug {
+  return typeof b === "object" && b !== null && typeof (b as LinienBezug).form === "string" && Number.isInteger((b as LinienBezug).ecke) && (b as LinienBezug).ecke >= 0;
+}
+
+/**
+ * Bezug aus der Kennung eines gefangenen Punkts (`fangKontextFlaeche`: "<form>:e<i>", der Umriss
+ * heißt dort "rand"). Punkte der Kette, die gerade gezeichnet wird ("neu"), geben keinen Bezug.
+ */
+export function bezugAusFang(punktId: string | undefined): LinienBezug | null {
+  if (!punktId) return null;
+  const i = punktId.lastIndexOf(":e");
+  if (i <= 0) return null;
+  const form = punktId.slice(0, i);
+  const ecke = Number(punktId.slice(i + 2));
+  if (!Number.isInteger(ecke) || ecke < 0 || form === "neu") return null;
+  return { form: form === "rand" ? UMRISS : form, ecke };
+}
+
+/**
+ * Hilfslinien mit gebundenen Enden auf die jetzige Lage ihrer Ecken setzen (wie gemeinsame Punkte
+ * im Grundriss). `umriss` ist der Umriss der Fläche, `formen` die Aussparungen. Ein Ende an einer
+ * anderen Hilfslinie folgt deren Ende; Kreise und fehlende Ecken lassen die gespeicherte Lage.
+ */
+export function gebundeneLinien(linien: readonly HilfslinieData[], umriss: readonly Pkt[], formen: readonly { id: string; punkte: readonly Pkt[] }[]): HilfslinieData[] {
+  const nachId = new Map(linien.map((l) => [l.id, l]));
+  const lage = (l: HilfslinieData, ecke: number, tiefe: number): Pkt => {
+    const eigen = ecke === 0 ? l.a : l.b;
+    const bz = ecke === 0 ? l.anA : l.anB;
+    if (!bz || tiefe > linien.length + 1) return eigen;
+    let p: Pkt | undefined;
+    if (bz.form === UMRISS) p = umriss[bz.ecke];
+    else if (istHilfslinie(bz.form)) {
+      const ziel = nachId.get(bz.form.slice(HL.length));
+      if (ziel && ziel.id !== l.id && bz.ecke <= 1) p = lage(ziel, bz.ecke, tiefe + 1);
+    } else p = formen.find((f) => f.id === bz.form)?.punkte[bz.ecke];
+    return p ? { x: p.x, y: p.y } : eigen;
+  };
+  return linien.map((l) => (l.anA || l.anB ? { ...l, a: lage(l, 0, 0), b: lage(l, 1, 0) } : l));
+}
+
+/**
+ * Hilfslinie mit neuen Enden: Ein Ende, das sich bewegt, verliert seinen Bezug; `neu` setzt ihn
+ * (Ende neu eingerastet). Ein Bezug auf die Linie selbst wird nicht gesetzt.
+ */
+export function linieMitEnden(l: HilfslinieData, a: Pkt, b: Pkt, neu: { anA?: LinienBezug | null; anB?: LinienBezug | null } = {}): HilfslinieData {
+  const gleich = (p: Pkt, q: Pkt): boolean => Math.abs(p.x - q.x) < 1e-6 && Math.abs(p.y - q.y) < 1e-6;
+  const { anA, anB, ...rest } = l;
+  const aus: HilfslinieData = { ...rest, a, b };
+  const eigen = (bz: LinienBezug | null | undefined): bz is LinienBezug => !!bz && bz.form !== HL + l.id;
+  const wa = neu.anA !== undefined ? neu.anA : gleich(a, l.a) ? anA : null;
+  const wb = neu.anB !== undefined ? neu.anB : gleich(b, l.b) ? anB : null;
+  if (eigen(wa)) aus.anA = wa;
+  if (eigen(wb)) aus.anB = wb;
+  return aus;
 }
 
 /** Hilfslinie als Form für den Editor (zwei Ecken). */
@@ -176,7 +241,9 @@ export function linieMitLaenge(l: HilfslinieData, laenge: number): HilfslinieDat
   const d = Math.hypot(l.b.x - l.a.x, l.b.y - l.a.y);
   if (!(d > 1e-9) || !(laenge > 0)) return l;
   const s = laenge / d;
-  return { ...l, b: { x: rund4(l.a.x + (l.b.x - l.a.x) * s), y: rund4(l.a.y + (l.b.y - l.a.y) * s) } };
+  // Das Ende rückt: Ein Bezug würde es zurückholen, er entfällt.
+  const { anB: _anB, ...rest } = l;
+  return { ...rest, b: { x: rund4(l.a.x + (l.b.x - l.a.x) * s), y: rund4(l.a.y + (l.b.y - l.a.y) * s) } };
 }
 
 /** Wirksames Aufmaß einer Fläche (bei Wänden auf die jetzige Länge gestreckt) oder ein neues aus dem jetzigen Umriss. */
@@ -734,4 +801,184 @@ export function naechsterRand(p: Pkt, breite: number, hoehe: number): FlaechenRa
     ["unten", Math.abs(hoehe - p.y)],
   ];
   return d.reduce((m, x) => (x[1] < m[1] ? x : m))[0];
+}
+
+// ---------- Verlegerichtung aus einer Linie ----------
+
+/** Richtung der Strecke a→b in Grad (von +x nach +y), als Richtung ohne Sinn: 0 ≤ w < 180, auf 0,01° gerundet. */
+export function kantenWinkel(a: Pkt, b: Pkt): number {
+  let w = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+  w = Math.round(w * 100) / 100;
+  w = ((w % 180) + 180) % 180;
+  return w >= 179.995 ? 0 : w;
+}
+
+/** Nächste Linie (Strecke) zum Punkt `p` innerhalb von `radius`; Index in `linien` oder null. */
+export function naechsteLinie(linien: readonly (readonly [Pkt, Pkt])[], p: Pkt, radius: number): number | null {
+  let best: number | null = null;
+  let bestD = radius;
+  linien.forEach(([a, b], i) => {
+    if (Math.hypot(b.x - a.x, b.y - a.y) < 1e-9) return;
+    const d = abstandZurStrecke(p, a, b);
+    if (d <= bestD) {
+      bestD = d;
+      best = i;
+    }
+  });
+  return best;
+}
+
+/** Alle Kanten der Ringe (geschlossen) und offenen Strecken als Liste von Linien. */
+export function linienAus(ringe: readonly (readonly Pkt[])[], strecken: readonly (readonly [Pkt, Pkt])[] = []): [Pkt, Pkt][] {
+  const aus: [Pkt, Pkt][] = [];
+  for (const r of ringe) {
+    if (r.length < 2) continue;
+    const n = r.length === 2 ? 1 : r.length;
+    for (let i = 0; i < n; i++) aus.push([r[i]!, r[(i + 1) % r.length]!]);
+  }
+  for (const [a, b] of strecken) aus.push([a, b]);
+  return aus;
+}
+
+/**
+ * Drehung für „Reihen mit Versatz“, damit die Reihen parallel zur Richtung `winkel` (Grad) laufen:
+ * Reihen „x“ liegen ungedreht bei 0°, Reihen „y“ bei 90°. Ergebnis in (-90°, 90°].
+ */
+export function systemDrehung(winkel: number, reihenrichtung: "x" | "y"): number {
+  let d = winkel - (reihenrichtung === "y" ? 90 : 0);
+  d = ((d % 180) + 180) % 180;
+  if (d > 90) d -= 180;
+  return Math.round(d * 100) / 100;
+}
+
+/** Ecke einer Form eingefügt (neue Ecke hat den Index `ecke`) oder gelöscht. */
+export interface EckenAenderung {
+  art: "einfuegen" | "loeschen";
+  ecke: number;
+}
+
+/**
+ * Bezüge der Hilfslinien an eine geänderte Eckenzahl der Form `form` anpassen: Nach dem Einfügen
+ * rücken die Nummern dahinter auf, nach dem Löschen nach vorn; ein Ende an der gelöschten Ecke
+ * verliert die Bindung und bleibt, wo es war.
+ */
+export function linienNachEckenAenderung(linien: readonly HilfslinieData[], form: string, aenderung: EckenAenderung): HilfslinieData[] {
+  const neu = (bz: LinienBezug | undefined): LinienBezug | null | undefined => {
+    if (!bz || bz.form !== form) return bz;
+    if (aenderung.art === "einfuegen") return bz.ecke >= aenderung.ecke ? { form, ecke: bz.ecke + 1 } : bz;
+    if (bz.ecke === aenderung.ecke) return null;
+    return bz.ecke > aenderung.ecke ? { form, ecke: bz.ecke - 1 } : bz;
+  };
+  return linien.map((l) => {
+    if (l.anA?.form !== form && l.anB?.form !== form) return l;
+    const { anA, anB, ...rest } = l;
+    const aus: HilfslinieData = { ...rest };
+    const a = neu(anA);
+    const b = neu(anB);
+    if (a) aus.anA = a;
+    if (b) aus.anB = b;
+    return aus;
+  });
+}
+
+/**
+ * Der Punkt, der beim Ziehen am gebundenen Ende einer Hilfslinie wirklich bewegt wird (gemeinsamer
+ * Punkt wie im Grundriss): Bezüge auf andere Hilfslinien werden bis zu deren freiem Ende verfolgt.
+ * Ergebnis: eine Ecke des Umrisses, einer Aussparung oder das ungebundene Ende einer Hilfslinie.
+ */
+export function wurzelBezug(linien: readonly HilfslinieData[], start: LinienBezug): LinienBezug {
+  let bz = start;
+  for (let i = 0; i <= linien.length; i++) {
+    if (!istHilfslinie(bz.form)) return bz;
+    const l = linien.find((x) => HL + x.id === bz.form);
+    const weiter = l ? (bz.ecke === 0 ? l.anA : l.anB) : undefined;
+    if (!weiter) return bz;
+    bz = weiter;
+  }
+  return bz;
+}
+
+// ---------- Maßlinien der Fläche ----------
+
+/** Zeichnungsdaten einer Maßlinie (wie `MassBild` im Grundriss, Form "strecke"). */
+export interface FlaechenMassBild {
+  /** Gemessene Punkte. */
+  a: Pkt;
+  b: Pkt;
+  /** Enden der Maßlinie. */
+  la: Pkt;
+  lb: Pkt;
+  text: Pkt;
+  /** Drehung des Texts in Grad, nie auf dem Kopf. */
+  textWinkel: number;
+  /** Einheitsnormale rechts von a→b (Richtung des positiven Versatzes). */
+  normale: Pkt;
+}
+
+/** Gemessene Strecke eines Maßes der Fläche; null bei ungültigen Ecken. */
+export function massStreckeFlaeche(punkte: readonly Pkt[], m: AussparungMass, rahmen: { breite_cm: number; hoehe_cm: number }): { a: Pkt; b: Pkt } | null {
+  const n = punkte.length;
+  if (m.art === "laenge") {
+    const a = punkte[m.kante];
+    const b = punkte[(m.kante + 1) % n];
+    return a && b ? { a, b } : null;
+  }
+  if (m.art === "diagonale") {
+    const a = punkte[m.von];
+    const b = punkte[m.bis];
+    return a && b ? { a, b } : null;
+  }
+  const a = punkte[m.ecke];
+  if (!a) return null;
+  const b =
+    m.rand === "links" ? { x: 0, y: a.y } : m.rand === "rechts" ? { x: rahmen.breite_cm, y: a.y } : m.rand === "oben" ? { x: a.x, y: 0 } : { x: a.x, y: rahmen.hoehe_cm };
+  return { a, b };
+}
+
+function imVieleck(p: Pkt, ring: readonly Pkt[]): boolean {
+  let drin = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i]!;
+    const b = ring[j]!;
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) drin = !drin;
+  }
+  return drin;
+}
+
+/**
+ * Lage der Maßlinie: parallel zur Messstrecke um den Versatz verschoben. Ohne gespeicherten
+ * Versatz liegen Kantenmaße `standard_cm` außerhalb der Form (Umriss: außen, Aussparung: außen),
+ * Diagonalen und Abstände direkt auf der Messstrecke.
+ */
+export function flaechenMassBild(punkte: readonly Pkt[], m: AussparungMass, rahmen: { breite_cm: number; hoehe_cm: number }, standard_cm: number): FlaechenMassBild | null {
+  const st = massStreckeFlaeche(punkte, m, rahmen);
+  if (!st) return null;
+  const { a, b } = st;
+  const l = Math.hypot(b.x - a.x, b.y - a.y);
+  if (!(l > 1e-9)) return null;
+  const d = { x: (b.x - a.x) / l, y: (b.y - a.y) / l };
+  // Rechts von a→b bei y nach unten: (−dy, dx).
+  const nrm = { x: -d.y, y: d.x };
+  let v = m.versatz_cm;
+  if (v === undefined) {
+    if (m.art !== "laenge") v = 0;
+    else {
+      const mitte = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const probe = { x: mitte.x + nrm.x * 0.01 * l, y: mitte.y + nrm.y * 0.01 * l };
+      v = imVieleck(probe, punkte) ? -standard_cm : standard_cm;
+    }
+  }
+  const la = { x: a.x + nrm.x * v, y: a.y + nrm.y * v };
+  const lb = { x: b.x + nrm.x * v, y: b.y + nrm.y * v };
+  let w = (Math.atan2(d.y, d.x) * 180) / Math.PI;
+  if (w > 90) w -= 180;
+  if (w <= -90) w += 180;
+  return { a, b, la, lb, text: { x: (la.x + lb.x) / 2, y: (la.y + lb.y) / 2 }, textWinkel: w, normale: nrm };
+}
+
+/** Versatz, mit dem die Maßlinie durch `p` läuft (Ziehen der Maßlinie, Absetzen mit dem Maß-Werkzeug). */
+export function versatzDurch(a: Pkt, b: Pkt, p: Pkt): number {
+  const l = Math.hypot(b.x - a.x, b.y - a.y);
+  if (!(l > 1e-9)) return 0;
+  return Math.round((((p.x - a.x) * -(b.y - a.y)) / l + ((p.y - a.y) * (b.x - a.x)) / l) * 10) / 10;
 }

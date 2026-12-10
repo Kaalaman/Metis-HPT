@@ -13,7 +13,8 @@ import type { Box, Groesse, Kamera } from "./kamera.ts";
  *   einer transformierten Gruppe. Strichstärken hält CSS in Bildschirmgröße
  *   (`vector-effect: non-scaling-stroke` in der Klasse `.zf-modell *`); Schrift
  *   und Griffe teilt der Inhalt selbst durch `ansicht.zoom.value` (siehe `Fest`).
- * - Mausrad zoomt auf den Cursor; mittlere Taste oder Leertaste + Ziehen verschiebt.
+ * - Mausrad zoomt auf den Cursor; mittlere Taste oder Leertaste + Ziehen verschiebt,
+ *   mit `linksSchiebt` auch die linke Taste allein (reine Ansicht ohne Werkzeug).
  * - Zeiger-Ereignisse der linken (und rechten) Taste gehen mit Modellkoordinaten
  *   an den Aufrufer. Während die linke Taste gedrückt ist, hält die Fläche den
  *   Zeiger fest; welches Element getroffen wurde, steht deshalb nur beim
@@ -60,6 +61,8 @@ export interface ZeichenflaecheProps {
   /** Weitere CSS-Klassen der Fläche (neben `zf`). */
   klasse?: string;
   cursor?: string;
+  /** Linke Taste + Ziehen verschiebt die Ansicht (dann kommt kein `onZeigerAb`). */
+  linksSchiebt?: boolean;
   onZeigerAb?: (z: ZeigerInfo) => void;
   onZeigerBewegt?: (z: ZeigerInfo) => void;
   onZeigerAuf?: (z: ZeigerInfo) => void;
@@ -149,7 +152,7 @@ export function Zeichenflaeche(p: ZeichenflaecheProps) {
   const ab = (ev: PointerEvent) => {
     const el = svg.current;
     if (!el) return;
-    if (ev.button === 1 || (ev.button === 0 && leertaste.current.unten)) {
+    if (ev.button === 1 || (ev.button === 0 && (leertaste.current.unten || props.current.linksSchiebt))) {
       ev.preventDefault();
       schieben.current = { x: ev.clientX, y: ev.clientY, zeiger: ev.pointerId };
       leertaste.current.gezogen = leertaste.current.unten;
@@ -189,7 +192,7 @@ export function Zeichenflaeche(p: ZeichenflaecheProps) {
   const raster = p.raster_cm ?? 0;
   const schritt = useMemo(() => computed(() => rasterSchritt(kamera.value.zoom, raster)), [raster]);
   const radius = useMemo(() => computed(() => 1.25 / kamera.value.zoom), []);
-  const cursor = greift.value ? (schieben.current ? "grabbing" : "grab") : (p.cursor ?? "default");
+  const cursor = greift.value || p.linksSchiebt ? (schieben.current ? "grabbing" : "grab") : (p.cursor ?? "default");
 
   return (
     <svg
