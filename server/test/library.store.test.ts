@@ -579,6 +579,10 @@ test("Export → Import in eine leere Bibliothek ergibt dieselben Stammdaten", (
     aufbautenNeu: 1,
     aufbautenErsetzt: 0,
     aufbautenUebersprungen: 0,
+    // Der Export enthält seit den Verlegeregeln immer auch deren (hier leere) Liste.
+    verlegeregelnNeu: 0,
+    verlegeregelnErsetzt: 0,
+    verlegeregelnUebersprungen: 0,
   });
   const wieder = exportLibrary(ziel.db);
   assert.deepEqual(wieder.materialien, datei.materialien);

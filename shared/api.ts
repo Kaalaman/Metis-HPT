@@ -1,5 +1,6 @@
 import type { ElementExport } from "./element.ts";
-import type { Aufbau, Material } from "./library.ts";
+import type { Aufbau, LibraryExport, Material } from "./library.ts";
+import type { Verlegeregel } from "./verlegeregeln.ts";
 
 /**
  * REST-Schnittstelle. Alle Pfade unter /api, JSON rein und raus.
@@ -37,16 +38,26 @@ import type { Aufbau, Material } from "./library.ts";
  *   PUT    /api/assemblies/:id                 Aufbau → AufbauRecord
  *   DELETE /api/assemblies/:id                 → 204
  *   POST   /api/assemblies/:id/duplicate       → AufbauRecord
- *   GET    /api/library/export                 → LibraryExport
- *   POST   /api/library/import?modus=neu|alle  LibraryExport → LibraryImportResult
+ *   GET    /api/library/export                 → LibraryExportMitVerlegeregeln
+ *   POST   /api/library/import?modus=neu|alle  LibraryExport(MitVerlegeregeln) → LibraryImportResult
  *            neu  = nur Einträge mit unbekannter id anlegen (Standard)
  *            alle = zusätzlich vorhandene Einträge mit gleicher id überschreiben
+ *            Gilt ebenso für die Verlegeregeln der Datei; ältere Dateien ohne die Liste
+ *            "verlegeregeln" werden weiterhin gelesen (die Verlegeregeln bleiben dann unberührt).
  *
  * Verlegeregeln (shared/verlegeregeln.ts; gemeinsam für alle Projekte)
  *   GET    /api/verlegeregeln                  → VerlegeregelRecord[]
  *   POST   /api/verlegeregeln                  Verlegeregel ohne id (oder mit) → VerlegeregelRecord
  *   PUT    /api/verlegeregeln/:id              Verlegeregel → VerlegeregelRecord
  *   DELETE /api/verlegeregeln/:id              → 204
+ *   POST   /api/verlegeregeln/:id/duplicate    → VerlegeregelRecord (neue Kennung, Produkt + " (Kopie)")
+ *
+ * Startseite: Prüfliste und Änderungsprotokoll (Typen in shared/pruefliste.ts)
+ *   GET    /api/pruefliste                     → PrueflisteDto (docs/offene-punkte.json + Stand "geprüft" aller Punkte)
+ *   PUT    /api/pruefliste/status              PruefStatusEingabe { id, geprueft, notiz?, merkmal? } → PruefStatus
+ *   GET    /api/aenderungen                    → AenderungenDto (docs/aenderungen.json, Version aus package.json,
+ *                                                zuletzt gesehene Version des Nutzers aus X-Metis-User)
+ *   PUT    /api/aenderungen/gesehen            { version } → { gesehen }
  */
 
 export const USER_HEADER = "x-metis-user";
@@ -114,6 +125,18 @@ export interface LibraryImportResult {
   aufbautenNeu: number;
   aufbautenErsetzt: number;
   aufbautenUebersprungen: number;
+  /** Die drei Zähler der Verlegeregeln gibt es nur, wenn die Datei die Liste "verlegeregeln" enthält. */
+  verlegeregelnNeu?: number;
+  verlegeregelnErsetzt?: number;
+  verlegeregelnUebersprungen?: number;
+}
+
+/**
+ * Bibliotheksdatei mit Verlegeregeln (ohne Verwaltungsfelder). Dateien älterer Fassungen
+ * haben die Liste nicht; beim Import ist sie deshalb freiwillig.
+ */
+export interface LibraryExportMitVerlegeregeln extends LibraryExport {
+  verlegeregeln?: Verlegeregel[];
 }
 
 export interface ApiError {

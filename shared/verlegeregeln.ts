@@ -627,3 +627,76 @@ export function leseVerlegeregeln(json: unknown): LeseErgebnis {
   });
   return ergebnis;
 }
+
+// ---------------------------------------------------------------------------
+// Bearbeiten (Oberfläche und Server)
+// ---------------------------------------------------------------------------
+
+const VERWALTUNG_FELDER: readonly (keyof VerlegeregelVerwaltung)[] = ["herkunft", "geaendert", "version", "geaendertVon", "geaendertAm"];
+
+/** Regelsatz ohne Verwaltungsfelder; alle übrigen Felder – auch unbekannte – bleiben erhalten. */
+export function verlegeregelOhneVerwaltung(record: Verlegeregel): Verlegeregel {
+  const kopie: Obj = { ...record };
+  for (const k of VERWALTUNG_FELDER) delete kopie[k];
+  return kopie as Verlegeregel;
+}
+
+/**
+ * Vorlage für ein Duplikat: tiefe Kopie ohne Kennung und ohne Verwaltungsfelder, das Produkt
+ * bekommt den Zusatz " (Kopie)". Alle Werte, Zubehör, Hinweise, Belege und Zusatzfelder bleiben.
+ */
+export function verlegeregelKopie(regel: Verlegeregel): Omit<Verlegeregel, "id"> {
+  const kopie = JSON.parse(JSON.stringify(verlegeregelOhneVerwaltung(regel))) as Obj;
+  delete kopie["id"];
+  const produkt = typeof kopie["produkt"] === "string" && kopie["produkt"].trim() !== "" ? `${kopie["produkt"].trim()} (Kopie)` : "Kopie";
+  return { ...kopie, produkt } as Omit<Verlegeregel, "id">;
+}
+
+const ZUBEHOER_VERWEIS = /^(\s*zubehoer)\[(\d+)\]/;
+
+/** Stelle des Zubehörs, die ein Feldname eines Belegs nennt ("zubehoer[1].verbrauch" → 1); sonst null. */
+export function zubehoerIndexVon(feld: string): number | null {
+  const m = ZUBEHOER_VERWEIS.exec(feld);
+  return m ? Number(m[2]) : null;
+}
+
+/**
+ * Führt die Verweise der Belege auf Zubehör mit, wenn sich die Zubehör-Liste ändert.
+ * `neueStelle` nennt zu jeder alten Stelle die neue; null = dieses Zubehör gibt es nicht mehr –
+ * der Verweis darauf wird aus dem Beleg genommen und steht in `entfernt`. Verweise auf Stellen,
+ * die es schon vorher nicht gab (verwaist), und Feldnamen ohne Nummer bleiben unverändert.
+ */
+export function belegeNachZubehoerAenderung(
+  belege: readonly VerlegeregelBeleg[],
+  anzahlVorher: number,
+  neueStelle: (alt: number) => number | null,
+): { belege: VerlegeregelBeleg[]; entfernt: { beleg: number; feld: string }[] } {
+  const entfernt: { beleg: number; feld: string }[] = [];
+  const neu = belege.map((b, i) => {
+    const felder: string[] = [];
+    for (const feld of b.felder) {
+      const alt = zubehoerIndexVon(feld);
+      if (alt === null || alt >= anzahlVorher) {
+        felder.push(feld);
+        continue;
+      }
+      const ziel = neueStelle(alt);
+      if (ziel === null) entfernt.push({ beleg: i, feld });
+      else felder.push(feld.replace(ZUBEHOER_VERWEIS, `$1[${ziel}]`));
+    }
+    return { ...b, felder };
+  });
+  return { belege: neu, entfernt };
+}
+
+/** Verweise der Belege auf Zubehör, das es im Regelsatz nicht gibt ("zubehoer[5]…" bei nur drei Zubehörteilen). */
+export function verwaisteBelegVerweise(regel: Pick<Verlegeregel, "belege" | "zubehoer">): { beleg: number; feld: string }[] {
+  const aus: { beleg: number; feld: string }[] = [];
+  regel.belege.forEach((b, beleg) => {
+    for (const feld of b.felder) {
+      const i = zubehoerIndexVon(feld);
+      if (i !== null && i >= regel.zubehoer.length) aus.push({ beleg, feld });
+    }
+  });
+  return aus;
+}

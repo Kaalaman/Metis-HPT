@@ -5,6 +5,8 @@ import {
   leseVerlegeregel,
   leseVerlegeregeln,
   regelTitel,
+  verlegeregelKopie,
+  verlegeregelOhneVerwaltung,
   type Verlegeregel,
   type VerlegeregelRecord,
   type VerlegeregelVerwaltung,
@@ -133,6 +135,78 @@ export function deleteVerlegeregel(db: Db, id: string): void {
     if (!verlegeregelExists(db, id)) throw notFound("Den Regelsatz");
     db.sqlite.prepare("DELETE FROM verlegeregeln WHERE id = ?").run(id);
   });
+}
+
+/** Kopie als eigener Regelsatz: neue Kennung, Produkt mit dem Zusatz " (Kopie)". */
+export function duplicateVerlegeregel(db: Db, id: string, user: string): VerlegeregelRecord {
+  return db.tx(() => {
+    const kopie = parseVerlegeregel({ ...verlegeregelKopie(getVerlegeregel(db, id)), id: newId() });
+    insertInTx(db, kopie, "nutzer", user);
+    return getVerlegeregel(db, kopie.id);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Export und Import (Teil der Bibliotheksdatei, siehe store/library.ts)
+// ---------------------------------------------------------------------------
+
+/** Alle Regelsätze ohne Verwaltungsfelder, für die Bibliotheksdatei. */
+export function exportVerlegeregeln(db: Db): Verlegeregel[] {
+  return listVerlegeregeln(db).map((r) => verlegeregelOhneVerwaltung(r));
+}
+
+/**
+ * Prüft die Liste "verlegeregeln" einer Bibliotheksdatei. Streng wie bei den Materialien:
+ * Ein kaputter Eintrag oder eine doppelte Kennung lehnt die ganze Datei ab (400).
+ */
+export function parseVerlegeregelnImport(value: unknown): Verlegeregel[] {
+  if (!Array.isArray(value)) throw badRequest('Feld "verlegeregeln" muss eine Liste sein.');
+  const gesehen = new Set<string>();
+  return value.map((eintrag, i) => {
+    let regel: Verlegeregel;
+    try {
+      regel = leseVerlegeregel(eintrag);
+    } catch (error) {
+      throw badRequest(`Verlegeregel ${i + 1}: ${grund(error)}`);
+    }
+    if (gesehen.has(regel.id)) {
+      throw badRequest(`Verlegeregel ${i + 1} ("${regelTitel(regel)}"): Die Kennung "${regel.id}" kommt in der Datei mehrfach vor.`);
+    }
+    gesehen.add(regel.id);
+    return regel;
+  });
+}
+
+/**
+ * Übernimmt geprüfte Regelsätze. Ohne eigene Transaktion – innerhalb von db.tx() aufrufen.
+ *   neu  = nur Sätze mit unbekannter Kennung anlegen (als eigene Sätze)
+ *   alle = zusätzlich vorhandene Sätze gleicher Kennung überschreiben; ein Seed-Satz gilt
+ *          danach als geändert und wird vom Seed nicht mehr nachgezogen.
+ */
+export function importVerlegeregelnInTx(
+  db: Db,
+  regeln: readonly Verlegeregel[],
+  modus: "neu" | "alle",
+  user: string,
+): { verlegeregelnNeu: number; verlegeregelnErsetzt: number; verlegeregelnUebersprungen: number } {
+  const result = { verlegeregelnNeu: 0, verlegeregelnErsetzt: 0, verlegeregelnUebersprungen: 0 };
+  const at = now();
+  const ersetzen = db.sqlite.prepare(
+    `UPDATE verlegeregeln SET data = ?, version = version + 1,
+       geaendert = CASE WHEN herkunft = 'seed' THEN 1 ELSE geaendert END,
+       updated_by = ?, updated_at = ?
+     WHERE id = ?`,
+  );
+  for (const regel of regeln) {
+    if (!verlegeregelExists(db, regel.id)) {
+      insertInTx(db, regel, "nutzer", user, at);
+      result.verlegeregelnNeu++;
+    } else if (modus === "alle") {
+      ersetzen.run(JSON.stringify(regel), user, at, regel.id);
+      result.verlegeregelnErsetzt++;
+    } else result.verlegeregelnUebersprungen++;
+  }
+  return result;
 }
 
 // ---------------------------------------------------------------------------

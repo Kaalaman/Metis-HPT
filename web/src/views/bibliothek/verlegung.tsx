@@ -15,6 +15,7 @@ import {
   unsicherText,
   verbrauchText,
   VERLEGEREGEL_FELDER,
+  verwaisteBelegVerweise,
   wertText,
   ZUBEHOER_BEKANNTE_FELDER,
   ZUBEHOER_ZUSATZ_FELDER,
@@ -23,18 +24,29 @@ import {
   type VerlegeregelRecord,
   type VerlegeregelZubehoer,
 } from "../../../../shared/verlegeregeln.ts";
-import { ladeVerlegeregeln, verlegeregeln, verlegeregelnFehler, verlegeregelnFuer, verlegeregelnStand } from "../../modell/verlegeregeln.ts";
-import { anzahl, Chip, fmtDatum, Klein, Knopf, Li, Liste, P, Reihe, Sec } from "../../ui/index.ts";
+import { ladeVerlegeregeln, regelAnlegen, verlegeregeln, verlegeregelnFehler, verlegeregelnFuer, verlegeregelnStand } from "../../modell/verlegeregeln.ts";
+import { anzahl, Chip, fmtDatum, Klein, Knopf, Li, Liste, P, Reihe, Sec, toast } from "../../ui/index.ts";
 import { bibliothekStand, materialVon, waehleMaterial } from "./daten.ts";
 import { sichereUrl } from "./logik.ts";
+import { RegelFormular } from "./regel-form.tsx";
+import { leereRegel } from "./regel-logik.ts";
 
 /**
- * Verlegeregeln in der Bibliothek (nur lesen): der Abschnitt „Verlegung“ am Material und
- * der Reiter „Verlegeregeln“ mit allen Regelsätzen – auch denen ohne Material.
+ * Verlegeregeln in der Bibliothek: der Abschnitt „Verlegung“ am Material (Anzeige) und der
+ * Reiter „Verlegeregeln“ mit allen Regelsätzen – auch denen ohne Material. Bearbeitet wird in
+ * der rechten Spalte (regel-form.tsx).
  */
 
 /** Im Reiter „Verlegeregeln“ gewählter Regelsatz. */
 export const gewaehlteRegel = signal<string | null>(null);
+
+/** Legt einen leeren Regelsatz an (nur ein Platzhalter als Produkt) und wählt ihn aus. */
+export async function regelNeuAnlegen(): Promise<void> {
+  const r = await regelAnlegen(leereRegel());
+  if (!r) return;
+  gewaehlteRegel.value = r.id;
+  toast("Regelsatz angelegt. Alle Werte sind noch leer.");
+}
 
 const reihenfolge = (r: VerlegeregelRecord): number => {
   const i = (ANWENDUNGEN as readonly string[]).indexOf(r.anwendung ?? "");
@@ -161,6 +173,7 @@ export function RegelKarte(p: { regel: VerlegeregelRecord; mitMaterial?: boolean
   const zusatz = zusatzfelder(r);
   const unbekannt = r.material_ids.filter((id) => !materialVon(id));
   const bibGeladen = bibliothekStand.value === "ja";
+  const verwaist = verwaisteBelegVerweise(r);
 
   return (
     <div class="card bib-k bib-regel">
@@ -171,6 +184,7 @@ export function RegelKarte(p: { regel: VerlegeregelRecord; mitMaterial?: boolean
         </div>
         <Reihe style="margin-left:auto">
           {unsicher ? <Chip punkt="warn">unsicher</Chip> : null}
+          {r.belege.length === 0 ? <Chip title="Für diesen Regelsatz ist kein Beleg hinterlegt.">ohne Beleg</Chip> : null}
           {r.herkunft === "nutzer" ? (
             <Chip title="Nicht aus den mitgelieferten Stammdaten">eigener Regelsatz</Chip>
           ) : r.geaendert ? (
@@ -258,6 +272,15 @@ export function RegelKarte(p: { regel: VerlegeregelRecord; mitMaterial?: boolean
                 )}
               </span>
               <span class="cap">{b.felder.length > 0 ? `belegt: ${b.felder.join(", ")}` : "ohne Angabe, welche Werte er belegt"}</span>
+              {verwaist.some((v) => v.beleg === i) ? (
+                <span class="cap bib-verwaist">
+                  ⚠ Verweist auf Zubehör, das es in diesem Regelsatz nicht gibt:{" "}
+                  {verwaist
+                    .filter((v) => v.beleg === i)
+                    .map((v) => v.feld)
+                    .join(", ")}
+                </span>
+              ) : null}
               {zitat ? <blockquote class="bib-zitat">„{zitat}“</blockquote> : null}
             </div>
           );
@@ -351,6 +374,20 @@ export function RegelListe() {
     <Liste>
       {regeln.map((r) => (
         <Li key={r.id} titel={regelTitel(r)} n={anwendungName(r)} an={r.id === an} onClick={() => (gewaehlteRegel.value = r.id)}>
+          {r.herkunft === "nutzer" ? (
+            <span class="bib-marke" title="Eigener Regelsatz (nicht aus den Stammdaten)">
+              eigener
+            </span>
+          ) : r.geaendert ? (
+            <span class="bib-marke" title="Stammdaten, vom Nutzer geändert">
+              geändert
+            </span>
+          ) : null}
+          {r.belege.length === 0 ? (
+            <span class="bib-marke" title="Kein Beleg hinterlegt">
+              ohne Beleg
+            </span>
+          ) : null}
           {unsicherText(r) ? <span class="dot warn" title="Als unsicher gekennzeichnet" /> : null}
         </Li>
       ))}
@@ -361,7 +398,7 @@ export function RegelListe() {
       <Sec>
         <Klein>
           {stand === "ja"
-            ? `${anzahl(alle.length, "Regelsatz", "Regelsätze")}, recherchierte Herstellerangaben mit Beleg.`
+            ? `${anzahl(alle.length, "Regelsatz", "Regelsätze")}. Stammdaten sind recherchierte Herstellerangaben mit Beleg; eigene Regelsätze können ohne Beleg sein.`
             : stand === "fehler"
               ? "Nicht geladen"
               : "Wird geladen …"}
@@ -377,7 +414,8 @@ export function RegelListe() {
       </Sec>
       <Sec>
         <Klein>
-          <span class="dot warn bib-legende" /> als unsicher gekennzeichnet. Regelsätze mit Material stehen auch beim Material unter „Verlegung“.
+          <span class="dot warn bib-legende" /> als unsicher gekennzeichnet. „geändert“ = Stammdaten von jemandem geändert, „eigener“ = selbst angelegt.
+          Regelsätze mit Material stehen auch beim Material unter „Verlegung“.
         </Klein>
       </Sec>
     </>
@@ -405,8 +443,8 @@ export function RegelMitte() {
           <h1>Kein Regelsatz ausgewählt</h1>
           <Klein>
             {verlegeregeln.value.length === 0
-              ? "Es sind noch keine Verlegeregeln hinterlegt."
-              : "Wähle links einen Regelsatz. Regelsätze ohne Material stehen oben in der Liste."}
+              ? "Es sind noch keine Verlegeregeln hinterlegt. Mit „Neue Verlegeregel“ legst du eine an."
+              : "Wähle links einen Regelsatz oder lege einen neuen an. Regelsätze ohne Material stehen oben in der Liste."}
           </Klein>
         </>
       )}
@@ -416,17 +454,16 @@ export function RegelMitte() {
 
 export function RegelRechts() {
   const r = gewaehlt();
+  if (r) return <RegelFormular key={r.id} r={r} onWahl={(id) => (gewaehlteRegel.value = id)} />;
+  const stand = verlegeregelnStand.value;
   return (
-    <P art="Verlegeregel" titel={r ? regelTitel(r) : "Nichts ausgewählt"}>
+    <P art="Verlegeregel" titel="Nichts ausgewählt">
       <Klein>
-        Verlegeregeln sind recherchierte Herstellerangaben. Sie werden hier nur angezeigt; „{NICHT_ANGEGEBEN}“ heißt, dass die Quelle keinen Wert nennt
-        – es wird nichts angenommen.
+        {stand === "ja" ? "Wähle links einen Regelsatz oder lege einen neuen an." : stand === "fehler" ? "Die Verlegeregeln sind nicht geladen." : "Wird geladen …"}
       </Klein>
-      {r ? (
-        <Klein>
-          {anwendungName(r)} · {anzahl(r.zubehoer.length, "Zubehör", "Zubehörteile")} · {anzahl(r.belege.length, "Beleg", "Belege")}
-        </Klein>
-      ) : null}
+      <Klein>
+        „{NICHT_ANGEGEBEN}“ heißt, dass kein Wert hinterlegt ist – es wird nichts angenommen. „ohne Beleg“ heißt, dass kein Beleg des Regelsatzes den Wert nennt.
+      </Klein>
     </P>
   );
 }

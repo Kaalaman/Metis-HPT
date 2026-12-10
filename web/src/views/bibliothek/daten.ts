@@ -2,7 +2,7 @@ import { computed, signal } from "@preact/signals";
 import type { LibraryImportResult } from "../../../../shared/api.ts";
 import type { Aufbau, AufbauRecord, Flaechenart, Material, MaterialRecord } from "../../../../shared/library.ts";
 import * as api from "../../api.ts";
-import { ladeVerlegeregeln } from "../../modell/verlegeregeln.ts";
+import { ladeVerlegeregeln, verlegeregelnGespeichert } from "../../modell/verlegeregeln.ts";
 import { geheZu } from "../../state.ts";
 import { bestaetige, toast, toastFehler } from "../../ui/index.ts";
 import { leeresMaterial, ohneVerwaltung } from "./logik.ts";
@@ -246,6 +246,7 @@ export const importErgebnis = signal<LibraryImportResult | null>(null);
 export async function bibliothekExportieren(): Promise<void> {
   try {
     await kette;
+    await verlegeregelnGespeichert();
     await api.bibliothekHerunterladen();
   } catch (e) {
     toastFehler(e);
@@ -264,6 +265,7 @@ export async function bibliothekImportieren(modus: "neu" | "alle"): Promise<void
       if (!ja) return;
     }
     await kette;
+    await verlegeregelnGespeichert();
     const ergebnis = await api.bibliothekAusDateiImportieren(modus);
     if (!ergebnis) return;
     importErgebnis.value = ergebnis;

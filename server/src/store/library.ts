@@ -21,8 +21,12 @@ import {
   type Verwaltung,
   type Waermestromrichtung,
 } from "../../../shared/library.ts";
+import type { Verlegeregel } from "../../../shared/verlegeregeln.ts";
 import { badRequest, conflict, HttpError, notFound } from "../context.ts";
 import { now, type Db } from "../db.ts";
+// Gegenseitiger Import (verlegeregeln.ts nutzt materialExists von hier): unkritisch, weil beide
+// Seiten die Funktionen erst beim Aufruf benutzen, nicht beim Laden des Moduls.
+import { exportVerlegeregeln, importVerlegeregelnInTx, parseVerlegeregelnImport } from "./verlegeregeln.ts";
 
 /**
  * Materialbibliothek: Datenzugriff und strenge Prüfung eingehender Daten.
@@ -675,8 +679,8 @@ export function deleteAufbau(db: Db, id: string): void {
 // Export und Import
 // ---------------------------------------------------------------------------
 
-/** Ganze Bibliothek ohne Verwaltungsfelder. */
-export function exportLibrary(db: Db): LibraryExport {
+/** Ganze Bibliothek ohne Verwaltungsfelder, samt Verlegeregeln. */
+export function exportLibrary(db: Db): LibraryExport & { verlegeregeln: Verlegeregel[] } {
   return {
     format: "metis-hpt",
     art: "bibliothek",
@@ -684,6 +688,7 @@ export function exportLibrary(db: Db): LibraryExport {
     exportiertAm: now(),
     materialien: listMaterials(db).map((m) => ohneVerwaltung(m)),
     aufbauten: listAufbauten(db).map((a) => ohneVerwaltung(a)),
+    verlegeregeln: exportVerlegeregeln(db),
   };
 }
 
@@ -772,7 +777,10 @@ export function importEntriesInTx(
   return result;
 }
 
-/** Liest eine Bibliotheksdatei (LibraryExport) ein. Alles oder nichts. */
+/**
+ * Liest eine Bibliotheksdatei (LibraryExport, mit oder ohne Liste "verlegeregeln") ein.
+ * Alles oder nichts.
+ */
 export function importLibrary(
   db: Db,
   input: unknown,
@@ -799,5 +807,11 @@ export function importLibrary(
     throw badRequest('In der Datei fehlen die Listen "materialien" und "aufbauten".');
   }
   const eingang = { materialien: input["materialien"], aufbauten: input["aufbauten"] };
-  return db.tx(() => importEntriesInTx(db, eingang, modus, user));
+  // Verlegeregeln sind freiwillig: Dateien älterer Fassungen haben die Liste nicht.
+  const rohRegeln = input["verlegeregeln"];
+  const regeln = fehlt(rohRegeln) ? null : parseVerlegeregelnImport(rohRegeln);
+  return db.tx(() => {
+    const result = importEntriesInTx(db, eingang, modus, user);
+    return regeln ? { ...result, ...importVerlegeregelnInTx(db, regeln, modus, user) } : result;
+  });
 }

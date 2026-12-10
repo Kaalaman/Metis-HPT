@@ -4,6 +4,7 @@ import { userOf, type AppContext } from "../context.ts";
 import {
   createVerlegeregel,
   deleteVerlegeregel,
+  duplicateVerlegeregel,
   listVerlegeregeln,
   updateVerlegeregel,
 } from "../store/verlegeregeln.ts";
@@ -31,5 +32,11 @@ export async function verlegeregelnRoutes(app: FastifyInstance, ctx: AppContext)
   app.delete<IdParams>("/api/verlegeregeln/:id", async (request, reply) => {
     deleteVerlegeregel(db, request.params.id);
     return reply.status(204).send();
+  });
+
+  app.post<IdParams>("/api/verlegeregeln/:id/duplicate", async (request, reply): Promise<VerlegeregelRecord> => {
+    const record = duplicateVerlegeregel(db, request.params.id, userOf(request));
+    reply.status(201);
+    return record;
   });
 }

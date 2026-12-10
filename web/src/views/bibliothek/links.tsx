@@ -32,7 +32,7 @@ import {
   KEIN_FILTER,
   type MaterialFilter,
 } from "./logik.ts";
-import { RegelListe } from "./verlegung.tsx";
+import { RegelListe, regelNeuAnlegen } from "./verlegung.tsx";
 
 /** Linke Spalte der Bibliothek: Umschalter, Suche und Filter, Liste, Import/Export. */
 
@@ -237,6 +237,11 @@ function ImportExport() {
           <span>
             Aufbauten: {e.aufbautenNeu} neu, {e.aufbautenErsetzt} ersetzt, {e.aufbautenUebersprungen} übersprungen
           </span>
+          <span>
+            {e.verlegeregelnNeu === undefined
+              ? "Verlegeregeln: in der Datei nicht enthalten, unverändert"
+              : `Verlegeregeln: ${e.verlegeregelnNeu} neu, ${e.verlegeregelnErsetzt ?? 0} ersetzt, ${e.verlegeregelnUebersprungen ?? 0} übersprungen`}
+          </span>
         </div>
       ) : null}
     </Sec>
@@ -267,7 +272,11 @@ export function Links() {
             <Knopf art="pri" onClick={() => void aufbauAnlegen()}>
               Neuer Aufbau
             </Knopf>
-          ) : null}
+          ) : (
+            <Knopf art="pri" onClick={() => void regelNeuAnlegen()}>
+              Neue Verlegeregel
+            </Knopf>
+          )}
         </Reihe>
       </Sec>
       {r === "mat" ? <MaterialListe /> : r === "auf" ? <AufbauListe /> : <RegelListe />}
