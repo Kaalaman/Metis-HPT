@@ -5,6 +5,7 @@ export { Chip, Hinweis, Karte, Klein, Kv, Li, Liste, P, Sec, Segment } from "./b
 export type { PfadTeil } from "./bausteine.tsx";
 export { toast, toastFehler, ToastHost } from "./toast.tsx";
 export { bestaetige, Dialog, DialogHost, type Rueckfrage } from "./dialog.tsx";
-export { KontextmenueHost, kontextmenueOffen, oeffneKontextmenue, schliesseKontextmenue, type Handlung } from "./kontextmenue.tsx";
+export { beitraegeVon, kontextBeitrag, KontextmenueHost, kontextmenueOffen, oeffneKontextmenue, schliesseKontextmenue, type Handlung } from "./kontextmenue.tsx";
+export { mitWert, titel, trenner, verbinde, type Bereich, type MenueEintrag } from "./menue.ts";
 export { GeschossWahl } from "./geschosswahl.tsx";
 export { anzahl, fmt, fmtDatum, fmtEingabe, parseZahl } from "./zahl.ts";

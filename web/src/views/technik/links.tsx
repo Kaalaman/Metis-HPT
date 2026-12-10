@@ -3,6 +3,8 @@ import { fmt, Klein, Knopf, Li, Liste, Sec } from "../../ui/index.ts";
 import { ladeBibliothek } from "../bibliothek/index.tsx";
 import { bereich, gewaehltePv, gewaehlterKreis, gewaehlterRaum, heizkreise, heizlast, pv, pvNeu, raeume, setzeBereich } from "./daten.ts";
 import { BEREICHE } from "./logik.ts";
+import { kreisKontext, pvKontext, raumKontext } from "./kontext.ts";
+import { mitHandlung, ortVonElement } from "./kontextaktion.ts";
 
 /** Linke Spalte: Teilbereiche, darunter die Auswahl des Teilbereichs (Räume, Heizkreise, Dachflächen). */
 
@@ -27,6 +29,9 @@ function Raeume() {
                     n={n}
                     an={gewaehlterRaum.value === r.id}
                     onClick={() => (gewaehlterRaum.value = gewaehlterRaum.value === r.id ? null : r.id)}
+                    kontext={() =>
+                      mitHandlung(raumKontext({ id: r.id, name: r.name || "Raum ohne Namen", geschossId: r.geschossId, raumKey: r.raumKey, gewaehlt: gewaehlterRaum.peek() === r.id }))
+                    }
                   />
                 );
               })}
@@ -50,6 +55,7 @@ function Kreise() {
             n={k.leistung_w != null ? `${fmt(k.leistung_w, 0)} W` : "offen"}
             an={gewaehlterKreis.value === k.id}
             onClick={() => (gewaehlterKreis.value = gewaehlterKreis.value === k.id ? null : k.id)}
+            kontext={() => mitHandlung(kreisKontext({ id: k.id, name: k.name, gewaehlt: gewaehlterKreis.peek() === k.id, inInstallation: ortVonElement(k.id) != null }))}
           />
         ))}
       </Liste>
@@ -68,6 +74,7 @@ function Dachflaechen() {
             n={e.leistung_kwp != null ? `${fmt(e.leistung_kwp, 2)} kWp` : "offen"}
             an={gewaehltePv.value === f.id}
             onClick={() => (gewaehltePv.value = gewaehltePv.value === f.id ? null : f.id)}
+            kontext={() => mitHandlung(pvKontext({ id: f.id, name: f.name || "Dachfläche ohne Namen", gewaehlt: gewaehltePv.peek() === f.id }))}
           />
         ))}
       </Liste>

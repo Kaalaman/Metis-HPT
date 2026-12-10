@@ -616,6 +616,11 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
                   <span class="t">
                     {s.material?.name ?? (geladen ? `Material fehlt (${s.schicht.materialId})` : "…")}
                     {s.planArt === "platten" ? <span class="dot rm-dot" title="Plattenmaterial – Verlegeplan möglich" /> : null}
+                    {s.schicht.installationsebene ? (
+                      <span class="rm-inst" title="In der Bibliothek als Installationsebene gekennzeichnet; Fotos lassen sich auf diese Schicht legen">
+                        Installationsebene
+                      </span>
+                    ) : null}
                     <span class="cap rm-unter">{SchichtMenge({ f, s })}</span>
                   </span>
                   <span class="n">{dickeText(s.schicht.dicke_mm, 1)}</span>

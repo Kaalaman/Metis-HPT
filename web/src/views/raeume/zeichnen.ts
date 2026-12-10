@@ -305,6 +305,20 @@ function legeLinieAn(a: Pkt, b: Pkt, anA: LinienBezug | null = null, anB: Linien
 }
 
 /** Länge der gewählten Hilfslinie setzen (der zweite Punkt rückt auf der Linie). */
+/** Letzte gesetzte Ecke der laufenden Zeichnung zurücknehmen (wie die Rücktaste). */
+export function nimmLetzteEcke(): void {
+  const punkte = offen.peek();
+  if (punkte.length === 0) return;
+  offen.value = punkte.slice(0, -1);
+  offenBezug.value = offenBezug.peek().slice(0, punkte.length - 1);
+}
+
+/** Laufende Zeichnung abschließen wie mit Enter: Aussparung schließen, Hilfslinie beenden. */
+export function schliesseOderBeende(): void {
+  if (werkzeug.peek() === "aussparung") schliesseZeichnung();
+  else beendeKette();
+}
+
 export function setzeLinienLaenge(wert_cm: number): void {
   const f = flaeche.peek();
   const id = gewaehlt.peek();

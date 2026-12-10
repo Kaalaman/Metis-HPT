@@ -37,6 +37,7 @@ import {
 } from "./logik.ts";
 import { gewaehlteRegel, RegelListe, regelNeuAnlegen } from "./verlegung.tsx";
 import { EinrichtungListe, einrichtungNeuAnlegen, gewaehlteEinrichtung } from "./einrichtung.tsx";
+import { eintragMenue, REITER } from "./kontextaktion.ts";
 
 /** Linke Spalte der Bibliothek: Umschalter, Suche und Filter, Liste, Import/Export. */
 
@@ -59,12 +60,6 @@ function setzeFilter(teil: Partial<MaterialFilter>): void {
   gruppenWahl.value = {};
 }
 
-const REITER: readonly Option<BibReiter>[] = [
-  ["mat", "Materialien"],
-  ["auf", "Aufbauten"],
-  ["vr", "Verlegeregeln"],
-  ["ein", "Einrichtung"],
-];
 const BEREICH_OPT: readonly Option[] = [["", "Alle Bereiche"], ...BEREICHE, ["eigene", "Eigene"]];
 const VERLEGE_OPT: readonly Option[] = [["", "Alle Verlegearten"], ...VERLEGEARTEN.map((v) => [v, VERLEGEART_NAME[v]] as const)];
 
@@ -162,7 +157,14 @@ function MaterialListe() {
               {offen ? (
                 <Liste>
                   {sichtbar.map((m) => (
-                    <Li key={m.id} titel={m.name || "Ohne Namen"} an={m.id === gewaehlt} stufe={1} onClick={() => waehleMaterial(m.id)}>
+                    <Li
+                      key={m.id}
+                      titel={m.name || "Ohne Namen"}
+                      an={m.id === gewaehlt}
+                      stufe={1}
+                      onClick={() => waehleMaterial(m.id)}
+                      kontext={() => eintragMenue("material", m.id, m.name || "Ohne Namen")}
+                    >
                       <Bearbeiter art="material" id={m.id} />
                       <Marken m={m} />
                     </Li>
@@ -200,6 +202,7 @@ function AufbauListe() {
                   n={anzahl(a.schichten.length, "Schicht", "Schichten")}
                   an={a.id === gewaehlt}
                   onClick={() => waehleAufbau(a.id)}
+                  kontext={() => eintragMenue("aufbau", a.id, a.name || "Ohne Namen")}
                 >
                   <Bearbeiter art="aufbau" id={a.id} />
                 </Li>

@@ -1,5 +1,5 @@
 import { homographie } from "../../../../shared/entzerrung.ts";
-import { FOTO, leseFotoData, STANDARD_DECKKRAFT, type FotoData, type Passpunkt, type Pkt } from "../../../../shared/fotos.ts";
+import { FOTO, leseFotoData, STANDARD_DECKKRAFT, type FotoData, type FotoSchicht, type Passpunkt, type Pkt } from "../../../../shared/fotos.ts";
 
 /**
  * Fotos an einer Fläche (Räume-Ansicht): Zuordnung, Vorgaben für die Passpunkte, wählbare Punkte
@@ -31,9 +31,83 @@ export function fotosDerFlaeche(elemente: Iterable<{ id: string; type: string; d
   });
 }
 
-/** Sichtbare, fertig ausgerichtete Fotos einer Fläche (für Flächenansicht, Raumübersicht und 3D). */
-export function gezeigteFotos(elemente: Iterable<{ id: string; type: string; data: unknown }>, f: FlaecheBezug): FotoEl[] {
-  return fotosDerFlaeche(elemente, f).filter((x) => x.data.sichtbar && x.data.passpunkte != null && passpunkteFehler(x.data.passpunkte) == null);
+// ---------- Ebenen: fertige Oberfläche oder eine Schicht des Aufbaus
+
+/** Was von einer Schicht des Aufbaus für die Zuordnung gebraucht wird. */
+export interface SchichtKurz {
+  materialId: string;
+  installationsebene?: boolean;
+}
+
+/** Auswahl, welche Ebene gezeigt wird: alle, nur die fertige Oberfläche oder nur eine Schicht (Index). */
+export type EbenenWahl = "alle" | "oberflaeche" | number;
+
+export type EbeneStand =
+  | { art: "oberflaeche" }
+  | { art: "schicht"; index: number; installation: boolean }
+  /** Die gespeicherte Schicht gibt es nicht mehr oder sie hat ein anderes Material. */
+  | { art: "verwaist"; index: number };
+
+/** Wo ein Foto im Aufbau liegt. `schichten` = Schichten des Aufbaus der Fläche, null ohne Aufbau. */
+export function ebeneVon(d: Pick<FotoData, "ebene">, schichten: readonly SchichtKurz[] | null | undefined): EbeneStand {
+  const e = d.ebene;
+  if (!e) return { art: "oberflaeche" };
+  const s = schichten?.[e.schicht];
+  if (!s || s.materialId !== e.materialId) return { art: "verwaist", index: e.schicht };
+  return { art: "schicht", index: e.schicht, installation: s.installationsebene === true };
+}
+
+/** Zuordnung zu einer Schicht (für `FotoData.ebene`); null = fertige Oberfläche oder Schicht fehlt. */
+export function ebeneFuer(index: number | null, schichten: readonly SchichtKurz[] | null | undefined): FotoSchicht | null {
+  if (index == null) return null;
+  const s = schichten?.[index];
+  return s ? { schicht: index, materialId: s.materialId } : null;
+}
+
+/**
+ * Rang in der Zeichenreihenfolge (kleiner = weiter hinten, wird zuerst gezeichnet). Die Schichten
+ * stehen im Aufbau von außen bzw. unten nach innen bzw. oben, die Fläche wird vom Raum aus gesehen:
+ * Eine Schicht mit höherem Index liegt vor einer mit niedrigerem, die fertige Oberfläche vor allen.
+ * `installationVorn` (Reiter „Installation“) legt Fotos auf einer Installationsebene ganz nach vorn.
+ */
+export function ebenenRang(stand: EbeneStand, anzahlSchichten: number, installationVorn = false): number {
+  if (stand.art === "oberflaeche") return anzahlSchichten;
+  if (stand.art === "schicht" && stand.installation && installationVorn) return anzahlSchichten + 1;
+  return Math.min(stand.index, anzahlSchichten - 1);
+}
+
+/** Auswahlliste der Ebenen einer Fläche: Schlüssel "" = fertige Oberfläche, sonst der Schichtindex als Text. */
+export function ebenenOptionen(schichten: readonly SchichtKurz[] | null | undefined, name: (materialId: string) => string | undefined): [string, string][] {
+  const out: [string, string][] = [["", "Fertige Oberfläche"]];
+  (schichten ?? []).forEach((s, i) => {
+    out.push([String(i), `Schicht ${i + 1}: ${name(s.materialId) ?? "Material fehlt"}${s.installationsebene ? " – Installationsebene" : ""}`]);
+  });
+  return out;
+}
+
+export interface ZeigeOpt {
+  /** Schichten des Aufbaus der Fläche (für Reihenfolge und Auswahl); null/fehlend = kein Aufbau. */
+  schichten?: readonly SchichtKurz[] | null;
+  /** Nur diese Ebene zeigen; fehlt = alle. */
+  nur?: EbenenWahl;
+  installationVorn?: boolean;
+}
+
+/**
+ * Sichtbare, fertig ausgerichtete Fotos einer Fläche (für Flächenansicht, Raumübersicht und 3D), in
+ * Zeichenreihenfolge: hinten liegende Schichten zuerst, die fertige Oberfläche zuletzt (innerhalb
+ * einer Ebene älteste zuerst). Ein Foto mit verwaister Schicht erscheint nur bei „alle“.
+ */
+export function gezeigteFotos(elemente: Iterable<{ id: string; type: string; data: unknown }>, f: FlaecheBezug, opt: ZeigeOpt = {}): FotoEl[] {
+  const schichten = opt.schichten ?? null;
+  const n = schichten?.length ?? 0;
+  const nur = opt.nur ?? "alle";
+  return fotosDerFlaeche(elemente, f)
+    .filter((x) => x.data.sichtbar && x.data.passpunkte != null && passpunkteFehler(x.data.passpunkte) == null)
+    .map((x, i) => ({ x, i, stand: ebeneVon(x.data, schichten) }))
+    .filter(({ stand }) => nur === "alle" || (nur === "oberflaeche" ? stand.art === "oberflaeche" : stand.art === "schicht" && stand.index === nur))
+    .sort((a, b) => ebenenRang(a.stand, n, opt.installationVorn) - ebenenRang(b.stand, n, opt.installationVorn) || a.i - b.i)
+    .map(({ x }) => x);
 }
 
 /** Achsparalleles Rechteck um den Umriss. */
@@ -121,6 +195,7 @@ export function passpunkteFehler(pp: readonly Passpunkt[] | null): string | null
 export function neuesFoto(
   f: FlaecheBezug,
   datei: { id: string; breite: number; hoehe: number; dateiname: string; aufgenommen_am: string | null },
+  ebene: FotoSchicht | null = null,
 ): FotoData {
   const d: FotoData = {
     datei: datei.id,
@@ -133,6 +208,7 @@ export function neuesFoto(
     deckkraft: STANDARD_DECKKRAFT,
   };
   if (datei.aufgenommen_am) d.aufgenommen_am = datei.aufgenommen_am;
+  if (ebene) d.ebene = ebene;
   return d;
 }
 

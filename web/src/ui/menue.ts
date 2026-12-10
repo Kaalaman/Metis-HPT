@@ -62,3 +62,25 @@ export function naechsterPunkt<T>(liste: readonly MenueEintrag<T>[], von: number
   }
   return -1;
 }
+
+/** Teil der Oberfläche, in dem mit der rechten Maustaste geklickt wurde. */
+export type Bereich = "kopf" | "links" | "mitte" | "rechts";
+
+/**
+ * Teile eines Menüs (innerstes Element zuerst, dann Ansicht, dann Rahmen) mit Trennern
+ * aneinanderhängen; leere Teile fallen weg, doppelte Trenner räumt `aufraeumen` ab.
+ */
+export function verbinde<T>(teile: readonly (readonly MenueEintrag<T>[])[]): MenueEintrag<T>[] {
+  const aus: MenueEintrag<T>[] = [];
+  for (const t of teile) {
+    if (t.length === 0) continue;
+    if (aus.length) aus.push({ art: "trenner" });
+    aus.push(...t);
+  }
+  return aufraeumen(aus);
+}
+
+/** Werte der Punkte umsetzen (z. B. Aktion → Handlung); Titel und Trenner bleiben. */
+export function mitWert<T, U>(liste: readonly MenueEintrag<T>[], f: (wert: T) => U): MenueEintrag<U>[] {
+  return liste.map((e) => (e.art === "punkt" ? { ...e, wert: f(e.wert) } : e));
+}

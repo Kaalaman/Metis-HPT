@@ -1,6 +1,6 @@
 {
   "name": "metis-hpt",
-  "version": "0.30.0",
+  "version": "0.32.0",
   "private": true,
   "description": "Hausplaner – Web-App zum Planen eines Hauses",
   "type": "module",

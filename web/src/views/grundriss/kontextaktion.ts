@@ -6,7 +6,9 @@ import { bedingungAnlegen, linieAendern, massAendern, massIstwert, objektDrehen,
 import { auswahl, geheZu } from "../../state.ts";
 import { oeffneKontextmenue, type Handlung } from "../../ui/kontextmenue.tsx";
 import { laengeKurz, laengenEinheit } from "../../ui/einheit.ts";
-import type { MenueEintrag } from "../../ui/menue.ts";
+import { mitWert, type MenueEintrag } from "../../ui/menue.ts";
+import type { Vec } from "../../../../shared/sketch/geometry.ts";
+import { ist3D } from "../../drei/index.ts";
 import { waehleRaum as oeffneRaumInRaeume } from "../raeume/daten.ts";
 import { fuehreAus, raeume, skizze, verlaufInfo } from "./daten.ts";
 import {
@@ -30,7 +32,8 @@ import {
   werkzeug,
 } from "./editor.ts";
 import type { Treffer } from "./GrundrissEbene.tsx";
-import { auswahlBeiRechtsklick, grundrissKontext, trefferFuerMenue, type GrAktion } from "./kontext.ts";
+import { auswahlBeiRechtsklick, grundrissKontext, trefferFuerMenue, type GrAktion, type GrEintrag } from "./kontext.ts";
+import { MERK_3D } from "./mitte.tsx";
 import { ketteAktiv } from "./wandwerkzeug.ts";
 import type { ZeigerInfo } from "./Zeichenflaeche.tsx";
 
@@ -125,21 +128,14 @@ function fuehreAktionAus(a: GrAktion): void {
   }
 }
 
-/** Rechte Maustaste bzw. Menütaste auf der Zeichenfläche des Grundrisses. */
-export function oeffneGrundrissMenue(z: ZeigerInfo, roh: Treffer | null, tastatur: boolean): void {
-  const w = werkzeug.peek();
-  const treffer = tastatur ? null : trefferFuerMenue(roh);
-  // Nur mit dem Auswahl-Werkzeug wählt der Rechtsklick (sonst gehört das Menü dem Werkzeug).
-  if (w === "auswahl" && treffer && auswahlBeiRechtsklick(treffer, auswahlMenge.peek()) === "waehlen") {
-    if (treffer.art === "raum") waehleRaum(treffer.id);
-    else waehle([treffer.id]);
-  }
+/** Einträge zur jetzigen Lage (Auswahl, Werkzeug, Kette) und zum Teil unter dem Zeiger. */
+function eintraege(treffer: ReturnType<typeof trefferFuerMenue>, tastatur: boolean, punkt: Vec): GrEintrag[] {
   const rId = raumAuswahl.peek();
   const r = rId ? raeume.peek().find((x) => x.id === rId) : undefined;
   const k = kette.peek();
-  const eintraege = grundrissKontext({
+  return grundrissKontext({
     s: skizze.peek(),
-    werkzeug: w,
+    werkzeug: werkzeug.peek(),
     zeichnet: ketteAktiv(k),
     kettenLinien: k.linieIds.length,
     massAnfang: massAnfang.peek() !== null,
@@ -147,10 +143,34 @@ export function oeffneGrundrissMenue(z: ZeigerInfo, roh: Treffer | null, tastatu
     raum: r ? { raumId: r.raumId, anzeigeName: r.anzeigeName } : null,
     treffer,
     tastatur,
-    punkt: z.modell,
+    punkt,
     verlauf: verlaufInfo(),
     laenge: (cm) => `${laengeKurz(cm, 2)} ${laengenEinheit()}`,
   });
-  const mitHandlung: MenueEintrag<Handlung>[] = eintraege.map((e) => (e.art === "punkt" ? { ...e, wert: () => fuehreAktionAus(e.wert) } : e));
-  oeffneKontextmenue(z.ev.clientX, z.ev.clientY, mitHandlung, { tastatur });
+}
+
+const mitHandlung = (liste: readonly GrEintrag[]): MenueEintrag<Handlung>[] => mitWert(liste, (a): Handlung => () => fuehreAktionAus(a));
+
+/** Rechte Maustaste bzw. Menütaste auf der Zeichenfläche des Grundrisses. */
+export function oeffneGrundrissMenue(z: ZeigerInfo, roh: Treffer | null, tastatur: boolean): void {
+  const treffer = tastatur ? null : trefferFuerMenue(roh);
+  // Nur mit dem Auswahl-Werkzeug wählt der Rechtsklick (sonst gehört das Menü dem Werkzeug).
+  if (werkzeug.peek() === "auswahl" && treffer && auswahlBeiRechtsklick(treffer, auswahlMenge.peek()) === "waehlen") {
+    if (treffer.art === "raum") waehleRaum(treffer.id);
+    else waehle([treffer.id]);
+  }
+  oeffneKontextmenue(z.ev.clientX, z.ev.clientY, mitHandlung(eintraege(treffer, tastatur, z.modell)), { tastatur });
+}
+
+/** Zeichnen gibt es nur in 2D; in 3D wird angesehen und ausgewählt. */
+const NUR_2D: ReadonlySet<GrAktion["art"]> = new Set(["werkzeug", "alles_zeigen", "kette_beenden", "letzte_linie", "kette_seite", "mass_abbrechen", "mass_wert"]);
+
+/**
+ * Rechte Maustaste außerhalb der Zeichenfläche (Spalten, Kopf der Karte, 3D-Ansicht):
+ * dasselbe Menü wie mit der Menütaste auf der Fläche – zur Auswahl, sonst Zeichnen und Verlauf.
+ */
+export function grundrissBereichMenue(): MenueEintrag<Handlung>[] {
+  let liste = eintraege(null, true, { x: 0, y: 0 });
+  if (ist3D(MERK_3D)) liste = liste.filter((e) => e.art !== "punkt" || !NUR_2D.has(e.wert.art));
+  return mitHandlung(liste);
 }

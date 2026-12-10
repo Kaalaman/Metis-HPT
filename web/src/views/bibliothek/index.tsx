@@ -3,6 +3,7 @@ import "./bibliothek.css";
 import { Links } from "./links.tsx";
 import { Mitte } from "./mitte.tsx";
 import { Rechts } from "./rechts.tsx";
+import { bibliothekBereichMenue } from "./kontextaktion.ts";
 
 /**
  * Materialbibliothek: Materialien mit Kennwerten und Aufbauten aus Schichten.
@@ -12,7 +13,7 @@ import { Rechts } from "./rechts.tsx";
  *   import { materialien, aufbauten, materialVon, aufbauVon, ladeBibliothek,
  *            zeigeMaterial, zeigeAufbau, MaterialAuswahl, AufbauAuswahl, BauphysikKurz } from "./bibliothek/index.tsx";
  */
-export const bibliothekAnsicht: Ansicht = { id: "bibliothek", titel: "Bibliothek", Links, Mitte, Rechts };
+export const bibliothekAnsicht: Ansicht = { id: "bibliothek", titel: "Bibliothek", Links, Mitte, Rechts, kontext: bibliothekBereichMenue };
 
 export {
   aufbauten,

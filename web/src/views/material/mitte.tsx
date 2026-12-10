@@ -16,7 +16,7 @@ import {
   type ZubehoerKostenZeile,
   type ZubehoerZeile,
 } from "../../../../shared/mengen/index.ts";
-import { anzahl, fmt, Klein, Knopf, ZahlEingabe } from "../../ui/index.ts";
+import { anzahl, fmt, Klein, Knopf, kontextBeitrag, titel, ZahlEingabe } from "../../ui/index.ts";
 import {
   aendereAuswahl,
   exportiere,
@@ -35,7 +35,7 @@ import {
   zubehoerKosten,
 } from "./daten.ts";
 import { bedarf, instMengeText, nichtGerechnetTexte, ohneKostenText, plattenKennzeichen, setzeVerschnitt, VERSCHNITT_QUELLE_TEXT, weitereMengen } from "./logik.ts";
-import { bibliothekStand, materialVon } from "./quelle.ts";
+import { bibliothekStand, materialVon, zeigeMaterial } from "./quelle.ts";
 
 /** Mittlere Spalte: Kennzahlen, Tabelle je Material, Installation, Flächen ohne Aufbau. */
 
@@ -96,6 +96,13 @@ function Zeile(p: { z: KostenZeile }) {
       tabIndex={0}
       aria-selected={gewaehlt}
       onClick={waehle}
+      onContextMenu={(ev) =>
+        kontextBeitrag(ev, [
+          titel(m.name),
+          { art: "punkt", text: gewaehlt ? "Auswahl aufheben" : "Auswählen", wert: waehle },
+          { art: "punkt", text: "In der Bibliothek zeigen", aus: !m.bekannt, wert: () => zeigeMaterial(m.materialId) },
+        ])
+      }
       onKeyDown={(e) => {
         if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
           e.preventDefault();

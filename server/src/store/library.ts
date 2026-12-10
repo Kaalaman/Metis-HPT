@@ -297,7 +297,7 @@ export function parseMaterial(input: unknown, opts?: ParseOptions): Material {
  * Prüft einen Aufbau. Schichten dürfen auf Materialien zeigen, die es (noch) nicht
  * gibt – das wird hier nicht abgelehnt.
  * Die Angaben zur Bauphysik (waermestrom, rsi_m2k_w, rse_m2k_w; je Schicht lambda_w_mk,
- * ohne_waermewiderstand, zweites) sind optional: Fehlen sie oder sind sie leer (null),
+ * ohne_waermewiderstand, zweites) und das Kennzeichen installationsebene je Schicht sind optional: Fehlen sie oder sind sie leer (null),
  * stehen sie nicht im Ergebnis.
  */
 export function parseAufbau(input: unknown, opts?: ParseOptions): Aufbau {
@@ -334,6 +334,13 @@ export function parseAufbau(input: unknown, opts?: ParseOptions): Aufbau {
     }
     const zweites = parseZweites(s["zweites"], `${feld}.zweites`);
     if (zweites) schicht.zweites = zweites;
+    const inst = s["installationsebene"];
+    if (!fehlt(inst)) {
+      if (typeof inst !== "boolean") {
+        throw badRequest(`Feld "${feld}.installationsebene" muss ja/nein (true/false) oder leer sein.`);
+      }
+      if (inst) schicht.installationsebene = true;
+    }
     return schicht;
   });
 

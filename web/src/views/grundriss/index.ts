@@ -3,6 +3,7 @@ import "./grundriss.css";
 import { Links } from "./links.tsx";
 import { Mitte } from "./mitte.tsx";
 import { Rechts } from "./rechts.tsx";
+import { grundrissBereichMenue } from "./kontextaktion.ts";
 
 /**
  * Grundriss-Editor: CAD-artiges Zeichnen in 2D. Jedes Geschoss ist eine eigene Skizze.
@@ -20,7 +21,7 @@ import { Rechts } from "./rechts.tsx";
  *   </Zeichenflaeche>
  *   zeigeAlles(ansicht, skizzenBox(s));                       // „Alles zeigen“
  */
-export const grundrissAnsicht: AnsichtTyp = { id: "grundriss", titel: "Grundriss", Links, Mitte, Rechts };
+export const grundrissAnsicht: AnsichtTyp = { id: "grundriss", titel: "Grundriss", Links, Mitte, Rechts, kontext: grundrissBereichMenue };
 
 /**
  * 3D (Etappe 9): `grundrissSzene(geschossId, { blass, stumm })` liefert den Grundriss eines

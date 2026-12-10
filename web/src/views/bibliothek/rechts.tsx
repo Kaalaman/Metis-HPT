@@ -702,6 +702,17 @@ function AufbauRechts(p: { a: AufbauRecord }) {
               />
               <span>ohne Wärmewiderstand rechnen (Bahn, Folie)</span>
             </label>
+            <label class="bib-haken" title="Kennzeichnet die Schicht, in der Leitungen liegen. Ändert keine Rechnung; Fotos einer Fläche lassen sich im Reiter „Räume“ auf diese Schicht legen.">
+              <input
+                type="checkbox"
+                checked={s.installationsebene === true}
+                onChange={(e) => {
+                  const an = e.currentTarget.checked;
+                  schichtAendern(i, (x) => mitFeld(x, "installationsebene", an));
+                }}
+              />
+              <span>Installationsebene (hier liegen Leitungen)</span>
+            </label>
             {s.zweites ? (
               <ZweitesEditor key={s.zweites.materialId} z={s.zweites} setze={(z) => schichtAendern(i, (x) => mitFeld(x, "zweites", z))} />
             ) : zweitWahl === i ? (

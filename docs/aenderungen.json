@@ -1,5 +1,47 @@
 [
   {
+    "version": "0.32.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Aufbau: Schicht als Installationsebene kennzeichnen",
+        "beschreibung": "In der Bibliothek hat jede Schicht eines Aufbaus den Haken „Installationsebene (hier liegen Leitungen)“. Das ist eine reine Kennzeichnung und ändert keine Rechnung. In „Räume“ steht sie in der Schichtliste der Fläche.",
+        "art": "neu",
+        "link": "#/bibliothek"
+      },
+      {
+        "titel": "Räume: Fotos auf eine Ebene des Aufbaus legen",
+        "beschreibung": "Ein Foto liegt auf der fertigen Oberfläche oder auf einer Schicht des Aufbaus der Fläche (Feld „Ebene“ am Foto, „Neue Fotos auf“ beim Hinzufügen). So kann eine Wand mehrere Fotos tragen, z. B. eines mit den sichtbaren Kabeln auf der Installationsebene und eines der fertigen Wand. Gezeichnet wird von hinten nach vorn: tiefere Schichten zuerst, die fertige Oberfläche zuoberst. Mit „Zeigen“ lässt sich eine einzelne Ebene herausgreifen (gilt nur auf diesem Gerät). In der 3D-Ansicht der Installation liegen Fotos einer Installationsebene vorn. Bisherige Fotos liegen auf der fertigen Oberfläche.",
+        "art": "neu",
+        "link": "#/"
+      }
+    ]
+  },
+  {
+    "version": "0.31.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Rechte Maustaste auf der ganzen Oberfläche",
+        "beschreibung": "Das Kontextmenü gibt es jetzt nicht nur auf der Zeichenfläche des Grundrisses, sondern überall: in der linken und rechten Spalte, im Kopf der Karten und in der Kopfzeile (Wechsel zu einem anderen Reiter, Startseite, Einstellungen). Die Spalten lassen sich darüber ein- und ausklappen. In Eingabefeldern, über markiertem Text und mit gedrückter Umschalttaste bleibt das gewohnte Menü des Browsers (Kopieren, Einfügen).",
+        "art": "neu",
+        "link": "#/"
+      },
+      {
+        "titel": "Kontextmenü in allen Reitern",
+        "beschreibung": "Installation: Element mit rechts anklicken wählt es, dann Duplizieren, Löschen, Stützpunkt entfernen; beim Zeichnen Fertig, letzten Punkt zurück, Abbrechen; Ebene bearbeiten, ein-/ausblenden, nur diese Ebene. Räume: Raum und Fläche in der Liste öffnen, im Grundriss zeigen, als geprüft markieren; „Fläche bearbeiten“ mit Ecke löschen oder einfügen, Maß löschen, Werkzeugen und Verlauf; im Verlegeplan Startpunkt hier setzen und Richtung an einer Linie. Technik: Teilbereich wechseln, Raum in „Räume“ oder im Grundriss zeigen, Heizkreis in der Installation zeigen, Dachfläche anlegen oder löschen. Material: alle/keine, nur diesen Raum zählen, Export, Material in der Bibliothek zeigen. Bibliothek: Bereich wechseln, Neu, Export, Material oder Aufbau öffnen, duplizieren, löschen.",
+        "art": "neu",
+        "link": "#/"
+      },
+      {
+        "titel": "3D: Rechtsklick ohne Ziehen öffnet das Menü",
+        "beschreibung": "In den 3D-Ansichten verschiebt Ziehen mit der rechten Taste weiter die Ansicht. Ein Rechtsklick ohne Ziehen wählt das Bauteil unter dem Zeiger und zeigt Ansicht zurücksetzen, von oben, schräg sowie die Einträge zur Auswahl.",
+        "art": "neu",
+        "link": "#/"
+      }
+    ]
+  },
+  {
     "version": "0.30.0",
     "datum": "2026-12-10",
     "eintraege": [

@@ -4,6 +4,7 @@ import { waehle } from "./auswahl.ts";
 import { berechneBild, bereiteVor, rasterLinien } from "./bild.ts";
 import type { BildTeil, Vorbereitet } from "./bild.ts";
 import "./drei.css";
+import { kontextBeitrag } from "../ui/kontextmenue.tsx";
 import { Farben } from "./farben.ts";
 import { GlBild } from "./gl.ts";
 import { drehe, passeEin, radFaktor, START_HOEHE_GRAD, STANDARD_KAMERA3, verschiebe, zoome } from "./kamera.ts";
@@ -175,6 +176,8 @@ interface Zustand {
   /** Laufendes Ziehen. */
   zug: { zeiger: number; x: number; y: number; startX: number; startY: number; schieben: boolean; gezogen: boolean; taste: number } | null;
   anklickbar: boolean;
+  /** Der letzte Druck der rechten Taste hat die Ansicht verschoben: dann kein Kontextmenü. */
+  rechtsGezogen: boolean;
   onWahl: ((id: string | null, ev: { umschalt: boolean }) => void) | undefined;
 
   // ---- WebGL
@@ -235,6 +238,7 @@ export function Ansicht3D(props: {
       merkUhr: 0,
       zug: null,
       anklickbar: false,
+      rechtsGezogen: false,
       onWahl: props.onWahl,
       gl: alt?.gl ?? null,
       rueckfall: alt?.rueckfall ?? null,
@@ -533,6 +537,14 @@ export function Ansicht3D(props: {
       if (ev.type === "pointerup" && !zug.gezogen && zug.taste === 0 && s.onWahl) {
         s.onWahl(unterZeiger(ev) ?? null, { umschalt: ev.shiftKey });
       }
+      if (zug.taste === 2) {
+        s.rechtsGezogen = zug.gezogen || ev.type !== "pointerup";
+        // Rechtsklick ohne Ziehen auf ein Teil: es auswählen, das Kontextmenü zeigt dann seine Einträge.
+        if (!s.rechtsGezogen && s.onWahl) {
+          const id = unterZeiger(ev);
+          if (typeof id === "string") s.onWahl(id, { umschalt: false });
+        }
+      }
     };
 
     const rad = (ev: WheelEvent) => {
@@ -656,7 +668,21 @@ export function Ansicht3D(props: {
     onPointerCancel: werk.auf,
     onDblClick: werk.zurueck,
     onKeyDown: werk.taste,
-    onContextMenu: (ev: Event) => ev.preventDefault(),
+    onContextMenu: (ev: MouseEvent) => {
+      // Nach dem Verschieben mit der rechten Taste kein Menü; sonst Einträge der 3D-Ansicht
+      // beitragen, den Rest liefern Ansicht und Rahmen (shell/rechtsklick.ts).
+      const s = zustand.current;
+      if (s && ev.button === 2 && s.rechtsGezogen) {
+        s.rechtsGezogen = false;
+        ev.preventDefault();
+        return;
+      }
+      kontextBeitrag(ev, [
+        { art: "punkt", text: "Ansicht zurücksetzen", kurz: "0", wert: werk.zurueck },
+        { art: "punkt", text: "Von oben", wert: () => werk.blick(90, 90) },
+        ...SCHRAEG.slice(0, 2).map(([, name, azimut]) => ({ art: "punkt" as const, text: name, wert: () => werk.blick(azimut, START_HOEHE_GRAD) })),
+      ]);
+    },
     onAuxClick: (ev: Event) => ev.preventDefault(),
   } as const;
 

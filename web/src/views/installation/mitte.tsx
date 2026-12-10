@@ -34,6 +34,7 @@ import { elementName, fmtLaengeCm, pfadStufen, stuetzpunkte, svgPunkte, symbolTr
 import { boxAus, fangGeometrie, grundrissBox, grundrissSzene, GrundrissUnterlage, tipptInFeld, Zeichenflaeche, zeigeAlles, zuBildschirm, type ZeigerInfo } from "./unterlage.tsx";
 import { istKettenWerkzeug, kettenLaenge, kettenStart, zugZiel, type Werkzeug } from "./werkzeug.ts";
 import { ElementBild, Griffe, SymbolBild } from "./zeichnung.tsx";
+import { oeffneInstallationsMenue } from "./kontextaktion.ts";
 
 /** Schlüssel, unter dem der Umschalter 2D/3D dieser Ansicht gemerkt wird. */
 export const MERK_3D = "installation";
@@ -66,7 +67,7 @@ function fang(roh: Punkt, alt: boolean, start: Punkt | null, ohne?: ReadonlySet<
   }).punkt;
 }
 
-function alleZeigen(): void {
+export function alleZeigen(): void {
   const g = geschossId.peek();
   if (!g) return;
   const punkte: Punkt[] = [];
@@ -122,6 +123,18 @@ function zeigerAb(z: ZeigerInfo): void {
     raum: raum ? { key: raum.key, punkte: raum.punkte } : null,
     schwelle_cm: ZIEH_PX / zoom,
   });
+}
+
+/** Rechte Maustaste: mit dem Werkzeug „Auswahl“ zählt das Element unter dem Zeiger (wie beim Klick). */
+function kontextmenue(z: ZeigerInfo, tastatur: boolean): void {
+  let treffer: Treffer | null = null;
+  if (!tastatur && wz.peek().werkzeug.art === "auswahl") {
+    const g = gewerk.peek();
+    const zoom = ansicht.zoom.peek();
+    const liste = sichtbar.peek()[g] ? instImGeschoss.peek() : [];
+    treffer = treffe(liste, z.modell, { tol_cm: TREFFER_PX / zoom, zoom, gewerk: g, auswahl: new Set(auswahlInst.peek().map((e) => e.id)) });
+  }
+  oeffneInstallationsMenue(z.ev.clientX, z.ev.clientY, treffer, tastatur);
 }
 
 function zeigerBewegt(z: ZeigerInfo): void {
@@ -217,7 +230,7 @@ function Raumbild(p: { geschossId: string }) {
   const inst = instSzene.value;
   const mitFotos = fotosZeigen.value;
   const alle = raeumeMitFlaechen.value;
-  const fotos = useFotoTexturen(alle, mitFotos);
+  const fotos = useFotoTexturen(alle, mitFotos, true);
   const anzahl = [...fotos.values()].reduce((n, je) => n + [...je.values()].reduce((m, l) => m + l.length, 0), 0);
   const szene = vereine(grundrissSzene(p.geschossId, { blass: true, stumm: true }), ...(mitFotos ? [fotoSzene(alle, fotos)] : []), inst);
   return (
@@ -353,6 +366,7 @@ export function Mitte() {
             if (!wz.peek().zug) melde({ art: "weg" });
           }}
           onDoppelklick={() => melde({ art: "doppelklick" })}
+          onKontextmenue={kontextmenue}
           darueber={
             laenge && cursorPx ? (
               <text class="inst-mass" x={cursorPx.x + 14} y={cursorPx.y - 12}>

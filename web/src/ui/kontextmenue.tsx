@@ -40,6 +40,32 @@ export function oeffneKontextmenue(x: number, y: number, eintraege: readonly Men
   offen.value = { x, y, eintraege: liste, zurueck: offen.peek()?.zurueck ?? aktiv, tastatur: !!opt.tastatur, nr: ++zaehler };
 }
 
+/**
+ * Beiträge einzelner Elemente zum Rechtsklick-Menü der ganzen Oberfläche: Ein Element ruft in
+ * seinem `onContextMenu` `kontextBeitrag(ev, eintraege)` auf; der Verteiler im Rahmen
+ * (`shell/rechtsklick.ts`) sammelt sie beim Fenster ein – innerstes Element zuerst – und hängt
+ * die Einträge der Ansicht und des Rahmens an. Wer das Menü selbst öffnet (z. B. die
+ * Zeichenfläche), ruft `preventDefault()`; dann bleibt der Verteiler still.
+ */
+const beitraege = new WeakMap<Event, MenueEintrag<Handlung>[][]>();
+const allein = new WeakSet<Event>();
+
+/**
+ * `allein`: Die Einträge beschreiben das angeklickte Element vollständig; die Einträge der Ansicht
+ * (zur jetzigen Lage) entfallen dann, die des Rahmens bleiben. Für Listeneinträge, die nicht
+ * schon beim Rechtsklick ausgewählt werden (z. B. weil Wählen die Ansicht wechseln würde).
+ */
+export function kontextBeitrag(ev: Event, eintraege: readonly MenueEintrag<Handlung>[], opt: { allein?: boolean } = {}): void {
+  const liste = beitraege.get(ev) ?? [];
+  liste.push([...eintraege]);
+  beitraege.set(ev, liste);
+  if (opt.allein) allein.add(ev);
+}
+
+export function beitraegeVon(ev: Event): { teile: MenueEintrag<Handlung>[][]; allein: boolean } {
+  return { teile: beitraege.get(ev) ?? [], allein: allein.has(ev) };
+}
+
 export function schliesseKontextmenue(fokusZurueck = true): void {
   const o = offen.peek();
   if (!o) return;

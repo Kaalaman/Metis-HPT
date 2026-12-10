@@ -11,6 +11,8 @@
  *  - Im Speicherstand: Element vom Typ `foto` (`FotoData`), z. B. an einer Fläche (Wand, Boden,
  *    Decke) eines Raums. Mit vier Passpunkten wird es perspektivisch entzerrt und maßstäblich in der
  *    Flächenansicht gezeigt (shared/fotos/entzerrung.ts) – als Dokumentation, wo Leitungen liegen.
+ *    Ein Foto liegt auf der fertigen Oberfläche oder auf einer Schicht des Aufbaus (`FotoData.ebene`),
+ *    z. B. eines mit den sichtbaren Kabeln auf der Installationsebene und eines der fertigen Wand.
  *  - In der Bibliothek: Zeile in `bib_fotos` (Material, Aufbau, Einrichtung …).
  *
  * Diese Datei läuft in Node und im Browser (keine DOM- oder Node-Abhängigkeit).
@@ -117,6 +119,16 @@ export interface Passpunkt {
   flaeche: Pkt;
 }
 
+/**
+ * Schicht des Aufbaus, auf der ein Foto liegt: Index in `Aufbau.schichten` und das Material dieser
+ * Schicht zum Zeitpunkt der Zuordnung. Passt das Material nicht mehr (Aufbau geändert oder ein
+ * anderer gewählt), gilt die Zuordnung als verwaist und wird dem Nutzer gemeldet – nie still umgehängt.
+ */
+export interface FotoSchicht {
+  schicht: number;
+  materialId: string;
+}
+
 /** Typ `foto`. */
 export interface FotoData {
   /** Kennung der Datei auf dem Server. */
@@ -127,6 +139,8 @@ export interface FotoData {
   notiz?: string;
   aufgenommen_am?: string | null;
   ziel: FotoZiel;
+  /** Ebene im Aufbau der Fläche; fehlt = fertige Oberfläche (so auch alle Fotos von vor 0.31). */
+  ebene?: FotoSchicht;
   /** Genau vier Passpunkte, sobald das Foto entzerrt ist; null = noch nicht ausgerichtet. */
   passpunkte: Passpunkt[] | null;
   /** In der Flächenansicht zeigen. */
@@ -165,6 +179,10 @@ export function leseFotoData(data: unknown): FotoData | null {
   };
   if (typeof d["notiz"] === "string" && d["notiz"] !== "") out.notiz = d["notiz"] as string;
   if (typeof d["aufgenommen_am"] === "string") out.aufgenommen_am = d["aufgenommen_am"] as string;
+  const e = d["ebene"] as Record<string, unknown> | null | undefined;
+  if (e && typeof e === "object" && Number.isInteger(e["schicht"]) && (e["schicht"] as number) >= 0 && typeof e["materialId"] === "string") {
+    out.ebene = { schicht: e["schicht"] as number, materialId: e["materialId"] as string };
+  }
   return out;
 }
 

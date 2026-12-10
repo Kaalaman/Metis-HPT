@@ -1,6 +1,7 @@
 import { useEffect } from "preact/hooks";
 import { GEWERK_REIHENFOLGE, GEWERKE } from "../../../../shared/installation/index.ts";
-import { anzahl, fmt, Klein, Knopf, Reihe, Sec } from "../../ui/index.ts";
+import { anzahl, fmt, Klein, Knopf, kontextBeitrag, Reihe, Sec } from "../../ui/index.ts";
+import { materialMenue } from "./kontextaktion.ts";
 import { aendereAuswahl, auswahl, flaechenGewaehlt, geschosse, hatInstallation, ladeNamen, raeume, raeumeGewaehlt } from "./daten.ts";
 import {
   alleWaehlen,
@@ -29,7 +30,10 @@ function Raum(p: { r: MatRaum }) {
   const zustand = flaechenZustand(r, a);
   return (
     <>
-      <label class={"li sub mat-raum" + (an ? "" : " mat-aus")}>
+      <label
+        class={"li sub mat-raum" + (an ? "" : " mat-aus")}
+        onContextMenu={(ev) => kontextBeitrag(ev, materialMenue({ geschossId: r.geschossId, raumKey: r.raumKey, name: r.name || "Raum ohne Namen" }), { allein: true })}
+      >
         <input type="checkbox" checked={an} onChange={(e) => aendereAuswahl((x) => setzeRaum(x, r, e.currentTarget.checked))} />
         <span class="t">{r.name || "Raum ohne Namen"}</span>
         <span class="n">{fmt(r.flaeche_m2, 1)} m²</span>

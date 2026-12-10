@@ -10,6 +10,12 @@ import { fmtDatum } from "../../ui/zahl.ts";
 import {
   ausrichten,
   beendeAusrichten,
+  ebenenWahl,
+  neueEbene,
+  schichtenVon,
+  setzeEbenenWahl,
+  setzeFotoEbene,
+  setzeNeueEbene,
   fotoGewaehlt,
   fotos,
   fuegeFotosHinzu,
@@ -20,7 +26,8 @@ import {
   starteAusrichten,
   waehleFoto,
 } from "./foto-daten.ts";
-import { bereichVon, flaechenPunkte, gezeigteFotos, imFoto, passpunkteFehler, passpunktMit, punktSchluessel, standardPasspunkte, type FotoEl } from "./foto-logik.ts";
+import { materialVon } from "../bibliothek/index.tsx";
+import { ebenenOptionen, ebeneVon, bereichVon, flaechenPunkte, gezeigteFotos, imFoto, passpunkteFehler, passpunktMit, punktSchluessel, standardPasspunkte, type FotoEl } from "./foto-logik.ts";
 import type { FotoTextur, FotoTexturen } from "./drei.ts";
 import { punkteText } from "./logik.ts";
 
@@ -87,7 +94,7 @@ function EntzerrtesBild(p: { foto: FotoEl; bereich: { x0: number; y0: number; x1
  * (Flächenansicht und Raumübersicht; Koordinaten der Fläche).
  */
 export function FotoEbene(p: { f: FlaecheInfo }) {
-  const liste = gezeigteFotos(sync.byType(FOTO).value, p.f);
+  const liste = gezeigteFotos(sync.byType(FOTO).value, p.f, { schichten: schichtenVon(p.f), nur: ebenenWahl(p.f) });
   if (liste.length === 0) return null;
   const bereich = bereichVon(p.f.polygon);
   const clip = `rm-foto-clip-${p.f.id.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
@@ -109,15 +116,16 @@ export function FotoEbene(p: { f: FlaecheInfo }) {
  * Entzerrte Fotos aller Flächen der gegebenen Räume für die 3D-Ansichten, je `raumKey` und
  * `flaecheKey`. Rechnet im Hintergrund (dieselben Bilder wie in der Flächenansicht, aus dem
  * Zwischenspeicher); ein Foto, das sich nicht entzerren lässt, fehlt einfach. `an = false`
- * rechnet nichts (leere Karte).
+ * rechnet nichts (leere Karte). Reihenfolge je Fläche wie in `gezeigteFotos` (hintere Schichten
+ * zuerst); `installationVorn` legt Fotos auf einer Installationsebene nach vorn.
  */
-export function useFotoTexturen(raeume: readonly RaumInfo[], an = true): FotoTexturen {
+export function useFotoTexturen(raeume: readonly RaumInfo[], an = true, installationVorn = false): FotoTexturen {
   const elemente = sync.byType(FOTO).value;
   const auftraege = an
     ? raeume.flatMap((r) =>
         r.flaechen.flatMap((f) => {
           const bereich = bereichVon(f.polygon);
-          return gezeigteFotos(elemente, f).map((foto) => ({ raum: r.raumKey, key: f.flaecheKey, foto, bereich }));
+          return gezeigteFotos(elemente, f, { schichten: schichtenVon(f), nur: ebenenWahl(f), installationVorn }).map((foto) => ({ raum: r.raumKey, key: f.flaecheKey, foto, bereich }));
         }),
       )
     : [];
@@ -412,6 +420,14 @@ export function FotoAbschnitt(p: { f: FlaecheInfo }) {
   const foto = fotoGewaehlt.value;
   const aus = ausrichten.value === foto?.id;
   const fehler = foto ? passpunkteFehler(foto.data.passpunkte) : null;
+  const schichten = schichtenVon(p.f);
+  const ebenen = ebenenOptionen(schichten, (id) => materialVon(id)?.name);
+  const zeige = ebenenWahl(p.f);
+  const stand = foto ? ebeneVon(foto.data, schichten) : null;
+  const kurz = (x: FotoEl): string => {
+    const s = ebeneVon(x.data, schichten);
+    return s.art === "oberflaeche" ? "" : s.art === "verwaist" ? "?" : s.installation ? `Inst. ${s.index + 1}` : `S${s.index + 1}`;
+  };
   return (
     <>
       <h3 class="rm-h">Fotos ({liste.length})</h3>
@@ -430,9 +446,25 @@ export function FotoAbschnitt(p: { f: FlaecheInfo }) {
             >
               <img src={fotoUrl(x.data.datei, "vorschau")} alt={x.data.titel || "Foto"} loading="lazy" />
               {passpunkteFehler(x.data.passpunkte) ? <span class="rm-foto-marke-offen" title="Noch nicht ausgerichtet" /> : null}
+              {kurz(x) ? <span class="rm-foto-ebene">{kurz(x)}</span> : null}
             </button>
           ))}
         </div>
+      )}
+      {schichten ? (
+        <>
+          {liste.length > 0 ? (
+            <Sel
+              label="Zeigen"
+              optionen={[["alle", "Alle Ebenen (Oberfläche zuoberst)"], ...ebenen.map(([k, n]) => [k === "" ? "oberflaeche" : k, `Nur: ${n}`] as [string, string])]}
+              wert={String(zeige)}
+              onChange={(k) => setzeEbenenWahl(p.f, k === "alle" || k === "oberflaeche" ? k : Number(k))}
+            />
+          ) : null}
+          <Sel label="Neue Fotos auf" optionen={ebenen} wert={neueEbene(p.f) == null ? "" : String(neueEbene(p.f))} onChange={(k) => setzeNeueEbene(p.f, k === "" ? null : Number(k))} />
+        </>
+      ) : (
+        <Klein>Ohne Aufbau liegen Fotos auf der fertigen Oberfläche. Mit einem Aufbau lassen sie sich auf eine Schicht legen, z. B. auf die Installationsebene.</Klein>
       )}
       <Reihe>
         <Knopf klein disabled={laedtHoch.value} onClick={() => void fuegeFotosHinzu(p.f)} title="Foto wählen oder aufnehmen (am Handy/Tablet bietet das System die Kamera an)">
@@ -442,6 +474,17 @@ export function FotoAbschnitt(p: { f: FlaecheInfo }) {
       {foto ? (
         <div class="rm-block">
           <F label="Titel" value={foto.data.titel} maxLength={120} placeholder="z. B. Elektro vor dem Putz" onCommit={(t) => setzeFoto(foto.id, { titel: t.trim() })} />
+          {schichten || stand?.art === "verwaist" ? (
+            <Sel
+              label="Ebene"
+              optionen={[...(stand?.art === "verwaist" ? ([["x", `Schicht ${stand.index + 1} (fehlt)`]] as [string, string][]) : []), ...ebenen]}
+              wert={stand?.art === "verwaist" ? "x" : stand?.art === "schicht" ? String(stand.index) : ""}
+              onChange={(k) => {
+                if (k !== "x") setzeFotoEbene(foto.id, k === "" ? null : Number(k), p.f);
+              }}
+            />
+          ) : null}
+          {stand?.art === "verwaist" ? <Hinweis>Die Schicht, auf der dieses Foto lag, gibt es im Aufbau nicht mehr oder sie hat ein anderes Material. Bitte die Ebene neu wählen.</Hinweis> : null}
           <F label="Notiz" value={foto.data.notiz ?? ""} maxLength={2000} placeholder="frei" onCommit={(t) => setzeFoto(foto.id, { notiz: t.trim() })} />
           {foto.data.aufgenommen_am ? <Klein>{`Aufgenommen (Dateidatum): ${fmtDatum(foto.data.aufgenommen_am)}`}</Klein> : null}
           <label class="rm-haken">

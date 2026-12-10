@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FOTO } from "../../shared/fotos.ts";
-import { bereichVon, flaechenPunkte, fotosDerFlaeche, gezeigteFotos, imFoto, neuesFoto, passpunkteFehler, passpunktMit, punktSchluessel, standardPasspunkte } from "../src/views/raeume/foto-logik.ts";
+import { FOTO, leseFotoData } from "../../shared/fotos.ts";
+import { ebeneFuer, ebenenOptionen, ebeneVon, bereichVon, flaechenPunkte, fotosDerFlaeche, gezeigteFotos, imFoto, neuesFoto, passpunkteFehler, passpunktMit, punktSchluessel, standardPasspunkte } from "../src/views/raeume/foto-logik.ts";
 
 // Nur künstliche Testwerte: Wand 400 × 250 cm mit Tür, Foto 1600 × 1200 px.
 
@@ -83,4 +83,60 @@ test("Gezeigte Fotos: nur sichtbare und fertig ausgerichtete", () => {
     { id: "c", type: FOTO, data: versteckt },
   ];
   assert.deepEqual(gezeigteFotos(els, bezug).map((x) => x.id), ["b"]);
+});
+
+// ---------- Ebenen im Aufbau (künstlicher Aufbau: Mauerwerk, Installationsebene, Putz)
+
+const aufbauSchichten = [{ materialId: "mauer" }, { materialId: "inst", installationsebene: true }, { materialId: "putz" }];
+const pp4 = standardPasspunkte(wand, 1600, 1200);
+
+test("Ebene eines Fotos: Oberfläche, Schicht, verwaist", () => {
+  const ohne = neuesFoto(bezug, datei);
+  assert.deepEqual(ebeneVon(ohne, aufbauSchichten), { art: "oberflaeche" });
+  assert.equal("ebene" in ohne, false);
+
+  const aufInst = neuesFoto(bezug, datei, ebeneFuer(1, aufbauSchichten));
+  assert.deepEqual(aufInst.ebene, { schicht: 1, materialId: "inst" });
+  assert.deepEqual(ebeneVon(aufInst, aufbauSchichten), { art: "schicht", index: 1, installation: true });
+  // Die Zuordnung übersteht Speichern und Lesen.
+  assert.deepEqual(leseFotoData(JSON.parse(JSON.stringify(aufInst)))?.ebene, { schicht: 1, materialId: "inst" });
+
+  // Aufbau geändert: anderes Material an der Stelle, Schicht entfallen oder gar kein Aufbau mehr.
+  assert.deepEqual(ebeneVon(aufInst, [{ materialId: "mauer" }, { materialId: "daemmung" }]), { art: "verwaist", index: 1 });
+  assert.deepEqual(ebeneVon(aufInst, [{ materialId: "mauer" }]), { art: "verwaist", index: 1 });
+  assert.deepEqual(ebeneVon(aufInst, null), { art: "verwaist", index: 1 });
+  assert.equal(ebeneFuer(5, aufbauSchichten), null);
+  assert.equal(ebeneFuer(null, aufbauSchichten), null);
+});
+
+test("Auswahlliste der Ebenen nennt Material und Installationsebene", () => {
+  const namen: Record<string, string> = { mauer: "Mauerwerk", inst: "Lattung" };
+  assert.deepEqual(ebenenOptionen(aufbauSchichten, (id) => namen[id]), [
+    ["", "Fertige Oberfläche"],
+    ["0", "Schicht 1: Mauerwerk"],
+    ["1", "Schicht 2: Lattung – Installationsebene"],
+    ["2", "Schicht 3: Material fehlt"],
+  ]);
+  assert.deepEqual(ebenenOptionen(null, () => undefined), [["", "Fertige Oberfläche"]]);
+});
+
+test("Gezeigte Fotos: hintere Schicht zuerst, Oberfläche zuletzt; Auswahl einer Ebene", () => {
+  const el = (id: string, schicht: number | null) => ({
+    id,
+    type: FOTO,
+    data: { ...neuesFoto(bezug, datei, ebeneFuer(schicht, aufbauSchichten)), passpunkte: pp4 },
+  });
+  const els = [el("a-fertig", null), el("b-inst", 1), el("c-mauer", 0), el("d-fertig", null)];
+  const ids = (opt: Parameters<typeof gezeigteFotos>[2]) => gezeigteFotos(els, bezug, opt).map((x) => x.id);
+
+  assert.deepEqual(ids({ schichten: aufbauSchichten }), ["c-mauer", "b-inst", "a-fertig", "d-fertig"]);
+  assert.deepEqual(ids({ schichten: aufbauSchichten, installationVorn: true }), ["c-mauer", "a-fertig", "d-fertig", "b-inst"]);
+  assert.deepEqual(ids({ schichten: aufbauSchichten, nur: 1 }), ["b-inst"]);
+  assert.deepEqual(ids({ schichten: aufbauSchichten, nur: "oberflaeche" }), ["a-fertig", "d-fertig"]);
+  // Verwaiste Zuordnung (Aufbau hat die Schicht nicht mehr): nur bei „alle“ zu sehen.
+  const kurz = [{ materialId: "mauer" }];
+  assert.deepEqual(ids({ schichten: kurz }), ["b-inst", "c-mauer", "a-fertig", "d-fertig"]);
+  assert.deepEqual(ids({ schichten: kurz, nur: 1 }), []);
+  // Ohne Angaben wie bisher: alle sichtbaren, ausgerichteten Fotos.
+  assert.equal(gezeigteFotos(els, bezug).length, 4);
 });

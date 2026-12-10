@@ -2,9 +2,10 @@ import { artenVon, GEWERKE, type KatalogArt } from "../../../../shared/installat
 import { GEWERK_REIHENFOLGE, type Gewerk } from "../../../../shared/installation/model.ts";
 import { ist3D } from "../../drei/index.ts";
 import { auswahl, geschossId, setzeAuswahl } from "../../state.ts";
-import { GeschossWahl, Klein, Li, Liste, Sec } from "../../ui/index.ts";
+import { GeschossWahl, Klein, kontextBeitrag, Li, Liste, Sec } from "../../ui/index.ts";
 import { anzahlJeGewerk, gewerk, instDerEbene, setzeGewerk, setzeSichtbar, setzeWerkzeug, sichtbar, wz } from "./daten.ts";
 import { artName, elementName } from "./logik.ts";
+import { ebenenMenue } from "./kontextaktion.ts";
 import { MERK_3D } from "./mitte.tsx";
 import type { Werkzeug } from "./werkzeug.ts";
 import { SymbolIcon } from "./zeichnung.tsx";
@@ -25,6 +26,7 @@ function Ebenen() {
             aria-pressed={aktiv === k}
             title={`${GEWERKE[k].name} bearbeiten`}
             onClick={() => setzeGewerk(k)}
+            onContextMenu={(ev) => kontextBeitrag(ev, ebenenMenue(k), { allein: true })}
             onKeyDown={(e) => {
               if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
                 e.preventDefault();
@@ -135,6 +137,13 @@ function Elemente() {
               onClick={() => {
                 setzeWerkzeug({ art: "auswahl" });
                 setzeAuswahl([e.id]);
+              }}
+              kontext={() => {
+                // Rechtsklick wählt das Element (eine Auswahl, die es enthält, bleibt); die Einträge liefert die Ansicht.
+                if (!auswahl.peek().includes(e.id)) {
+                  setzeWerkzeug({ art: "auswahl" });
+                  setzeAuswahl([e.id]);
+                }
               }}
             />
           ))}

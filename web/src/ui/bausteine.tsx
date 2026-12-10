@@ -1,5 +1,7 @@
 import type { ComponentChildren } from "preact";
 import type { Option } from "./feld.tsx";
+import { kontextBeitrag, type Handlung } from "./kontextmenue.tsx";
+import type { MenueEintrag } from "./menue.ts";
 
 /** Kleine Bausteine mit den Klassen des Entwurfs: Segment, Liste, Abschnitt, Eigenschaften-Kopf, Chip. */
 
@@ -54,10 +56,25 @@ export function Li(p: {
   farbe?: string;
   title?: string;
   children?: ComponentChildren;
+  /**
+   * Rechte Maustaste: Einträge dieses Eintrags für das Kontextmenü (vor denen der Ansicht).
+   * Darf auch nur etwas tun (z. B. den Eintrag auswählen) und nichts zurückgeben.
+   */
+  kontext?: () => readonly MenueEintrag<Handlung>[] | void;
+  /** Die Einträge von `kontext` ersetzen die der Ansicht (siehe `kontextBeitrag`). */
+  kontextAllein?: boolean;
 }) {
   const klassen = "li" + (p.an ? " on" : "") + (p.stufe === 1 ? " sub" : p.stufe === 2 ? " sub2" : "");
+  const kontext = p.kontext;
   return (
-    <button type="button" class={klassen} aria-current={p.an ? "true" : undefined} onClick={p.onClick} title={p.title}>
+    <button
+      type="button"
+      class={klassen}
+      aria-current={p.an ? "true" : undefined}
+      onClick={p.onClick}
+      title={p.title}
+      onContextMenu={kontext ? (ev) => kontextBeitrag(ev, kontext() ?? [], { allein: p.kontextAllein }) : undefined}
+    >
       {p.farbe ? <span class="sw" style={{ background: p.farbe }} /> : null}
       {p.titel != null ? <span class="t">{p.titel}</span> : null}
       {p.children}

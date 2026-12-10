@@ -345,7 +345,7 @@ test("parseAufbau: Angaben zur Bauphysik sind optional und bleiben erhalten", ()
     schichten: [
       { materialId: "a", dicke_mm: 10, lambda_w_mk: 0.5 },
       { materialId: "b", dicke_mm: 1, ohne_waermewiderstand: true },
-      { materialId: "c", dicke_mm: 100, zweites: { materialId: "d", breite_mm: 50, achsabstand_mm: 500, lambda_w_mk: 0.25 } },
+      { materialId: "c", dicke_mm: 100, zweites: { materialId: "d", breite_mm: 50, achsabstand_mm: 500, lambda_w_mk: 0.25 }, installationsebene: true },
       { materialId: "c", dicke_mm: 100, zweites: { materialId: "d", anteil_prozent: 12.5 } },
     ],
   };
@@ -360,7 +360,7 @@ test("parseAufbau: Angaben zur Bauphysik sind optional und bleiben erhalten", ()
     waermestrom: null,
     rsi_m2k_w: null,
     rse_m2k_w: null,
-    schichten: [{ materialId: "a", dicke_mm: 10, lambda_w_mk: null, ohne_waermewiderstand: false, zweites: null }],
+    schichten: [{ materialId: "a", dicke_mm: 10, lambda_w_mk: null, ohne_waermewiderstand: false, zweites: null, installationsebene: false }],
   });
   assert.deepEqual(leer, { ...basis, schichten: [{ materialId: "a", dicke_mm: 10 }] });
   assert.equal(
@@ -378,6 +378,7 @@ test("parseAufbau: Angaben zur Bauphysik sind optional und bleiben erhalten", ()
   assert.throws(() => parseAufbau(mit({}, { rse_m2k_w: "0,04" })), fehler(400, /rse_m2k_w/));
   assert.throws(() => parseAufbau(mit({ lambda_w_mk: 0 })), fehler(400, /schichten\[0\]\.lambda_w_mk/));
   assert.throws(() => parseAufbau(mit({ ohne_waermewiderstand: "ja" })), fehler(400, /ohne_waermewiderstand/));
+  assert.throws(() => parseAufbau(mit({ installationsebene: 1 })), fehler(400, /schichten\[0\]\.installationsebene/));
   assert.throws(() => parseAufbau(mit({ zweites: "d" })), fehler(400, /schichten\[0\]\.zweites/));
   assert.throws(() => parseAufbau(mit({ zweites: { anteil_prozent: 10 } })), fehler(400, /zweites\.materialId/));
   assert.throws(() => parseAufbau(mit({ zweites: { materialId: "d", anteil_prozent: 100 } })), fehler(400, /anteil_prozent/));

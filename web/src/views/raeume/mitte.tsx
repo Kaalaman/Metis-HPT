@@ -34,6 +34,7 @@ import { SystemBild } from "./system.tsx";
 import { FotoAusrichtenKarte, FotoEbene, useFotoTexturen } from "./fotos.tsx";
 import { fotoAusrichten } from "./foto-daten.ts";
 import { anzeigePunkte, AussparungEbene, aussparungHinweise, MassLinien, trefferVon, ZeichenLeiste } from "./aussparung-ebene.tsx";
+import { oeffneFlaechenMenue } from "./kontextaktion.ts";
 import { Zeichenflaeche, type ZeigerInfo as ZfZeiger } from "../grundriss/Zeichenflaeche.tsx";
 import { effect } from "@preact/signals";
 import { zeichnen } from "../../state.ts";
@@ -484,6 +485,15 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
           onZeigerAuf={() => (edit ? zeigerAuf() : undefined)}
           onZeigerWeg={() => (edit ? zeigerWeg() : undefined)}
           onDoppelklick={() => doppelklick()}
+          onKontextmenue={(zi, tastatur) =>
+            oeffneFlaechenMenue(
+              zi.ev.clientX,
+              zi.ev.clientY,
+              edit && !tastatur && !zeichenModus.peek() ? trefferVon(zi.ev.target) : null,
+              tastatur,
+              s?.plan && re?.art !== "system" ? () => klick(zi.modell) : null,
+            )
+          }
         >
           <polygon class="rm-grund" points={punkteText(umriss)} />
           <FotoEbene f={f} />

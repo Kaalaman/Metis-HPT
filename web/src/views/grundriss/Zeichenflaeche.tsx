@@ -128,7 +128,8 @@ export function Zeichenflaeche(p: ZeichenflaecheProps) {
       // Menütaste bzw. Umschalt+F10: Kontextmenü, solange der Fokus auf der Fläche oder auf keinem Bedienelement liegt.
       if (ev.key === "ContextMenu" || (ev.key === "F10" && ev.shiftKey)) {
         const f = document.activeElement;
-        if (f === el || f === document.body || f === null) {
+        // Ohne eigenes Menü übernimmt der Verteiler des Rahmens (shell/rechtsklick.ts).
+        if (props.current.onKontextmenue && (f === el || f === document.body || f === null)) {
           ev.preventDefault();
           menueRef.current(null);
         }
@@ -251,6 +252,13 @@ export function Zeichenflaeche(p: ZeichenflaecheProps) {
         if (!leertaste.current.unten) props.current.onDoppelklick?.(info(ev));
       }}
       onContextMenu={(ev) => {
+        // Nach dem Verschieben der Ansicht kein Menü. Ohne `onKontextmenue` bleibt das Ereignis
+        // für den Verteiler des Rahmens (Einträge der Ansicht und des Rahmens).
+        if (schieben.current) {
+          ev.preventDefault();
+          return;
+        }
+        if (!props.current.onKontextmenue) return;
         ev.preventDefault();
         // Maus: button 2. Menütaste/Umschalt+F10 (falls der Browser sie als contextmenu meldet): button 0.
         menue(ev.button === 2 ? ev : null);

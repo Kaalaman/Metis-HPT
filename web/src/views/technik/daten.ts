@@ -24,7 +24,7 @@ import {
 import { berechneBauteil } from "../../../../shared/bauphysik/index.ts";
 import type { ElementOp } from "../../../../shared/element.ts";
 import { newId } from "../../../../shared/id.ts";
-import { instElemente, type RaumFlaeche } from "../../../../shared/installation/model.ts";
+import { instElemente, type Gewerk, type RaumFlaeche } from "../../../../shared/installation/model.ts";
 import { alleRaeume, raumElementOps, type RaumInfo } from "../../modell/raumdaten.ts";
 import { route, saveId, setzeUnterpfad } from "../../state.ts";
 import * as sync from "../../sync.ts";
@@ -153,6 +153,12 @@ export const heizlastGesamt = computed(() => heizlastSumme([...heizlast.value.va
 // ---------------------------------------------------------------- Installation
 
 const installation = computed(() => instElemente([...sync.elements.value.values()]));
+
+/** Geschoss und Ebene eines Elements der Installation (z. B. eines Heizkreises); null, wenn es fehlt. */
+export function ortVonElement(id: string): { geschossId: string; gewerk: Gewerk } | null {
+  const e = installation.peek().find((x) => x.id === id);
+  return e ? { geschossId: e.data.geschossId, gewerk: e.data.gewerk } : null;
+}
 const vielecke = computed<RaumFlaeche[]>(() => rohRaeume.value.map((r) => ({ key: r.raumKey, name: r.name, punkte: r.polygon, geschossId: r.geschossId })));
 
 /** Name eines Symbols der Installation (z. B. des Verteilers). */

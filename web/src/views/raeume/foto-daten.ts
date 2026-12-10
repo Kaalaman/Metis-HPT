@@ -6,8 +6,9 @@ import { raumElementOps, raumMitId, type FlaecheInfo } from "../../modell/raumda
 import { ladeBilderHoch, waehleBilder } from "../../fotos.ts";
 import * as sync from "../../sync.ts";
 import { bestaetige, toast } from "../../ui/index.ts";
+import { aufbauVon } from "../bibliothek/index.tsx";
 import { flaeche } from "./daten.ts";
-import { fotosDerFlaeche, neuesFoto, standardPasspunkte, type FotoEl } from "./foto-logik.ts";
+import { ebeneFuer, fotosDerFlaeche, neuesFoto, standardPasspunkte, type EbenenWahl, type FotoEl, type SchichtKurz } from "./foto-logik.ts";
 
 /**
  * Fotos der gewählten Fläche: Auswahl, Ausrichten (Passpunkte setzen) und Speichern.
@@ -20,6 +21,33 @@ export const fotos = computed<FotoEl[]>(() => {
   const f = flaeche.value;
   return f ? fotosDerFlaeche(sync.byType(FOTO).value, f) : [];
 });
+
+/** Schichten des Aufbaus einer Fläche; null, wenn kein Aufbau gewählt ist oder es ihn nicht mehr gibt. */
+export function schichtenVon(f: Pick<FlaecheInfo, "aufbauId">): readonly SchichtKurz[] | null {
+  return aufbauVon(f.aufbauId)?.schichten ?? null;
+}
+
+// Beides gilt nur auf diesem Gerät und nur für die genannte Fläche (bei einer anderen wieder Vorgabe).
+const zeigeNur = signal<{ flaeche: string; wahl: EbenenWahl } | null>(null);
+const neuAuf = signal<{ flaeche: string; schicht: number | null } | null>(null);
+
+/** Welche Ebene der Fläche gezeigt wird (Vorgabe: alle). */
+export function ebenenWahl(f: Pick<FlaecheInfo, "id">): EbenenWahl {
+  const z = zeigeNur.value;
+  return z && z.flaeche === f.id ? z.wahl : "alle";
+}
+export function setzeEbenenWahl(f: Pick<FlaecheInfo, "id">, w: EbenenWahl): void {
+  zeigeNur.value = w === "alle" ? null : { flaeche: f.id, wahl: w };
+}
+
+/** Schicht, auf die neue Fotos dieser Fläche gelegt werden; null = fertige Oberfläche (Vorgabe). */
+export function neueEbene(f: Pick<FlaecheInfo, "id">): number | null {
+  const z = neuAuf.value;
+  return z && z.flaeche === f.id ? z.schicht : null;
+}
+export function setzeNeueEbene(f: Pick<FlaecheInfo, "id">, schicht: number | null): void {
+  neuAuf.value = schicht == null ? null : { flaeche: f.id, schicht };
+}
 
 const wahl = signal<string | null>(null);
 /** Das rechts gezeigte Foto (das gewählte oder das erste der Fläche). */
@@ -55,10 +83,11 @@ export async function fuegeFotosHinzu(f: FlaecheInfo): Promise<void> {
     if (hoch.length === 0) return;
     const ops: ElementOp[] = [...raumOps(f)];
     const ids: string[] = [];
+    const ebene = ebeneFuer(neueEbene(f), schichtenVon(f));
     for (const d of hoch) {
       const id = newId();
       ids.push(id);
-      ops.push({ op: "put", id, type: FOTO, data: neuesFoto(f, d) });
+      ops.push({ op: "put", id, type: FOTO, data: neuesFoto(f, d, ebene) });
     }
     sync.send(ops);
     wahl.value = ids[0]!;
@@ -76,6 +105,15 @@ export function setzeFoto(id: string, teil: Partial<FotoData>): void {
   const data: FotoData = { ...el.data, ...teil };
   if (teil.notiz === "") delete data.notiz;
   sync.send([{ op: "put", id, type: FOTO, data }]);
+}
+
+/** Foto auf eine Schicht des Aufbaus legen; `schicht` null = fertige Oberfläche. */
+export function setzeFotoEbene(id: string, schicht: number | null, f: FlaecheInfo): void {
+  const el = sync.get<FotoData>(id);
+  if (!el) return;
+  const { ebene: _alt, ...rest } = el.data;
+  const neu = ebeneFuer(schicht, schichtenVon(f));
+  sync.send([{ op: "put", id, type: FOTO, data: neu ? { ...rest, ebene: neu } : rest }]);
 }
 
 /** Ausrichten beginnen; ohne Passpunkte werden die Vorgaben gesetzt. */

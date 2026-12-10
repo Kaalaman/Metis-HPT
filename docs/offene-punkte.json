@@ -691,10 +691,10 @@
   },
   {
     "id": "kontextmenue-raeume-installation",
-    "titel": "Kontextmenü (rechte Maustaste) in Räumen und Installation",
+    "titel": "Kontextmenü (rechte Maustaste): noch fehlende Einträge",
     "art": "offen",
     "bereich": "Bedienung",
-    "beschreibung": "Im Grundriss gibt es das Kontextmenü seit 0.23.0. Geplant, nicht begonnen: Fläche bearbeiten (Ecke löschen/einfügen, Kante waagrecht/senkrecht, Länge festlegen, Aussparung bearbeiten/löschen, Zeichnen beenden), Verlegeplan (Startpunkt hier, Richtung an Kante), Raumübersicht (Fläche öffnen, Aufbau wählen) und Installation (Duplizieren, Drehen, Anschluss/Zuleitung, senkrechtes Stück, Höhe Boden/Decke). Später: 3D (Rechtsklick ohne Ziehen), Listen links, langes Drücken auf Touch-Geräten. Grundlage: web/src/ui/kontextmenue.tsx und onKontextmenue der Zeichenfläche.",
+    "beschreibung": "Seit 0.31.0 gibt es das Menü auf der ganzen Oberfläche und in allen Reitern (Grundriss, Installation, Räume, Technik, Material, Bibliothek, 3D, Spalten, Kopfzeile). Noch nicht enthalten: in „Fläche bearbeiten“ Kante waagrecht/senkrecht und Länge festlegen; in der Raumübersicht Aufbau wählen; in der Installation Drehen, Anschluss/Zuleitung, senkrechtes Stück, Höhe Boden/Decke; Verlegeregeln und Einrichtung der Bibliothek (nur Bereichsmenü); Startseite und Einstellungen (nur Rahmen); langes Drücken auf Touch-Geräten. Grundlage: web/src/ui/kontextmenue.tsx, web/src/shell/rechtsklick.ts, Ansicht.kontext und kontextBeitrag.",
     "link": "#/",
     "seit_version": "0.23.0"
   },
@@ -712,7 +712,7 @@
     "titel": "Kontextmenü: Teile im Browser noch nicht geprüft",
     "art": "pruefen",
     "bereich": "Bedienung",
-    "beschreibung": "Im Browser geprüft: Menü beim Zeichnen, Wand, Tür (an der Klickstelle, Aufschlag, Löschen), Maß (anlegen, Wert ändern), Leerfläche, Pfeiltasten/Enter, Umschalt+F10, Klick daneben. Nicht geprüft: „In Räume öffnen“ aus dem Raum-Menü, Möbel drehen, Mehrfachauswahl, die echte Menütaste einer Tastatur (kann das Menü zweimal öffnen, was nur neu aufbaut) sowie Firefox und Safari.",
+    "beschreibung": "Im Browser (Chromium) geprüft: Grundriss – Menü beim Zeichnen, Wand, Tür, Maß, Leerfläche, Pfeiltasten/Enter, Umschalt+F10, Klick daneben, „In Räume öffnen“, linke und rechte Spalte, Kopfzeile mit Reiterwechsel, 3D mit gewählter Wand. Installation – Leerfläche, aktives Werkzeug beenden, Rechtsklick wählt Symbol, Ebenen-Menü. Räume – Raum und Fläche in der Liste, „Fläche bearbeiten“ aus dem Menü, Ecke einfügen am Kantengriff. Technik – Teilbereich, Raum „Im Grundriss zeigen“. Material und Bibliothek – Menüs erscheinen. Eingabefelder behalten das Browser-Menü. Nicht geprüft: Ziehen mit der rechten Taste in 3D (soll kein Menü öffnen), Möbel drehen, Mehrfachauswahl, Ecke löschen, Maß löschen, Startpunkt hier, Heizkreis in der Installation zeigen, Duplizieren/Löschen in der Bibliothek über das Menü, Export über das Menü, die echte Menütaste einer Tastatur sowie Firefox und Safari.",
     "link": "#/p/{projekt}/s/{stand}/grundriss",
     "seit_version": "0.23.0"
   },
@@ -904,5 +904,32 @@
     "beschreibung": "Im Browser geprüft (Chromium, Testdaten): Reiter, alle vier Teilbereiche, Eingaben und Ergebnisse, Sammelauswahl „grenzt an“, Anlegen einer Dachfläche. Nicht geprüft: Live-Abgleich mit zwei Fenstern, schmale Bildschirme und Handy, Firefox und Safari, Heizkreise im Muster „Schnecke“, U-Wert aus einem Aufbau der Bibliothek an echten Flächen (in den Testdaten hatte keine Fläche einen Aufbau). Der Reiter ist im klickbaren Entwurf docs/entwurf.html noch nicht festgehalten.",
     "link": "#/p/{projekt}/s/{stand}/technik",
     "seit_version": "0.28.0"
+  },
+  {
+    "id": "kontextmenue-browsermenue",
+    "titel": "Festlegung bestätigen: wann das Menü des Browsers bleibt",
+    "art": "pruefen",
+    "bereich": "Bedienung",
+    "beschreibung": "Das eigene Kontextmenü ersetzt das des Browsers überall außer in Eingabefeldern (Kopieren, Einfügen, Rechtschreibung), über markiertem Text und bei Rechtsklick mit gedrückter Umschalttaste (z. B. Untersuchen, Bild speichern). Listeneinträge in Räume und Bibliothek wählen beim Rechtsklick nicht aus (sonst wechselt die Ansicht), im Grundriss und in der Installation schon. Bitte bestätigen oder anders festlegen.",
+    "link": "#/",
+    "seit_version": "0.31.0"
+  },
+  {
+    "id": "foto-ebene-schichtindex",
+    "titel": "Foto auf einer Schicht: Zuordnung über Schichtnummer und Material",
+    "art": "einschraenkung",
+    "bereich": "Räume",
+    "beschreibung": "Ein Foto merkt sich die Nummer der Schicht und deren Material. Wird der Aufbau geändert (Schicht eingefügt, entfernt, anderes Material) oder ein anderer Aufbau gewählt, passt die Zuordnung nicht mehr: Das Foto wird dann als „Schicht fehlt“ gemeldet und muss von Hand neu zugeordnet werden; es wird nie still umgehängt. Fotos liegen in 3D weiter alle in der Ebene der Fläche, nicht in der Tiefe ihrer Schicht.",
+    "link": "#/",
+    "seit_version": "0.32.0"
+  },
+  {
+    "id": "foto-ebene-reihenfolge-decke",
+    "titel": "Festlegung bestätigen: Reihenfolge der Foto-Ebenen",
+    "art": "pruefen",
+    "bereich": "Räume",
+    "beschreibung": "Angenommen ist für alle Flächen: Eine Schicht mit höherer Nummer liegt näher am Raum und wird über einer mit niedrigerer gezeichnet, die fertige Oberfläche zuoberst. Für Wand (außen nach innen) und Boden (unten nach oben) stimmt das; bei Decken ist die Schichtfolge „von außen bzw. unten nach innen bzw. oben“ nicht eindeutig – dort kann die Reihenfolge verkehrt sein. Außerdem noch nicht in der Oberfläche durchgeklickt (nur Tests der Logik, Typprüfung und Build). Bitte prüfen.",
+    "link": "#/",
+    "seit_version": "0.32.0"
   }
 ]

@@ -4,6 +4,7 @@ import { GeschossWahl, Klein, Li, Liste, Sec } from "../../ui/index.ts";
 import { aufbauVon, bibliothekStand, ladeBibliothek } from "../bibliothek/index.tsx";
 import { flaeche, geschossEbene, raeume, raum, schicht, schichten, verwaist, waehleFlaeche, waehleRaum, waehleSchicht } from "./daten.ts";
 import { z } from "./logik.ts";
+import { flaecheEintragMenue, raumEintragMenue, schichtEintragMenue } from "./kontextaktion.ts";
 
 /** Linke Spalte: Geschoss, Räume, darunter die Flächen des gewählten Raums und deren Verlegepläne. */
 export function Links() {
@@ -39,7 +40,13 @@ export function Links() {
               const zuPruefen = x.flaechen.filter((fl) => fl.neuPruefen).length;
               return (
                 <>
-                  <Li key={x.raumKey} an={an && !f} onClick={() => waehleRaum(x.raumKey)} title={zuPruefen > 0 ? `${x.name}: ${zuPruefen} ${zuPruefen === 1 ? "Fläche" : "Flächen"} neu, bitte prüfen` : undefined}>
+                  <Li
+                    key={x.raumKey}
+                    an={an && !f}
+                    onClick={() => waehleRaum(x.raumKey)}
+                    kontext={() => raumEintragMenue({ raumKey: x.raumKey, name: x.name, zuPruefen })}
+                    kontextAllein
+                    title={zuPruefen > 0 ? `${x.name}: ${zuPruefen} ${zuPruefen === 1 ? "Fläche" : "Flächen"} neu, bitte prüfen` : undefined}>
                     <span class="t">
                       {x.name}
                       {zuPruefen > 0 ? <span class="rm-pruef" aria-label="neu, bitte prüfen" /> : null}
@@ -56,6 +63,8 @@ export function Links() {
                               stufe={1}
                               an={gewaehlt && !s}
                               onClick={() => waehleFlaeche(fl.flaecheKey)}
+                              kontext={() => flaecheEintragMenue({ raumKey: x.raumKey, flaecheKey: fl.flaecheKey, name: fl.name, neuPruefen: !!fl.neuPruefen })}
+                              kontextAllein
                               title={`${fl.name}: ${z(fl.netto_m2, 2, "m²")} netto${fl.neuPruefen ? " – neu, bitte prüfen" : ""}`}
                             >
                               <span class="t">
@@ -76,6 +85,7 @@ export function Links() {
                                       titel={`${sc.planArt === "platten" ? "Verlegeplan" : "Lattung"} ${sc.material?.name ?? ""}`}
                                       n={sc.plan ? "" : "offen"}
                                       onClick={() => waehleSchicht(sc.index)}
+                                      kontext={() => schichtEintragMenue({ raumKey: x.raumKey, flaecheKey: fl.flaecheKey, index: sc.index, offen: s?.index === sc.index })}
                                     />
                                   ))
                               : null}

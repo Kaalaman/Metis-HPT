@@ -1,11 +1,12 @@
 import type { ComponentChildren } from "preact";
-import { useErrorBoundary, useLayoutEffect } from "preact/hooks";
+import { useEffect, useErrorBoundary, useLayoutEffect } from "preact/hooks";
 import { einstellungen, geheZurStartseite, imProjekt, nutzerName, route } from "../state.ts";
 import * as sync from "../sync.ts";
 import { DialogHost, Karte, Klein, KontextmenueHost, Knopf, P, Reihe, Sec, ToastHost } from "../ui/index.ts";
 import { ANSICHTEN } from "../views/index.ts";
 import { Kopf } from "./Kopf.tsx";
 import { Namenswahl } from "./Namenswahl.tsx";
+import { installiereRechtsklick } from "./rechtsklick.ts";
 import { Seite } from "./Seite.tsx";
 
 /** Fängt Fehler einer Spalte ab, damit der Rest der Oberfläche bedienbar bleibt. */
@@ -54,6 +55,9 @@ export function App() {
   const ansicht = ANSICHTEN[r.ansicht];
   // Reiter (außer der Bibliothek) brauchen den geladenen Speicherstand.
   const wartet = imProjekt.value && r.ansicht !== "bibliothek" && !sync.geladen.value;
+
+  // Rechte Maustaste auf der ganzen Oberfläche (Kopfzeile und alle drei Spalten).
+  useEffect(installiereRechtsklick, []);
 
   useLayoutEffect(() => {
     const app = document.getElementById("app");

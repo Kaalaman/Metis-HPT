@@ -183,7 +183,7 @@ export function Links() {
             {rs.length === 0 ? <Klein>Ein Raum entsteht, sobald Wände eine Fläche schließen.</Klein> : null}
             <Liste>
               {rs.map((r) => (
-                <Li key={r.id} titel={r.anzeigeName} n={`${fmt(r.flaeche_m2, 1)} m²`} an={gewaehlt.has(r.id)} onClick={() => waehleRaum(r.id)} />
+                <Li key={r.id} titel={r.anzeigeName} n={`${fmt(r.flaeche_m2, 1)} m²`} an={gewaehlt.has(r.id)} onClick={() => waehleRaum(r.id)} kontext={() => waehleRaum(r.id)} />
               ))}
             </Liste>
           </Sec>
@@ -191,7 +191,13 @@ export function Links() {
             <Sec titel="Objekte">
               <Liste>
                 {objekte.map((o) => (
-                  <Li key={o.id} titel={o.data.name || OBJEKT_NAME[o.data.art]} n={`${laengeKurz(o.data.breite_cm)} × ${laengeKurz(o.data.tiefe_cm)}`} an={auswahl.value.includes(o.id)} onClick={() => waehle([o.id])} />
+                  <Li key={o.id} titel={o.data.name || OBJEKT_NAME[o.data.art]} n={`${laengeKurz(o.data.breite_cm)} × ${laengeKurz(o.data.tiefe_cm)}`} an={auswahl.value.includes(o.id)}
+                    onClick={() => waehle([o.id])}
+                    kontext={() => {
+                      // Rechtsklick wählt das Objekt (eine Auswahl, die es enthält, bleibt); die Einträge liefert die Ansicht.
+                      if (!auswahl.peek().includes(o.id)) waehle([o.id]);
+                    }}
+                  />
                 ))}
               </Liste>
             </Sec>

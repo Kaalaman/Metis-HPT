@@ -210,6 +210,11 @@ export interface Schicht {
   ohne_waermewiderstand?: boolean;
   /** Inhomogene Schicht: zweites Material mit Flächenanteil. */
   zweites?: SchichtZweitmaterial;
+  /**
+   * Ausdrücklich gesetzt: In dieser Schicht liegen Leitungen (Installationsebene). Reine Kennzeichnung –
+   * sie ändert keine Rechnung; Fotos einer Fläche lassen sich auf eine Schicht legen (shared/fotos.ts).
+   */
+  installationsebene?: boolean;
 }
 
 /** Wand-, Boden- oder Deckenaufbau als Schichtfolge, von außen bzw. unten nach innen bzw. oben. */

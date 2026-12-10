@@ -91,15 +91,22 @@ Nach den ersten Tests ergänzt:
 - Installation in Wand und Decke: Leitungen tragen eine Höhe je Stützpunkt (gerechnet als Strecke im Raum,
   senkrechte Stücke an derselben Stelle), Senkrechte zu Symbolen mit Montagehöhe am Leitungsende werden ergänzt,
   Fang auf die Wandmitte, Hinweis bei Abschnitten frei im Raum; 3D zeigt die Leitungen auf ihrer Höhe.
-- Kontextmenü mit der rechten Maustaste im Grundriss (`web/src/ui/kontextmenue.tsx`, Einträge als reine Logik in
-  `web/src/views/grundriss/kontext.ts`): Aktionen zum angeklickten Teil, Bedingungen und Maße, Tür/Fenster an der
-  Klickstelle, Zeichenwerkzeuge und Verlauf im Leeren, Kette beenden beim Zeichnen; auch mit Menütaste/Umschalt+F10.
+- Kontextmenü mit der rechten Maustaste auf der ganzen Oberfläche (`web/src/ui/kontextmenue.tsx`, Verteiler
+  `web/src/shell/rechtsklick.ts`, Einträge als reine Logik je Ansicht in `kontext.ts`): im Grundriss Aktionen zum
+  angeklickten Teil, Bedingungen und Maße, Tür/Fenster an der Klickstelle, Zeichenwerkzeuge und Verlauf, Kette beenden;
+  in der Installation Duplizieren, Löschen, Stützpunkt entfernen, Ebenen; in Räumen „Fläche bearbeiten“ (Ecke
+  löschen/einfügen, Maß löschen, Werkzeuge, Verlauf) und Verlegeplan (Startpunkt hier, Richtung); in Technik, Material
+  und Bibliothek Wechsel, Sprünge in andere Reiter, Export, Duplizieren/Löschen; in den Spalten, der Kopfzeile und 3D
+  (Rechtsklick ohne Ziehen) dazu Reiterwechsel und Spalten ein-/ausklappen. Auch mit Menütaste/Umschalt+F10; in
+  Eingabefeldern, über markiertem Text und mit Umschalt bleibt das Menü des Browsers.
   Räume und Installation folgen.
 - Fotos (`shared/fotos.ts`, Ablage in `<DATA_DIR>/fotos`, Routen in `server/src/routes/fotos.ts`): an einer Fläche in
   „Räume“ hinzufügen, mit vier Passpunkten ausrichten und perspektivisch entzerrt, maßstäblich und halbdurchsichtig in
   der Flächenansicht, in der Raumübersicht und auf der Fläche in den 3D-Ansichten von Raum und Geschoss zeigen (Bild
   als Textur im WebGL-Renderer, `Szene.bilder`); in der 3D-Ansicht der Installation zuschaltbar als Unterlage – zur Dokumentation, wo Leitungen liegen (Rechnung in `shared/entzerrung.ts`, ohne
-  Objektivverzeichnung). Dazu Fotos an Material, Aufbau und Einrichtung in der Bibliothek. Bilder werden im Browser
+  Objektivverzeichnung). Ein Foto liegt auf der fertigen Oberfläche oder auf einer Schicht des Aufbaus (`FotoData.ebene`;
+  Schichten lassen sich in der Bibliothek als Installationsebene kennzeichnen), mehrere Fotos je Fläche werden von der
+  hintersten Schicht zur Oberfläche übereinander gezeichnet, eine Ebene ist einzeln wählbar. Dazu Fotos an Material, Aufbau und Einrichtung in der Bibliothek. Bilder werden im Browser
   verkleinert, sind nicht im Export und werden nach einem Tag ohne Verwendung beim Serverstart entfernt.
 - Reiter „Technik“ (`shared/auslegung/`, `web/src/views/technik/`) zwischen „Räume“ und „Material“, in Teilbereichen:
   Heizlast je Raum (Transmission je Fläche mit „grenzt an“ und U-Wert aus Aufbau oder Eingabe, dazu Lüftung),
