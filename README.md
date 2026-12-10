@@ -65,6 +65,8 @@ Nach den ersten Tests ergänzt:
 - Räume hängen an einer dauerhaften Raum-Kennung (behalten ihre Daten beim Teilen von Wänden); Bibliothek gleicht sich live ab;
   Verlegeregeln sind in der Bibliothek bearbeitbar; Heizkreis-Muster Schnecke; Startseite mit Prüfliste
   (`docs/offene-punkte.json`) und Änderungsprotokoll (`docs/aenderungen.json`) – beide bei jedem Push mitpflegen.
+- Räume: Aussparungen als beliebiges Vieleck (`shared/raum/aussparung.ts`, `skizze.ts`): zeichnen mit Fang und
+  Längeneingabe, Ecken ziehen, einfügen und löschen, feste Maße.
 - Bauphysik je Aufbau (`shared/bauphysik/`): U-Wert mit Rechenweg, auch für Gefache (oberer/unterer Grenzwert),
   sd, Masse, Wärmespeicherfähigkeit, Temperaturverlauf. Überschlägige Berechnung zur Planung, kein Nachweis;
   Wärmeübergangswiderstände aus Sekundärquelle und je Aufbau überschreibbar.

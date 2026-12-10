@@ -345,9 +345,6 @@ function ZubehoerZeileAnzeige(p: { z: ZubehoerZeile; alsPosition: boolean }) {
             </span>
           ))}
           <span class="mat-grund">{z.herkunft}</span>
-          {z.inMaterialliste ? (
-            <span class="mat-grund">Zählt über die Zeile des Materials „{zugeordnet}“ in der Materialliste oben (dort mit Kosten) – hier nicht noch einmal.</span>
-          ) : null}
           {p.alsPosition ? (
             <span class="mat-grund">Dem Material „{zugeordnet}“ zugeordnet: steht oben in der Materialliste als eigene Zeile „Zubehör aus Verlegeregel …“ mit Preis und Kosten.</span>
           ) : null}

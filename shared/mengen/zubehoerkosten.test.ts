@@ -228,7 +228,7 @@ test("Mehrere Flächen: Stück erst in der Summe aufgerundet; teils gerechnet z�
   assert.ok(zubehoerKostenHinweise(schraube).some((h) => h.startsWith("nur ein Teil der Flächen gerechnet")));
 });
 
-test("Keine Doppelzählung: Leisten, die schon über die Schicht-Zeile zählen, werden nicht noch einmal geführt", () => {
+test("Keine Doppelzählung: Leisten des Verlegeplans sind genau eine Zubehör-Zeile, auch wenn ihr Material als Schicht vorkommt", () => {
   const regel: Verlegeregel = {
     id: "vr-leiste",
     material_ids: ["t-platte"],
@@ -240,14 +240,19 @@ test("Keine Doppelzählung: Leisten, die schon über die Schicht-Zeile zählen, 
     belege: [],
   };
   const plan = { verfahren: "system" as const, platten_stueck: 25, leisten: { stueck: 12, laenge_m: 21.5, lieferlaenge_mm: 2000 } };
-  // Zählt schon in der Materialliste (Schicht des Leisten-Materials): keine Zubehör-Position.
-  const schon = berechneZubehoer([schicht({ regel, plan, leistenInMaterialliste: true })]);
-  assert.equal(schon[0]!.inMaterialliste, true);
-  assert.deepEqual(berechneZubehoerKosten(schon, material).zeilen, []);
-  // Zählt dort nicht: eigene Position. 21,5 m verlegt × 1,50 €/m = 32,25 €.
-  const neu = berechneZubehoerKosten(berechneZubehoer([schicht({ regel, plan, leistenInMaterialliste: false })]), material);
+  // Eigene Position. 21,5 m verlegt × 1,50 €/m = 32,25 €.
+  const posten = berechneZubehoer([schicht({ regel, plan })]);
+  const neu = berechneZubehoerKosten(posten, material);
   assert.equal(neu.zeilen.length, 1);
   nah(neu.zeilen[0]!.kosten, 32.25);
+  nah(neu.summe, 32.25);
+  assert.equal(neu.zeilen[0]!.auchAlsSchicht, false);
+  // Steht dasselbe Material auch als Schicht in der Materialliste: weiter EINE Zubehör-Zeile mit
+  // denselben Kosten, nur gekennzeichnet – die Schicht-Zeile wird nicht dazugezählt.
+  const mitSchicht = berechneZubehoerKosten(posten, material, new Set(["t-rand"]));
+  assert.equal(mitSchicht.zeilen.length, 1);
+  nah(mitSchicht.summe, 32.25);
+  assert.equal(mitSchicht.zeilen[0]!.auchAlsSchicht, true);
   // Ohne Zuordnung nirgends.
   const ohne = berechneZubehoer([schicht({ regel: { ...regel, zubehoer: [{ name: "Testleiste", art: "leiste" }] }, plan })]);
   assert.deepEqual(berechneZubehoerKosten(ohne, material).zeilen, []);

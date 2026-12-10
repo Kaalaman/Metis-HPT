@@ -174,7 +174,6 @@ test("Zubehör: dieselbe Leiste wie der Plan; die andere nennt ihre Plattendicke
     materialName: "Testplatte",
     regel: regel(),
     plan: { verfahren: "system", platten_stueck: 25, leisten: { stueck: 12, laenge_m: 21.5, lieferlaenge_mm: 2200 } },
-    leistenInMaterialliste: true,
   });
   for (const dicke of [30, 50, 40, null]) {
     const p = berechneZubehoer([schicht(dicke)]);
@@ -184,9 +183,7 @@ test("Zubehör: dieselbe Leiste wie der Plan; die andere nennt ihre Plattendicke
       { wert: 12, einheit: "Stück" },
       { wert: 21.5, einheit: "m" },
     ]);
-    assert.equal(p[plan]!.inMaterialliste, true);
     assert.deepEqual(p[andere]!.mengen, []);
-    assert.equal(p[andere]!.inMaterialliste, false);
     assert.match(p[andere]!.grund ?? "", new RegExp(`^gehört zu Plattendicke ${andere === 1 ? 30 : 50} mm`));
   }
   // 50 mm: die zweite Leiste ist die des Plans, die erste nennt Dicke und Schichtdicke.

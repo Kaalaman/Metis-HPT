@@ -185,10 +185,8 @@ test("mengenFlaechen (system): Platten aus dem Plan; Leisten laufen über das Zu
     const leisteMat = material({ id: LEISTE.id, name: "Testleiste", verlegeart, preis: { wert: 2, einheit: "Stück" } });
     const mv = (id: string) => [PLATTE, leisteMat].find((x) => x.id === id);
     const schichten = zubehoerSchichten([f], aufbauVon, mv, () => regel(LEISTE.id));
-    assert.equal(schichten[0]!.leistenInMaterialliste, false);
     const posten = berechneZubehoer(schichten);
     assert.equal(posten.length, 1);
-    assert.equal(posten[0]!.inMaterialliste, false);
     assert.deepEqual(posten[0]!.mengen, [
       { wert: e.leistenBestellung, einheit: "Stück" },
       { wert: e.leistenMeter, einheit: "m" },
@@ -245,10 +243,8 @@ test("zubehoerSchichten: Eingang für die Zubehörrechnung; gewählter Regelsatz
   // Umfang 2 × (3,02 + 1,32) m = 8,68 m.
   nah(s[0]!.umfang_m!, 8.68);
   assert.deepEqual(s[0]!.plan, { verfahren: "system", platten_stueck: e.plattenAnzahl, leisten: { stueck: e.leistenBestellung, laenge_m: e.leistenMeter, lieferlaenge_mm: 2000 } });
-  assert.equal(s[0]!.leistenInMaterialliste, false);
   const z = zubehoerZeilen(s);
   assert.deepEqual(z.map((x) => x.name), ["Testleiste", "Testkleber"]);
-  assert.equal(z[0]!.inMaterialliste, false);
   assert.equal(z[0]!.mengen[0]!.wert, e.leistenBestellung);
   // Kleber: 0,5 kg/m² × 3,9864 m² = 1,9932 kg.
   nah(z[1]!.mengen[0]!.wert, 1.9932);

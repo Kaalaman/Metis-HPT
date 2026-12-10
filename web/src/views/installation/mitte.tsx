@@ -8,7 +8,7 @@ import { Ansicht3D, ist3D, Umschalter3D, vereine } from "../../drei/index.ts";
 import { aktuellesGeschoss, geschossName } from "../../geschosse.ts";
 import { auswahl, geschossId, setzeAuswahl, zeichnen } from "../../state.ts";
 import * as sync from "../../sync.ts";
-import { Karte, Klein, Knopf, Sec } from "../../ui/index.ts";
+import { Karte, Klein, Knopf, Sec, type PfadTeil } from "../../ui/index.ts";
 import {
   ansicht,
   anzeige,
@@ -25,7 +25,7 @@ import {
   wz,
 } from "./daten.ts";
 import { baueInstallationSzene } from "./drei.ts";
-import { fmtLaengeCm, stuetzpunkte, svgPunkte, symbolTransform, treffe, type Treffer } from "./logik.ts";
+import { elementName, fmtLaengeCm, pfadStufen, stuetzpunkte, svgPunkte, symbolTransform, treffe, type Treffer } from "./logik.ts";
 import { boxAus, fangGeometrie, grundrissBox, grundrissSzene, GrundrissUnterlage, tipptInFeld, Zeichenflaeche, zeigeAlles, zuBildschirm, type ZeigerInfo } from "./unterlage.tsx";
 import { istKettenWerkzeug, kettenLaenge, kettenStart, zugZiel, type Werkzeug } from "./werkzeug.ts";
 import { ElementBild, Griffe, SymbolBild } from "./zeichnung.tsx";
@@ -72,6 +72,13 @@ function alleZeigen(): void {
     else for (const s of stuetzpunkte(e)) punkte.push(s.punkt);
   }
   zeigeAlles(ansicht, boxAus(punkte));
+}
+
+/** Ziel der Stufe "Geschoss" in der Pfadleiste: nichts gewählt, kein Zeichnen, in 2D der ganze Grundriss. */
+function zurUebersicht(): void {
+  melde({ art: "werkzeug", werkzeug: { art: "auswahl" } });
+  setzeAuswahl([]);
+  if (!ist3D(MERK_3D)) alleZeigen();
 }
 
 function ankerVon(t: Treffer, elemente: readonly InstElement[]): Punkt | null {
@@ -251,10 +258,21 @@ export function Mitte() {
     if (drei) melde({ art: "werkzeug", werkzeug: { art: "auswahl" } });
   }, [drei]);
 
-  const pfad = ["Installation", geschossName(aktuellesGeschoss.value), GEWERKE[gw].name];
+  // Pfadleiste: Geschoss führt zur Übersicht des Geschosses, das Gewerk hebt die Auswahl auf.
+  const pfad: PfadTeil[] = pfadStufen({
+    geschoss: g ? geschossName(aktuellesGeschoss.value) : null,
+    gewerk: GEWERKE[gw].name,
+    auswahl: auswahlInst.value.map(elementName),
+  }).map((s) =>
+    s.ziel === "geschoss"
+      ? { text: s.text, zu: zurUebersicht, title: `Ganzes Geschoss zeigen: ${s.text}` }
+      : s.ziel === "gewerk"
+        ? { text: s.text, zu: () => setzeAuswahl([]), title: `Auswahl aufheben: ${s.text}` }
+        : s.text,
+  );
   if (!g) {
     return (
-      <Karte pfad={["Installation"]}>
+      <Karte pfad={pfad}>
         <Sec>
           <p>In diesem Speicherstand gibt es noch kein Geschoss.</p>
           <Klein style="margin-top:4px">Lege links ein Geschoss an und zeichne im Grundriss die Wände.</Klein>

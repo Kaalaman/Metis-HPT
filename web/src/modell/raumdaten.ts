@@ -862,8 +862,8 @@ export function umfang_m(polygon: readonly Pkt[]): number {
  * Verlegeplans (Plattenzahl, Leisten). Der Regelsatz ist derselbe wie im Verlegeplan
  * (`regelVon` mit der im Plan gewählten Kennung; ohne Plan der erste passende).
  * Ein Plan, der nicht gerechnet werden kann oder nicht zum Material passt, gilt als "kein Plan".
- * Leisten des Verlegeplans zählen nur hier (nicht mehr über eine Zusatzschicht in `mengenFlaechen`),
- * deshalb ist `leistenInMaterialliste` immer false – die Zubehörkosten führen sie als eigene Zeile.
+ * Leisten des Verlegeplans zählen nur hier (nicht über eine Zusatzschicht in `mengenFlaechen`);
+ * die Zubehörkosten führen sie als eigene Zeile.
  */
 export function zubehoerSchichten(
   flaechen: readonly FlaecheInfo[],
@@ -909,7 +909,6 @@ export function zubehoerSchichten(
         materialName: material?.name ?? s.materialId,
         regel,
         plan: zp,
-        leistenInMaterialliste: false,
       });
     });
   }

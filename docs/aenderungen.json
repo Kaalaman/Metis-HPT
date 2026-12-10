@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.11.1",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Pfadleiste in der Installation klickbar",
+        "beschreibung": "Die Stufen Geschoss und Gewerk führen per Klick zurück: Auswahl aufheben, laufendes Zeichnen beenden, in 2D alles zeigen. Ein gewähltes Element erscheint als letzte Stufe.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/installation"
+      },
+      {
+        "titel": "Import in den Einstellungen nennt die Verlegeregeln",
+        "beschreibung": "Die Meldung nach dem Import der Bibliothek zählt jetzt auch die Verlegeregeln (neu, ersetzt, übersprungen); die Rückfrage vor dem Überschreiben nennt sie ebenfalls.",
+        "art": "geaendert",
+        "link": "#/einstellungen"
+      }
+    ]
+  },
+  {
     "version": "0.11.0",
     "datum": "2026-12-10",
     "eintraege": [

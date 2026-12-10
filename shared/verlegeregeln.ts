@@ -37,7 +37,8 @@ export interface VerlegeregelZubehoer {
   hinweis?: unknown;
   /**
    * Optional: Kennung eines Materials der Bibliothek, dem dieses Zubehör entspricht. Nur dann
-   * zählt es in Mengen und Kosten der Materialliste (bisher: Leisten aus dem Verlegeplan).
+   * zählt es in Mengen und Kosten: als eigene Zubehör-Zeile der Materialliste
+   * (shared/mengen/zubehoerkosten.ts) – jedes Zubehör, auch die Leisten des Verlegeplans.
    */
   material_id?: unknown;
   /** Optional, bei Leisten: Fuge am Stoß zweier Leisten, mm – eine Zahl oder ein Bereich { min, max } (über `bereichVon` lesen). */

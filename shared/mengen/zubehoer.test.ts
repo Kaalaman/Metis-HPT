@@ -89,7 +89,6 @@ test("Zubehör einer Fläche mit Verlegeplan: Rechenwege von Hand nachgerechnet"
     { wert: 21.5, einheit: "m" },
   ]);
   assert.equal(leiste!.rechenweg, "aus dem Verlegeplan: 12 Stück zu 2000 mm (Bestellmenge), verlegte Länge 21,5 m");
-  assert.equal(leiste!.inMaterialliste, false);
 
   // Kleber: 0,3 kg/m² × 12 m² = 3,6 kg (oberer Wert der Spanne).
   assert.equal(kleber!.mengen.length, 1);
@@ -168,17 +167,18 @@ test("Randstreifen: laufende Meter über die Art, ohne Länge nur m; zweite Leis
     hinweise: [],
     belege: [{ felder: ["zubehoer"], titel: "Testbeleg C" }],
   };
-  const p = berechneZubehoer([schicht({ regel, leistenInMaterialliste: true })]);
+  const p = berechneZubehoer([schicht({ regel })]);
   assert.equal(p.length, 5); // der reine Text ist kein Objekt und wird übergangen
   assert.deepEqual(p[0]!.mengen, [{ wert: 14, einheit: "m" }]);
   // 1,05 m je m Rand × 14 m = 14,7 m
   nah(p[1]!.mengen[0]!.wert, 14.7);
   assert.equal(p[1]!.rechenweg, "1,05 m je m Rand × 14 m Umfang der Fläche = 14,7 m");
-  // Erste Leiste: aus dem Plan, dem Material zugeordnet → zählt in der Materialliste, hier nur gezeigt.
+  // Erste Leiste: aus dem Plan, dem Material zugeordnet (läuft als Zubehör-Zeile in die Kosten).
   assert.equal(p[2]!.zugeordnetesMaterialId, "t-leiste");
-  assert.equal(p[2]!.inMaterialliste, true);
+  assert.ok(p[2]!.mengen.length > 0);
   assert.match(p[3]!.grund ?? "", /^weitere Leiste im Regelsatz/);
-  assert.equal(p[3]!.inMaterialliste, false);
+  assert.equal(p[3]!.zugeordnetesMaterialId, null);
+  assert.deepEqual(p[3]!.mengen, []);
   // Stück je laufendem Meter ohne erkennbaren Bezug: nicht berechnet.
   assert.equal(p[4]!.grund, "Verbrauch je laufendem Meter („Stück/m“): nicht eindeutig, worauf sich die Länge bezieht");
   // Beleg für das ganze Zubehör gilt für jedes; Anwendung fehlt.

@@ -510,5 +510,23 @@
     "link": "#/p/{projekt}/s/{stand}/raum",
     "seit_version": "0.10.3",
     "beschreibung": "Im Browser gesehen (STEICOfloor 40 mm): ohne Voreinstellung Randabstand leer mit Hersteller-Bereich, Sägeschnitt „Standard der App“, mit Voreinstellung Randabstand „Eigene Voreinstellung, innerhalb der Herstellerangabe 5 bis 12 mm (Beleg 2)“, „Richtwert Hersteller (Beleg 6)“ mit abweichender Angabe aus Beleg 7. Noch nicht geprüft: eigener Wert außerhalb des Bereichs, Meldung bei unbekannter Voreinstellung oder gelöschter Regel, Leisten-Zeile in der Materialübersicht, Bereichseingabe für Randabstand im Regel-Formular. Solange der Randabstand leer ist, erscheint der Bereich doppelt (Vorgaben-Hinweis und Prüfhinweis)."
+  },
+  {
+    "id": "installation-pfadleiste",
+    "titel": "Installation: Pfadleiste klickbar",
+    "art": "pruefen",
+    "bereich": "Installation",
+    "link": "#/p/{projekt}/s/{stand}/installation",
+    "seit_version": "0.11.1",
+    "beschreibung": "Noch nicht von Hand geprüft: Element wählen (Name als letzte Stufe), Klick auf Gewerk und Geschoss, Mehrfachauswahl, 3D, lange Namen in der Kopfzeile. Die vierte Stufe (gewähltes Element) ist eine Ergänzung, damit das Gewerk ein Klickziel hat."
+  },
+  {
+    "id": "einstellungen-import-verlegeregeln",
+    "titel": "Einstellungen: Importmeldung mit Verlegeregeln",
+    "art": "pruefen",
+    "bereich": "Bibliothek",
+    "link": "#/einstellungen",
+    "seit_version": "0.11.1",
+    "beschreibung": "Noch nicht von Hand geprüft: Import einer Datei mit und ohne Verlegeregeln; die Meldung ist länger geworden (Lesbarkeit). In der Materialübersicht entfällt der Vermerk zur Schicht-Zeile bei Leisten; im CSV-Export lautet die Spalte Kosten nur noch Zubehör-Zeile oder nicht in den Kosten."
   }
 ]

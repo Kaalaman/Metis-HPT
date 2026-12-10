@@ -183,13 +183,17 @@ export interface ObjektData {
  * Raum. Räume werden aus geschlossenen Wandzügen ERKANNT (rooms.ts);
  * gespeichert wird nur, was der Nutzer vergibt.
  *
- * Zuordnung zum erkannten Raum über `wandIds` (sortierte ids der
- * begrenzenden Wände). Begründung: Dieser Schlüssel hängt nicht an
- * Koordinaten und überlebt deshalb jedes Verschieben von Punkten und jede
- * Maßänderung; ein Punkt im Inneren würde dabei leicht aus dem Raum fallen.
- * Ändert sich die Wandmenge (Wand geteilt, Wand ergänzt), greift in
- * `ordneRaeumeZu()` erst die größte Überdeckung der Wandmengen und zuletzt
- * `anker` (ein Punkt, der beim Benennen im Raum lag).
+ * Dauerhafte Raum-Kennung ist die id dieses Elements: Alles, was am Raum
+ * hängt (`raum_daten`, `flaeche`, Installation), verweist mit `raumKey` auf
+ * sie – nicht mehr auf die Wandmenge (siehe rooms.ts, Abschnitt
+ * Raum-Identität, und shared/raum/identitaet.ts für die Übernahme alter Daten).
+ *
+ * `wandIds` (zuletzt bekannte begrenzende Wände) und `anker` (Punkt im
+ * Rauminneren) dienen nur dazu, das Element seinem erkannten Raum wieder
+ * zuzuordnen (`ordneRaeume()`): erst gleiche Wandmenge, sonst nach Überdeckung
+ * der Wandmengen und Anker im Raum. Beide werden nach jeder gelungenen
+ * Zuordnung nachgeführt (`pflegeRaumElement`); `name` darf leer sein
+ * (unbenannter Raum mit gespeicherten Daten).
  */
 export interface RaumData {
   geschossId: string;

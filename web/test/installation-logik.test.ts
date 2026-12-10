@@ -17,6 +17,7 @@ import {
   neuerHeizkreis,
   neuerPunkt,
   normWinkel,
+  pfadStufen,
   setzeStuetzpunkt,
   stuetzpunkte,
   SYMBOL_MAX_PX,
@@ -50,6 +51,28 @@ const quadrat = (x: number, y: number, s: number) => [
   { x: x + s, y: y + s },
   { x, y: y + s },
 ];
+
+test("Pfadleiste: Stufen und Ziele – die letzte Stufe und \"Installation\" sind nie anklickbar", () => {
+  // Ohne Geschoss nur der Reiter.
+  assert.deepEqual(pfadStufen({ geschoss: null, gewerk: "Testgewerk", auswahl: ["Testpunkt"] }), [{ text: "Installation", ziel: null }]);
+  // Ohne Auswahl: Geschoss führt zur Übersicht, das Gewerk ist die aktuelle Stelle.
+  assert.deepEqual(pfadStufen({ geschoss: "Testgeschoss", gewerk: "Testgewerk", auswahl: [] }), [
+    { text: "Installation", ziel: null },
+    { text: "Testgeschoss", ziel: "geschoss" },
+    { text: "Testgewerk", ziel: null },
+  ]);
+  // Ein Element gewählt: sein Name ist die letzte Stufe, das Gewerk hebt die Auswahl auf.
+  assert.deepEqual(pfadStufen({ geschoss: "Testgeschoss", gewerk: "Testgewerk", auswahl: ["Testpunkt 1"] }), [
+    { text: "Installation", ziel: null },
+    { text: "Testgeschoss", ziel: "geschoss" },
+    { text: "Testgewerk", ziel: "gewerk" },
+    { text: "Testpunkt 1", ziel: null },
+  ]);
+  // Mehrere gewählt: Anzahl statt Namen.
+  const mehrere = pfadStufen({ geschoss: "Testgeschoss", gewerk: "Testgewerk", auswahl: ["a", "b", "c"] });
+  assert.deepEqual(mehrere.at(-1), { text: "3 Elemente", ziel: null });
+  assert.equal(mehrere[2]!.ziel, "gewerk");
+});
 
 test("Symbolmaßstab: Feld bleibt am Bildschirm zwischen Mindest- und Höchstgröße", () => {
   nah(symbolMassstab(1), 1); // 40 px: Grundgröße

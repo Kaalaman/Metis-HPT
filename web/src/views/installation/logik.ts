@@ -144,6 +144,32 @@ export function elementName(el: InstElement): string {
   return n || artName(el);
 }
 
+/** Wohin ein Klick auf eine Stufe der Pfadleiste führt; null = kein Ziel (bleibt Text). */
+export type PfadZiel = "geschoss" | "gewerk" | null;
+
+export interface PfadStufe {
+  text: string;
+  ziel: PfadZiel;
+}
+
+/**
+ * Stufen der Pfadleiste: Installation › Geschoss › Gewerk [› Auswahl].
+ *  - "Installation" hat kein eigenes Ziel (der Reiter ist schon offen) und bleibt Text.
+ *  - Geschoss: zur Übersicht des Geschosses (Auswahl aufheben, Zeichnen beenden, alles zeigen).
+ *  - Gewerk: nur mit Auswahl ein Ziel (Auswahl aufheben, Ebene bleibt); sonst die aktuelle Stelle.
+ *  - Auswahl: Name des gewählten Elements bzw. "n Elemente"; immer die letzte Stufe.
+ * Die letzte Stufe hat nie ein Ziel. Ohne Geschoss nur "Installation".
+ */
+export function pfadStufen(e: { geschoss: string | null; gewerk: string; auswahl: readonly string[] }): PfadStufe[] {
+  const stufen: PfadStufe[] = [{ text: "Installation", ziel: null }];
+  if (e.geschoss == null) return stufen;
+  stufen.push({ text: e.geschoss, ziel: "geschoss" }, { text: e.gewerk, ziel: "gewerk" });
+  if (e.auswahl.length === 1) stufen.push({ text: e.auswahl[0]!, ziel: null });
+  else if (e.auswahl.length > 1) stufen.push({ text: `${e.auswahl.length} Elemente`, ziel: null });
+  stufen[stufen.length - 1]!.ziel = null;
+  return stufen;
+}
+
 /** Nächster freier Name "Basis n" (n ab 1), z. B. "Steckdose 3". */
 export function naechsterName(basis: string, vorhandene: Iterable<string>): string {
   const belegt = new Set<number>();

@@ -9,9 +9,8 @@
  *  - Zubehör OHNE zugeordnetes Material zählt nicht in die Kosten. Ist dem Zubehör über
  *    `material_id` ein Material der Bibliothek zugeordnet, wird es als eigene Materialposition
  *    geführt (zubehoerkosten.ts: Menge in der Preiseinheit des Materials, Preis, Kosten).
- *    Sonderfall Leisten aus dem Verlegeplan: die zählt die Materialliste schon über eine Schicht
- *    ihres Materials (siehe `mengenFlaechen` in web/src/modell/raumdaten.ts). Solche Posten sind
- *    hier als `inMaterialliste` gekennzeichnet und werden kein zweites Mal gezählt.
+ *    Das gilt auch für die Leisten des Verlegeplans: Sie laufen als Zubehör-Zeile wie jedes andere
+ *    Zubehör und zählen nicht über eine Schicht-Zeile ihres Materials – also genau einmal.
  *
  * Rechenwege je Zubehör einer Schicht auf einer Fläche (in dieser Reihenfolge):
  *  1. Leiste des Verlegeplans (`leisteAusRegel`: die Leiste, deren `fuer_dicke_mm` zur Schichtdicke
@@ -124,8 +123,6 @@ export interface ZubehoerSchicht {
   regel: RegelEingang;
   /** Ergebnis des Verlegeplans dieser Schicht; null = kein (berechenbarer) Plan. */
   plan: ZubehoerPlan | null;
-  /** true = das Leisten-Material des Plans zählt schon in der Materialliste. */
-  leistenInMaterialliste?: boolean;
 }
 
 // ---------------------------------------------------------------- Ergebnis je Fläche
@@ -165,8 +162,6 @@ export interface ZubehoerPosten {
   unsicher: string | null;
   /** `material_id` am Zubehör (Material der Bibliothek) oder null. */
   zugeordnetesMaterialId: string | null;
-  /** true = diese Menge zählt bereits in der Materialliste (und nur dort in die Kosten). */
-  inMaterialliste: boolean;
 }
 
 type Obj = Record<string, unknown>;
@@ -184,7 +179,6 @@ interface Rechnung {
   mengen: ZubehoerMenge[];
   rechenweg: string | null;
   grund: string | null;
-  ausPlanLeisten?: boolean;
 }
 
 const nicht = (grund: string): Rechnung => ({ mengen: [], rechenweg: null, grund });
@@ -204,7 +198,6 @@ function rechne(zub: Obj, istPlanLeiste: boolean, s: ZubehoerSchicht): Rechnung 
         ],
         rechenweg: `aus dem Verlegeplan: ${z(l.stueck, 0)} Stück${l.lieferlaenge_mm != null ? ` zu ${z(l.lieferlaenge_mm, 0)} mm` : ""} (Bestellmenge), verlegte Länge ${z(l.laenge_m)} m`,
         grund: null,
-        ausPlanLeisten: true,
       };
     }
     leistenGrund = !s.plan
@@ -328,7 +321,6 @@ export function berechneZubehoer(schichten: readonly ZubehoerSchicht[]): Zubehoe
         belege,
         unsicher,
         zugeordnetesMaterialId: zugeordnet,
-        inMaterialliste: !!r.ausPlanLeisten && zugeordnet != null && !!s.leistenInMaterialliste,
       });
     });
   }
@@ -360,8 +352,6 @@ export interface ZubehoerZeile {
   belege: ZubehoerBeleg[];
   unsicher: string | null;
   zugeordnetesMaterialId: string | null;
-  /** true = (mindestens ein Teil) zählt bereits in der Materialliste. */
-  inMaterialliste: boolean;
 }
 
 const flaecheText = (p: Pick<ZubehoerPosten, "raumName" | "flaechenName">): string => [p.raumName, p.flaechenName].filter(Boolean).join(" · ");
@@ -389,14 +379,12 @@ export function summiereZubehoer(posten: readonly ZubehoerPosten[]): ZubehoerZei
         belege: p.belege,
         unsicher: p.unsicher,
         zugeordnetesMaterialId: p.zugeordnetesMaterialId,
-        inMaterialliste: false,
       };
       map.set(p.schluessel, zeile);
     }
     const fl = flaecheText(p);
     if (!zeile.materialien.includes(p.materialName)) zeile.materialien.push(p.materialName);
     if (!zeile.flaechen.includes(fl)) zeile.flaechen.push(fl);
-    if (p.inMaterialliste) zeile.inMaterialliste = true;
     if (p.mengen.length === 0) {
       zeile.nichtBerechnet.push({ flaeche: fl, grund: p.grund ?? "nicht berechnet" });
       continue;
@@ -468,12 +456,7 @@ export function zubehoerCsvBlock(zeilen: readonly ZubehoerZeile[], alsPosition: 
       zeile.rechenwege.map((r) => `${r.flaeche}: ${r.text}`).join(" | "),
       zeile.herkunft,
       zeile.unsicher ?? "",
-      [
-        zeile.inMaterialliste ? "in der Materialliste gezählt (Schicht-Zeile des Materials)" : "",
-        alsPosition.has(zeile.schluessel) ? "als Zubehör-Zeile in der Materialliste" : "",
-      ]
-        .filter(Boolean)
-        .join("; ") || "nicht in den Kosten",
+      alsPosition.has(zeile.schluessel) ? "als Zubehör-Zeile in der Materialliste" : "nicht in den Kosten",
     ];
     const kopf = [zeile.name, zeile.art ?? "", zeile.materialien.join(", "), zeile.flaechen.join(", ")];
     if (zeile.mengen.length === 0) tab.push([...kopf, "", "", ...rest]);

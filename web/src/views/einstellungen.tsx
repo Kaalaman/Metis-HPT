@@ -193,7 +193,7 @@ async function bibliothekImportieren(): Promise<void> {
     if (modus === "alle") {
       const ja = await bestaetige({
         titel: "Vorhandene Einträge überschreiben?",
-        text: "Materialien und Aufbauten, die es mit gleicher Kennung schon gibt, werden durch die Fassung aus der Datei ersetzt. Das wirkt in allen Projekten.",
+        text: "Materialien, Aufbauten und Verlegeregeln, die es mit gleicher Kennung schon gibt, werden durch die Fassung aus der Datei ersetzt. Das wirkt in allen Projekten.",
         ok: "Datei wählen",
       });
       if (!ja) return;
@@ -202,7 +202,10 @@ async function bibliothekImportieren(): Promise<void> {
     if (!r) return;
     toast(
       `Materialien: ${r.materialienNeu} neu, ${r.materialienErsetzt} ersetzt, ${r.materialienUebersprungen} übersprungen. ` +
-        `Aufbauten: ${r.aufbautenNeu} neu, ${r.aufbautenErsetzt} ersetzt, ${r.aufbautenUebersprungen} übersprungen.`,
+        `Aufbauten: ${r.aufbautenNeu} neu, ${r.aufbautenErsetzt} ersetzt, ${r.aufbautenUebersprungen} übersprungen. ` +
+        (r.verlegeregelnNeu === undefined
+          ? "Verlegeregeln: in der Datei nicht enthalten, unverändert."
+          : `Verlegeregeln: ${r.verlegeregelnNeu} neu, ${r.verlegeregelnErsetzt ?? 0} ersetzt, ${r.verlegeregelnUebersprungen ?? 0} übersprungen.`),
       8000,
     );
   } catch (e) {

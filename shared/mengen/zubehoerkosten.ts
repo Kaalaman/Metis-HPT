@@ -14,9 +14,8 @@
  *    über die Flächen), alle anderen Einheiten ungerundet. Gebinde kennt das Materialmodell nicht.
  *  - Keine Doppelzählung: Jedes Zubehör eines Regelsatzes ist EINE eigene Zeile, getrennt von den
  *    Schicht-Zeilen und gekennzeichnet "Zubehör aus Verlegeregel …". Kommt dasselbe Material auch
- *    als Schicht vor, bleiben beide Zeilen getrennt (`auchAlsSchicht`). Leisten des Verlegeplans,
- *    die schon über die Schicht-Zeile ihres Materials zählen (`ZubehoerPosten.inMaterialliste`),
- *    werden hier NICHT noch einmal gezählt.
+ *    als Schicht vor, bleiben beide Zeilen getrennt (`auchAlsSchicht`). Leisten des Verlegeplans
+ *    laufen wie jedes andere Zubehör nur über diese Zubehör-Zeile (keine Zusatzschicht mehr).
  *  - Ist das Zubehör nur auf einem Teil der Flächen berechenbar, zählt dieser Teil; die Zeile ist
  *    als "teils" gekennzeichnet und nennt die nicht gerechneten Flächen mit Grund.
  */
@@ -139,8 +138,8 @@ export function berechneZubehoerKosten(
 ): ZubehoerKostenErgebnis {
   const gruppen = new Map<string, ZubehoerPosten[]>();
   for (const p of posten) {
-    // Ohne Zuordnung keine Materialposition; was schon über die Schicht-Zeile zählt, nicht noch einmal.
-    if (p.zugeordnetesMaterialId == null || p.inMaterialliste) continue;
+    // Ohne Zuordnung keine Materialposition.
+    if (p.zugeordnetesMaterialId == null) continue;
     const g = gruppen.get(p.schluessel);
     if (g) g.push(p);
     else gruppen.set(p.schluessel, [p]);
