@@ -4,7 +4,7 @@
  * aus dem Material, Rechteck-Aussparung, Deckenprofil, Stückliste, Abwicklung.
  */
 import type { Material } from "../../../../shared/library.ts";
-import type { AufmassData, AussparungData, AussparungMass, Deckenprofil, FlaecheData, HilfslinieData, ProfilPunkt, RaumDatenData } from "../../../../shared/raum/model.ts";
+import type { AufmassData, AussparungData, AussparungMass, Deckenprofil, FlaecheData, FlaechenRand, HilfslinieData, ProfilPunkt, RaumDatenData } from "../../../../shared/raum/model.ts";
 import type { LattungEinstellungen } from "../../../../shared/verlegeplan/lattung.ts";
 import type { PlattenStueck } from "../../../../shared/verlegeplan/layout.ts";
 import { einstellungenMitFormat, vorschlagAusMaterial } from "../../../../shared/verlegeplan/model.ts";
@@ -671,4 +671,67 @@ export function pfadText(aussen: readonly Pkt[], loecher: readonly (readonly Pkt
   const ring = (p: readonly Pkt[]): string =>
     p.length === 0 ? "" : "M" + p.map((q) => `${Math.round(q.x * 100) / 100} ${Math.round(q.y * 100) / 100}`).join("L") + "Z";
   return [aussen, ...loecher].map(ring).join("");
+}
+
+// ---------------------------------------------------------------- Maß-Werkzeug der Fläche
+
+/** Stelle einer Form unter dem Zeiger: eine Ecke oder eine Kante. */
+export type FormStelle = { art: "ecke"; id: string; ecke: number } | { art: "kante"; id: string; kante: number };
+
+/**
+ * Was das Maß-Werkzeug bei `p` trifft: die nächste Ecke im Umkreis `radius`, sonst die nächste
+ * Kante im Umkreis. Offene Formen (zwei Punkte, Hilfslinien) haben nur die eine Kante 0.
+ */
+export function stelleBei(formen: readonly { id: string; punkte: readonly Pkt[] }[], p: Pkt, radius: number): FormStelle | null {
+  let ecke: FormStelle | null = null;
+  let bestE = radius;
+  let kante: FormStelle | null = null;
+  let bestK = radius;
+  for (const f of formen) {
+    const n = f.punkte.length;
+    f.punkte.forEach((q, i) => {
+      const d = Math.hypot(q.x - p.x, q.y - p.y);
+      if (d <= bestE) {
+        bestE = d;
+        ecke = { art: "ecke", id: f.id, ecke: i };
+      }
+    });
+    const kanten = n === 2 ? 1 : n;
+    for (let i = 0; i < kanten; i++) {
+      const a = f.punkte[i]!;
+      const b = f.punkte[(i + 1) % n]!;
+      const d = abstandZurStrecke(p, a, b);
+      if (d <= bestK) {
+        bestK = d;
+        kante = { art: "kante", id: f.id, kante: i };
+      }
+    }
+  }
+  return ecke ?? kante;
+}
+
+function abstandZurStrecke(p: Pkt, a: Pkt, b: Pkt): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const ll = dx * dx + dy * dy;
+  const t = ll < 1e-12 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / ll));
+  return Math.hypot(a.x + t * dx - p.x, a.y + t * dy - p.y);
+}
+
+/** Zwei Ecken einer geschlossenen Form mit `n` Ecken: die Kante zwischen ihnen oder null (Diagonale). */
+export function kanteZwischen(n: number, i: number, j: number): number | null {
+  if ((i + 1) % n === j) return i;
+  if ((j + 1) % n === i) return j;
+  return null;
+}
+
+/** Die Seite des umschließenden Rechtecks (Breite × Höhe), die `p` am nächsten liegt. */
+export function naechsterRand(p: Pkt, breite: number, hoehe: number): FlaechenRand {
+  const d: [FlaechenRand, number][] = [
+    ["links", Math.abs(p.x)],
+    ["rechts", Math.abs(breite - p.x)],
+    ["oben", Math.abs(p.y)],
+    ["unten", Math.abs(hoehe - p.y)],
+  ];
+  return d.reduce((m, x) => (x[1] < m[1] ? x : m))[0];
 }

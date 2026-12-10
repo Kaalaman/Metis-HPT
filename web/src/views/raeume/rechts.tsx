@@ -312,7 +312,9 @@ function HilfslinieBearbeiten(p: { a: AussparungData }) {
     <div class="rm-aus-edit">
       <h3 class="rm-h">Hilfslinie</h3>
       <Klein>Nur zum Messen und Fangen; sie geht in keine Rechnung ein. Endpunkte ziehen, die Linie in der Mitte ziehen verschiebt sie.</Klein>
-      <ZahlFeld label="Länge" wert={runde2(l)} einheit="cm" min={0.1} nachkomma={2} onCommit={(x) => (x != null ? setzeLinienLaenge(x) : undefined)} />
+      <div data-fokus="linie">
+        <ZahlFeld label="Länge" wert={runde2(l)} einheit="cm" min={0.1} nachkomma={2} onCommit={(x) => (x != null ? setzeLinienLaenge(x) : undefined)} />
+      </div>
       <Kv name="Winkel">{z(grad, 1, "°")}</Kv>
       <Reihe>
         <Knopf klein onClick={() => loescheGewaehlte()}>
@@ -345,7 +347,7 @@ function Diagonalen(p: { a: AussparungData }) {
         const l = Math.hypot(w.x - q.x, w.y - q.y);
         const m = massZuDiagonale(a, i, j);
         return (
-          <div key={`${i}-${j}`} class="rm-kante">
+          <div key={`${i}-${j}`} class="rm-kante" data-fokus={`diag:${i}-${j}`}>
             <ZahlFeld label={`Ecke ${i + 1} → ${j + 1}`} wert={runde2(l)} einheit="cm" min={0.1} nachkomma={2} onCommit={(x) => (x != null ? setzeDiagonale(i, j, x) : undefined)} />
             <div class="rm-zusatz">
               {m ? (
@@ -435,7 +437,7 @@ function AussparungBearbeiten(p: { f: FlaecheInfo; a: AussparungData }) {
         const m = massZuKante(a, i);
         const b = richtungVon(a, i);
         return (
-          <div key={i} class="rm-kante">
+          <div key={i} class="rm-kante" data-fokus={`kante:${i}`}>
             <ZahlFeld label={`Kante ${i + 1} (Ecke ${i + 1} → ${((i + 1) % n) + 1})`} wert={l == null ? null : runde2(l)} einheit="cm" min={0.1} nachkomma={2} onCommit={(w) => (w != null ? setzeLaenge(i, w) : undefined)} />
             <div class="rm-zusatz">
               {m ? (
@@ -484,7 +486,7 @@ function AussparungBearbeiten(p: { f: FlaecheInfo; a: AussparungData }) {
             const m = massZuEcke(a, ecke, rand);
             const ist = randAbstand(eckPunkt, rand, r);
             return (
-              <div key={rand} class="rm-kante">
+              <div key={rand} class="rm-kante" data-fokus={`abstand:${rand}`}>
                 <ZahlFeld label={label} wert={runde2(ist)} einheit="cm" nachkomma={2} onCommit={(w) => (w != null ? setzeAbstand(ecke, rand, w) : undefined)} />
                 <div class="rm-zusatz">
                   {m ? (

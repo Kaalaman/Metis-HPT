@@ -29,23 +29,27 @@ import { baueGeschossSzene, baueRaumSzene, hatHoehe } from "./drei.ts";
 import { pfadStufen, type PfadEingabe } from "./pfad.ts";
 import { abwicklung, HL, pfadText, punkteText, UMRISS, verwaistText, z } from "./logik.ts";
 import { SystemBild } from "./system.tsx";
-import { anzeigePunkte, AussparungEbene, aussparungHinweise, trefferVon, ZeichenLeiste, zeigerInfo } from "./aussparung-ebene.tsx";
+import { anzeigePunkte, AussparungEbene, aussparungHinweise, trefferVon, ZeichenLeiste } from "./aussparung-ebene.tsx";
+import { Zeichenflaeche, type ZeigerInfo as ZfZeiger } from "../grundriss/Zeichenflaeche.tsx";
+import { effect } from "@preact/signals";
+import { zeichnen } from "../../state.ts";
 import {
+  allesZeigen,
+  ansicht,
   bearbeitbar,
-  beendeZeichnen,
   bearbeiten,
+  doppelklick,
+  FLAECHEN_WERKZEUGE,
   flaechenEbene,
   gewaehlt,
   macheRueckgaengig,
-  schalteBearbeiten,
-  starteLinie,
-  zeichenArt,
   macheWiederholen,
-  schliesseZeichnung,
-  starteZeichnen,
+  px,
+  schalteBearbeiten,
+  setzeWerkzeug,
   taste,
-  waehleAussparung,
   tasteAuf,
+  werkzeug,
   zeichenModus,
   zeigerAb,
   zeigerAuf,
@@ -211,6 +215,9 @@ function PlanBild(p: { rechnung: VerlegeRechnung }) {
   );
 }
 
+/** Schlüssel der zuletzt eingepassten Fläche: beim ersten Anzeigen wird „Alles zeigen“ ausgeführt. */
+let eingepasst = "";
+
 function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
   const { r, f } = p;
   const d = f.detail;
@@ -219,27 +226,16 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
   const klickbar = startpunktModus.value && !!s?.plan && re?.art !== "system";
   const b = d.breite_cm;
   const h = d.hoehe_cm;
-  // Mit Aufmaß wird der Umriss aus dem Grundriss zum Vergleich mitgezeichnet: Platz auch für ihn.
   const vergleich = d.aufmass?.grundriss ?? null;
-  const vbB = Math.max(b, ...(vergleich ?? []).map((p) => p.x));
-  const vbH = Math.max(h, ...(vergleich ?? []).map((p) => p.y));
-  const rand = Math.max(b, h) * 0.05 + 8;
-  const fs = Math.max(6, Math.max(b, h) / 48);
+  // Schrift in fester Bildschirmgröße (12 px), wie im Grundriss.
+  const fs = px(12);
   const start = re?.einstellungen.start ?? null;
   const winkel = ((re?.einstellungen.winkel_grad ?? 0) * Math.PI) / 180;
   const pfeil = Math.max(b, h) * 0.07;
 
-  const klick = (e: MouseEvent): void => {
-    if (!klickbar) return;
-    const svg = e.currentTarget as SVGSVGElement;
-    const m = svg.getScreenCTM();
-    if (!m) return;
-    const pt = svg.createSVGPoint();
-    pt.x = e.clientX;
-    pt.y = e.clientY;
-    const q = pt.matrixTransform(m.inverse());
+  const klick = (q: { x: number; y: number }): void => {
     // Nahe an einer Ecke des Umrisses oder einer Aussparung: genau diese Ecke nehmen.
-    const fang = Math.max(b, h) * 0.025;
+    const fang = px(10);
     let ziel = { x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10 };
     let best = fang;
     for (const ecke of [...f.polygon, ...f.aussparungen.flat()]) {
@@ -257,6 +253,7 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
   void bearbeiten.value;
   const edit = bearbeitbar.value;
   const zeichnet = edit && zeichenModus.value;
+  const misst = edit && werkzeug.value === "mass";
   const wahl = gewaehlt.value;
   const verlauf = aussparungVerlaufInfo();
   const umriss = edit ? anzeigePunkte(UMRISS, f.polygon) : f.polygon;
@@ -269,21 +266,30 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
       window.removeEventListener("keyup", tasteAuf);
     };
   }, [edit]);
-  const zeigerDrueckt = (e: PointerEvent): void => {
-    if (!edit || e.button !== 0) return;
-    const svg = e.currentTarget as SVGSVGElement;
-    const zi = zeigerInfo(svg, e);
-    if (!zi) return;
+  // Beim Öffnen einer Fläche (oder eines Verlegeplans) alles zeigen, sobald die Zeichenfläche eine Größe hat.
+  const ort = `${f.flaecheKey}|${s?.index ?? ""}`;
+  useEffect(
+    () =>
+      effect(() => {
+        const g = ansicht.groesse.value;
+        if (g.b === 0 || eingepasst === ort) return;
+        eingepasst = ort;
+        allesZeigen();
+      }),
+    [ort],
+  );
+  const info = (zi: ZfZeiger) => ({ modell: zi.modell, bildschirm: zi.bildschirm, alt: zi.ev.altKey });
+  const zeigerDrueckt = (zi: ZfZeiger): void => {
+    if (zi.ev.button !== 0) return;
+    if (klickbar) {
+      klick(zi.modell);
+      return;
+    }
+    if (!edit) return;
     // Fokus aus einem Eingabefeld nehmen, damit die Tastatur (Länge tippen, Entf, Esc) hier ankommt.
     const aktiv = document.activeElement;
     if (aktiv instanceof HTMLElement && aktiv !== document.body) aktiv.blur();
-    svg.setPointerCapture(e.pointerId);
-    zeigerAb(zi, zeichenModus.peek() ? null : trefferVon(e.target));
-  };
-  const zeigerZieht = (e: PointerEvent): void => {
-    if (!edit) return;
-    const zi = zeigerInfo(e.currentTarget as SVGSVGElement, e);
-    if (zi) zeigerBewegt(zi);
+    zeigerAb(info(zi), zeichenModus.peek() ? null : trefferVon(zi.ev.target));
   };
 
   const pfad = pfadTeile(r, f, s ? { index: s.index, name: `${s.planArt === "platten" ? "Verlegeplan" : "Lattung"} ${s.material?.name ?? ""}`.trim() } : null);
@@ -303,20 +309,24 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
       ) : null}
       {edit ? (
         <>
-          <button
-            type="button"
-            class={"btn sm" + (zeichnet && zeichenArt.value === "linie" ? " pri" : "")}
-            aria-pressed={zeichnet && zeichenArt.value === "linie"}
-            onClick={() => (zeichnet && zeichenArt.value === "linie" ? beendeZeichnen() : starteLinie())}
-            title="Hilfslinie zum Messen und Fangen: zwei Punkte klicken (Länge und Winkel lassen sich tippen)"
-          >
-            Hilfslinie
-          </button>
-          {zeichnet && zeichenArt.value !== "linie" ? (
-            <button type="button" class="btn sm" onClick={beendeZeichnen} title="Die angefangene Aussparung verwerfen (Esc)">
-              Zeichnen abbrechen
-            </button>
-          ) : null}
+          <span class="rm-werkzeuge" role="group" aria-label="Werkzeug">
+            {FLAECHEN_WERKZEUGE.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                class={"btn sm" + (werkzeug.value === t.id ? " pri" : "")}
+                aria-pressed={werkzeug.value === t.id}
+                title={`${t.name} (${t.taste}): ${t.hinweis}`}
+                onClick={(ev) => {
+                  setzeWerkzeug(t.id);
+                  (ev.currentTarget as HTMLElement).blur();
+                }}
+              >
+                {t.name}
+                <span class="gr-taste">{t.taste}</span>
+              </button>
+            ))}
+          </span>
           <button type="button" class="btn sm" disabled={verlauf.undo == null} onClick={macheRueckgaengig} title={verlauf.undo != null ? `Rückgängig: ${verlauf.undo} (Strg+Z)` : "Nichts rückgängig zu machen"} aria-label="Rückgängig">
             ↶
           </button>
@@ -325,6 +335,9 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
           </button>
         </>
       ) : null}
+      <button type="button" class="btn sm" onClick={allesZeigen} title="Zoom und Ausschnitt so stellen, dass die ganze Fläche sichtbar ist (Mausrad zoomt, Leertaste oder mittlere Taste + Ziehen verschiebt)">
+        Alles zeigen
+      </button>
       <button type="button" class={"btn sm" + (ebene ? "" : " rm-zurueck")} onClick={() => (s ? waehleSchicht(null) : waehleFlaeche(null))}>
         {s ? "Zur Fläche" : "Zur Raumübersicht"}
       </button>
@@ -391,19 +404,18 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
           Startpunkt setzen: in die Fläche klicken. Nahe an einer Ecke rastet der Punkt auf die Ecke.
         </p>
       ) : null}
-      <div class="canvas">
-        <svg
-          class={(klickbar || zeichnet ? "rm-klick" : "") + (edit ? " rm-edit" : "")}
-          viewBox={`${-rand} ${-rand} ${vbB + 2 * rand} ${vbH + 2 * rand + fs * 1.6}`}
-          role="img"
-          aria-label={`${f.name}, ${r.name}${s ? ", mit Verlegeplan" : ""}`}
-          onClick={klick}
-          onPointerDown={zeigerDrueckt}
-          onPointerMove={zeigerZieht}
-          onPointerUp={() => (edit ? zeigerAuf() : undefined)}
-          onPointerCancel={() => (edit ? zeigerAuf() : undefined)}
-          onPointerLeave={() => (edit ? zeigerWeg() : undefined)}
-          onDblClick={() => (zeichnet ? schliesseZeichnung() : undefined)}
+      <div class="canvas gr-canvas rm-flaeche-canvas">
+        <Zeichenflaeche
+          ansicht={ansicht}
+          raster_cm={edit ? zeichnen.value.raster_cm : 0}
+          klasse={(klickbar || zeichnet || misst ? "rm-klick" : "") + (edit ? " rm-edit" : "")}
+          cursor={klickbar || zeichnet || misst ? "crosshair" : "default"}
+          label={`${f.name}, ${r.name}${s ? ", mit Verlegeplan" : ""}`}
+          onZeigerAb={zeigerDrueckt}
+          onZeigerBewegt={(zi) => (edit ? zeigerBewegt(info(zi)) : undefined)}
+          onZeigerAuf={() => (edit ? zeigerAuf() : undefined)}
+          onZeigerWeg={() => (edit ? zeigerWeg() : undefined)}
+          onDoppelklick={() => doppelklick()}
         >
           <polygon class="rm-grund" points={punkteText(umriss)} />
           {vergleich ? (
@@ -453,13 +465,18 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
               <title>Startpunkt und Verlegerichtung</title>
             </g>
           ) : null}
-          <text class="rm-lbl2" style={{ fontSize: `${fs}px` }} x={b / 2} y={h + fs * 1.5} text-anchor="middle">
-            {z(b, 1, "cm")}
-          </text>
-          <text class="rm-lbl2" style={{ fontSize: `${fs}px` }} x={-fs * 0.6} y={h / 2} text-anchor="middle" transform={`rotate(-90 ${-fs * 0.6} ${h / 2})`}>
-            {z(h, 1, "cm")}
-          </text>
-        </svg>
+          {/* Im Bearbeiten-Modus stehen die Kantenlängen am Umriss; die Gesamtmaße würden sie überdecken. */}
+          {edit ? null : (
+            <>
+              <text class="rm-lbl2" style={{ fontSize: `${fs}px` }} x={b / 2} y={h + fs * 1.5} text-anchor="middle">
+                {z(b, 1, "cm")}
+              </text>
+              <text class="rm-lbl2" style={{ fontSize: `${fs}px` }} x={-fs * 0.6} y={h / 2} text-anchor="middle" transform={`rotate(-90 ${-fs * 0.6} ${h / 2})`}>
+                {z(h, 1, "cm")}
+              </text>
+            </>
+          )}
+        </Zeichenflaeche>
       </div>
       <Sec>
         <Klein>
@@ -470,7 +487,7 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
               : "Boden in Draufsicht wie im Grundriss. "}
           Gestrichelt: Öffnungen und Aussparungen.
           {edit
-            ? " Umriss oder Aussparung anklicken: Ecken ziehen, in der Form ziehen verschiebt sie, der kleine Punkt in der Kantenmitte fügt eine Ecke ein; Maße und Diagonalen rechts eintragen. Klick auf eine freie Stelle beginnt eine neue Aussparung (Ecke für Ecke, Enter schließt). Entf löscht die gewählte Ecke bzw. Aussparung."
+            ? " Werkzeuge und Tasten wie im Grundriss: V Auswahl, A Aussparung, H Hilfslinie, D Maß, Esc zurück zur Auswahl. Mausrad zoomt, Leertaste oder mittlere Taste + Ziehen verschiebt."
             : ebene
               ? " „Fläche bearbeiten“: Umriss nachmessen und anpassen, Aussparungen zeichnen."
               : ""}

@@ -57,6 +57,8 @@ export interface ZeichenflaecheProps {
   /** Inhalt in Bildschirmkoordinaten über dem Modell (z. B. ein Hinweistext). */
   darueber?: ComponentChildren;
   label: string;
+  /** Weitere CSS-Klassen der Fläche (neben `zf`). */
+  klasse?: string;
   cursor?: string;
   onZeigerAb?: (z: ZeigerInfo) => void;
   onZeigerBewegt?: (z: ZeigerInfo) => void;
@@ -192,7 +194,7 @@ export function Zeichenflaeche(p: ZeichenflaecheProps) {
   return (
     <svg
       ref={svg}
-      class="zf"
+      class={"zf" + (p.klasse ? " " + p.klasse : "")}
       role="img"
       aria-label={p.label}
       tabIndex={0}

@@ -61,13 +61,14 @@ import {
   raeume,
   rueckgaengig,
   skizze,
+  verlaufInfo,
   wiederholen,
 } from "./daten.ts";
 import { eingabeLeer, eingabeTaste, eingabeWerte, LEERE_EINGABE, zielAusEingabe, type MassEingabe } from "./eingabe.ts";
 import type { Treffer } from "./GrundrissEbene.tsx";
 import { skizzenBox } from "./kamera.ts";
 import { versatzAus } from "./masslage.ts";
-import { ketteAktiv, kettenStart, ketteUmkehren, LEERE_KETTE, setzePunkt, vorschauSeite, type Kette, type KettenPunkt } from "./wandwerkzeug.ts";
+import { ketteAktiv, kettenPunkte, kettenStart, ketteUmkehren, LEERE_KETTE, setzePunkt, vorschauSeite, type Kette, type KettenPunkt } from "./wandwerkzeug.ts";
 import { erzeugeAnsicht, tipptInFeld, zeigeAlles, type ZeigerInfo } from "./Zeichenflaeche.tsx";
 
 // ---------------------------------------------------------------- Werkzeuge und Vorgaben
@@ -76,7 +77,7 @@ export type Werkzeug = "auswahl" | "wand" | "hilfslinie" | "tuer" | "fenster" | 
 
 export const WERKZEUGE: readonly { id: Werkzeug; name: string; taste: string; hinweis: string }[] = [
   { id: "auswahl", name: "Auswahl", taste: "Esc", hinweis: "Klick wählt, Umschalt wählt mehrere, Ziehen verschiebt, Entf löscht." },
-  { id: "wand", name: "Wand", taste: "W", hinweis: "Klick setzt Ecken. Zahl + Enter setzt die Länge, Tab wechselt zum Winkel, Leertaste kehrt die Seite um. Doppelklick, Enter oder Esc beendet." },
+  { id: "wand", name: "Wand", taste: "W", hinweis: "Klick setzt Ecken. Zahl + Enter setzt die Länge, Tab wechselt zum Winkel, Rücktaste nimmt die letzte Wand zurück, Leertaste kehrt die Seite um. Doppelklick, Enter oder Esc beendet." },
   { id: "hilfslinie", name: "Hilfslinie", taste: "H", hinweis: "Wie Wand, aber ohne Körper: Achsen und Fluchten, die nicht gebaut werden." },
   { id: "tuer", name: "Tür", taste: "T", hinweis: "Auf eine Wand klicken. Die Seite des Cursors bestimmt den Aufschlag." },
   { id: "fenster", name: "Fenster", taste: "F", hinweis: "Auf eine Wand klicken." },
@@ -472,6 +473,38 @@ export function beendeKette(): void {
   eingabe.value = LEERE_EINGABE;
 }
 
+/**
+ * Rücktaste beim Zeichnen (wie bei einer Aussparung in der Fläche): die letzte Linie der Kette
+ * zurücknehmen; ihr Anfang bleibt der Punkt, an dem weitergezeichnet wird.
+ */
+function nimmLetztenPunkt(): void {
+  const k = kette.peek();
+  if (k.linieIds.length === 0) {
+    beendeKette();
+    return;
+  }
+  if (beschaeftigt.peek()) return;
+  // Nur, wenn der letzte Schritt im Verlauf genau diese Linie ist (sonst nähme Rückgängig etwas anderes zurück).
+  const v = verlaufInfo();
+  if (v.undo !== "Wand zeichnen" && v.undo !== "Hilfslinie zeichnen") {
+    toast("Die letzte Linie lässt sich hier nicht zurücknehmen. Strg+Z macht den letzten Schritt rückgängig.");
+    return;
+  }
+  const erster = kettenPunkte(skizze.peek(), k)[0];
+  const ersterId = k.punktIds[0];
+  if (rueckgaengig() === null) return;
+  const linieIds = k.linieIds.slice(0, -1);
+  if (linieIds.length > 0) {
+    kette.value = { ...k, punktIds: k.punktIds.slice(0, -1), linieIds };
+  } else if (erster) {
+    // Zurück zum ersten Klick: Lag er auf einem vorhandenen Punkt, wird dieser wieder angeschlossen.
+    const anfang: KettenPunkt = { x: erster.x, y: erster.y };
+    if (ersterId !== undefined && skizze.peek().punkte.has(ersterId)) anfang.fang = { punkt: erster, art: "endpunkt", punktId: ersterId, hilfslinien: [] };
+    kette.value = { ...LEERE_KETTE, anfang, handSeite: k.handSeite };
+  } else beendeKette();
+  eingabe.value = LEERE_EINGABE;
+}
+
 /** Leertaste: im Wand-Werkzeug die Seite umkehren (auch der schon gezeichneten Kette), sonst die der gewählten Wände. */
 export function leertaste(): void {
   const s = skizze.peek();
@@ -668,6 +701,11 @@ export function taste(ev: KeyboardEvent): void {
     if (k === "Escape" && !eingabeLeer(e)) {
       ev.preventDefault();
       eingabe.value = LEERE_EINGABE;
+      return;
+    }
+    if (k === "Backspace" && eingabeLeer(e)) {
+      ev.preventDefault();
+      nimmLetztenPunkt();
       return;
     }
     const neu = eingabeTaste(e, ev.key);

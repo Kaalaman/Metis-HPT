@@ -72,6 +72,9 @@ Nach den ersten Tests ergänzt:
   Umriss des Raums: Wände (geteilte Kanten als eigene Wandflächen), Decke und Rauminhalt folgen ihm; Wände ziehen
   umgekehrt Bodenecken und Eckhöhen der Nachbarwand mit. Der Grundriss bleibt. Ändert sich der Grundriss danach,
   meldet die Prüfliste das.
+- Grundriss und Fläche bedienen sich gleich: dieselbe Zeichenfläche (Zoom, Verschieben, Raster), Werkzeuge mit
+  denselben Tasten (Auswahl V, Hilfslinie H, Maß D; in der Fläche Aussparung A), Esc/Enter/Doppelklick/Rücktaste/Alt
+  wie beim Wandzeichnen.
 - Installation in Wand und Decke: Leitungen tragen eine Höhe je Stützpunkt (gerechnet als Strecke im Raum,
   senkrechte Stücke an derselben Stelle), Senkrechte zu Symbolen mit Montagehöhe am Leitungsende werden ergänzt,
   Fang auf die Wandmitte, Hinweis bei Abschnitten frei im Raum; 3D zeigt die Leitungen auf ihrer Höhe.

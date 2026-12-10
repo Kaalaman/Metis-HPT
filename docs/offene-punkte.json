@@ -607,5 +607,14 @@
     "beschreibung": "Boden und Wände ziehen sich gegenseitig mit (Länge der Unterkante ↔ Bodenecke, Eckhöhe ↔ Nachbarwand). Nicht mit: der Grundriss und die Nachbarräume, die Decke (bei geänderten Eckhöhen bleibt sie waagrecht bzw. beim Deckenprofil), ein Decken-Aufmaß in 3D. Ein Wand-Aufmaß wird bei Längenänderung gleichmäßig gestreckt; feste Kantenlängen der Wand können dem widersprechen und ziehen beim nächsten Bearbeiten zurück. Beim Teilen einer Wand im Grundriss entfällt ihr Aufmaß; das Erben von Wanddaten nimmt bei geteilten Bodenkanten die ganze Raumkante. Rückgängig nach „Auf Grundriss zurücksetzen“ stellt den Startpunkt eines Verlegeplans nicht mit zurück, wenn die Fläche verschoben war.",
     "link": "#/p/{projekt}/s/{stand}/raum",
     "seit_version": "0.15.0"
+  },
+  {
+    "id": "zeichner-angleich-grenzen",
+    "titel": "Grundriss und Fläche: noch nicht ganz gleich bedient",
+    "art": "pruefen",
+    "bereich": "Räume",
+    "beschreibung": "Seit 0.16 arbeiten beide Zeichner mit denselben Werkzeugtasten, Zoom und Raster. Noch unterschiedlich: Die Fläche kennt keine Mehrfachauswahl mit Umschalt; ihre Werkzeuge gibt es nur im Modus „Fläche bearbeiten“; Maße der Fläche sind Felder rechts, keine Maßlinien in der Zeichnung; Abstände nur von Aussparungs-Ecken zum umschließenden Rechteck; die Leertaste verschiebt in der Fläche nur (im Grundriss kehrt sie beim Zeichnen die Wandseite um); eine Hilfslinien-Kette der Fläche sind einzelne Strecken ohne gemeinsame Punkte. Im Browser geprüft: Zoom, Aussparung mit Rücktaste, Hilfslinien-Kette, Maß an Kante und Diagonale, Rücktaste im Grundriss. Nicht durchgespielt: Abstand über das Maß-Werkzeug, Verlegeplan-Startpunkt mit Zoom.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.16.0"
   }
 ]

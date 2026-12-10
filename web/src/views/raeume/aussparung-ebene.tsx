@@ -5,40 +5,31 @@ import { nutzerAussparungen } from "./daten.ts";
 import { istHilfslinie, punkteText, UMRISS, z } from "./logik.ts";
 import {
   eingabe,
-  fangRadius,
+  FLAECHEN_WERKZEUGE,
   formVon,
-  zeichenArt,
   gewaehlt,
   gewaehlteEcke,
+  massAnfang,
+  massFormen,
   offen,
+  px,
   rahmenVon,
+  werkzeug,
   zeichenModus,
   ziehFang,
   ziehForm,
   ziehMeldung,
   ziel,
   type Treffer,
-  type ZeigerInfo,
 } from "./zeichnen.ts";
 
 /**
  * Zeichen-Ebene der Flächenansicht: Vorschau beim Zeichnen einer Aussparung, Griffe und Maße der
- * gewählten Aussparung. Alles in Flächenkoordinaten (cm) im SVG der Fläche; Größen von Griffen und
- * Schrift richten sich nach der Größe der Fläche (die Ansicht hat keinen Zoom).
+ * gewählten Aussparung. Alles in Flächenkoordinaten (cm) auf der Zeichenfläche; Griffe und Schrift
+ * haben feste Bildschirmgröße (`px`, wie im Grundriss).
  */
 
 type Pkt = { x: number; y: number };
-
-/** Zeigerlage in Flächenkoordinaten aus einem Ereignis auf dem SVG. */
-export function zeigerInfo(svg: SVGSVGElement, ev: PointerEvent | MouseEvent): ZeigerInfo | null {
-  const m = svg.getScreenCTM();
-  if (!m) return null;
-  const pt = svg.createSVGPoint();
-  pt.x = ev.clientX;
-  pt.y = ev.clientY;
-  const q = pt.matrixTransform(m.inverse());
-  return { modell: { x: q.x, y: q.y }, bildschirm: { x: ev.clientX, y: ev.clientY }, alt: ev.altKey };
-}
 
 /** Was unter dem Zeiger liegt (Griff, Kantenmitte oder Aussparung), aus den Kennungen am Element. */
 export function trefferVon(ziel: EventTarget | null): Treffer | null {
@@ -88,7 +79,7 @@ function Gewaehlte(p: { f: FlaecheInfo; a: AussparungData; fs: number }) {
   const punkte = anzeigePunkte(a.id, a.punkte);
   const n = punkte.length;
   const r = rahmenVon(f);
-  const griff = fangRadius(f) * 0.75;
+  const griff = px(5);
   const ecke = gewaehlteEcke.value;
   // Außenseite für die Beschriftung der Kanten: weg vom Schwerpunkt der Ecken.
   const c = { x: punkte.reduce((s, q) => s + q.x, 0) / Math.max(1, n), y: punkte.reduce((s, q) => s + q.y, 0) / Math.max(1, n) };
@@ -215,7 +206,7 @@ function FangBild(p: { fang: { art: string; punkt: Pkt; hilfslinien: [Pkt, Pkt][
 function Vorschau(p: { f: FlaecheInfo; fs: number }) {
   const punkte = offen.value;
   const zl = ziel.value;
-  const griff = fangRadius(p.f) * 0.6;
+  const griff = px(4);
   const linie = zl ? [...punkte, zl.punkt] : punkte;
   return (
     <g class="rm-vorschau">
@@ -251,22 +242,30 @@ export function AussparungEbene(p: { f: FlaecheInfo; fs: number }) {
         </g>
       ) : null}
       {a ? <Gewaehlte f={f} a={a} fs={fs} /> : null}
-      {zf ? <FangBild fang={zf} groesse={fangRadius(f) * 0.6} /> : null}
+      {zf ? <FangBild fang={zf} groesse={px(6)} /> : null}
       {zeichenModus.value ? <Vorschau f={f} fs={fs} /> : null}
+      {werkzeug.value === "mass" ? <MassMarken f={f} /> : null}
     </g>
   );
 }
 
-/** Zeile über der Zeichnung: Bedienhinweis und die getippte Länge / der getippte Winkel. */
+/** Maß-Werkzeug: alle Ecken als Ziele, die erste angeklickte hervorgehoben. */
+function MassMarken(p: { f: FlaecheInfo }) {
+  const a = massAnfang.value;
+  const r = px(3.5);
+  return (
+    <g class="rm-massziele">
+      {massFormen(p.f).flatMap((form) =>
+        form.punkte.map((q, i) => <circle key={`${form.id}:${i}`} class={a && a.id === form.id && a.ecke === i ? "on" : ""} cx={q.x} cy={q.y} r={a && a.id === form.id && a.ecke === i ? r * 1.6 : r} />),
+      )}
+    </g>
+  );
+}
+
+/** Zeile über der Zeichnung: Hinweis zum aktiven Werkzeug (wie links im Grundriss) und die getippte Länge / der getippte Winkel. */
 export function ZeichenLeiste() {
   const melde = ziehMeldung.value;
-  if (!zeichenModus.value) {
-    return melde ? (
-      <p class="note rm-modus" role="status">
-        {melde}
-      </p>
-    ) : null;
-  }
+  const w = werkzeug.value;
   const e = eingabe.value;
   const zl = ziel.value;
   const n = offen.value.length;
@@ -275,18 +274,17 @@ export function ZeichenLeiste() {
       {titel} <b>{e[name] !== "" ? e[name] : live}</b> {einheit}
     </span>
   );
+  let text = FLAECHEN_WERKZEUGE.find((x) => x.id === w)?.hinweis ?? "";
+  if (melde) text = melde;
+  else if (w === "mass" && massAnfang.value) text = "Zweite Ecke derselben Form anklicken (Diagonale, bei Nachbarecken die Kante) oder bei einer Aussparung den Flächenrand (Abstand). Esc bricht ab.";
+  else if (w === "aussparung" && n > 0 && n < 3) text = "Nächste Ecke klicken – oder Länge tippen (Tab: Winkel) und Enter. Rücktaste nimmt die letzte Ecke zurück, Esc verwirft.";
+  else if (w === "aussparung" && n >= 3) text = "Nächste Ecke klicken. Klick auf die erste Ecke, Doppelklick oder Enter schließt die Aussparung.";
+  else if (w === "hilfslinie" && n > 0) text = "Nächsten Punkt klicken – oder Länge tippen (Tab: Winkel) und Enter. Doppelklick, Enter oder Esc beendet die Kette.";
   return (
     <p class="note rm-modus" role="status">
-      {zeichenArt.value === "linie"
-        ? n === 0
-          ? "Hilfslinie: Anfang klicken. Der Punkt rastet an Rand, Ecken, Aussparungen und Hilfslinien; Alt setzt den Fang aus. Esc beendet."
-          : "Ende klicken – oder Länge tippen (Tab: Winkel) und Enter."
-        : n === 0
-        ? "Aussparung zeichnen: erste Ecke in die Fläche klicken. Der Punkt rastet an Rand, Ecken und vorhandenen Aussparungen; Alt setzt den Fang aus. Esc beendet."
-        : n < 3
-          ? "Nächste Ecke klicken – oder Länge tippen (Tab: Winkel) und Enter. Rücktaste nimmt die letzte Ecke zurück, Esc verwirft."
-          : "Nächste Ecke klicken. Klick auf die erste Ecke, Doppelklick oder Enter schließt die Aussparung."}
-      {n > 0 ? (
+      {text}
+      {w === "auswahl" || w === "mass" || melde ? "" : " Alt setzt den Fang aus."}
+      {zeichenModus.value && n > 0 ? (
         <span class="rm-tipps">
           {feld("laenge", "Länge", zl ? z(zl.laenge, 1) : "–", "cm")}
           {feld("winkel", "Winkel", zl ? z(zl.winkel, 1) : "–", "°")}

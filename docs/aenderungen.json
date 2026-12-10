@@ -1,5 +1,35 @@
 [
   {
+    "version": "0.16.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Räume: „Fläche bearbeiten“ bedient sich wie der Grundriss",
+        "beschreibung": "Werkzeuge Auswahl (V), Aussparung (A), Hilfslinie (H) und Maß (D) mit denselben Tasten wie im Grundriss: Esc beendet die Kette und führt zurück zur Auswahl, Enter und Doppelklick schließen bzw. beenden, Rücktaste nimmt den letzten Punkt zurück, Alt setzt den Fang aus. Ein Klick auf eine freie Stelle hebt nur noch die Auswahl auf; eine Aussparung beginnt mit dem Werkzeug Aussparung. Hilfslinien werden wie im Grundriss als Kette gezeichnet.",
+        "art": "geaendert",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Räume: Fläche mit Zoom, Verschieben und Raster",
+        "beschreibung": "Die Fläche liegt auf derselben Zeichenfläche wie der Grundriss: Mausrad zoomt, Leertaste oder mittlere Taste + Ziehen verschiebt, „Alles zeigen“ passt ein; im Bearbeiten-Modus mit Rasterpunkten. Griffe, Schrift und Fangradius haben feste Bildschirmgröße.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Räume: Maß-Werkzeug in der Fläche",
+        "beschreibung": "Mit D eine Kante anklicken (Länge), zwei Ecken derselben Form (Diagonale) oder die Ecke einer Aussparung und dann den Flächenrand (Abstand); das passende Feld rechts ist sofort zum Tippen bereit.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Grundriss: Rücktaste nimmt beim Zeichnen die letzte Wand zurück",
+        "beschreibung": "Wie in der Fläche: Rücktaste (ohne getippte Zahl) nimmt im Wand- und Hilfslinien-Werkzeug die zuletzt gezeichnete Linie zurück, die Kette läuft vom vorigen Punkt weiter.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/grundriss"
+      }
+    ]
+  },
+  {
     "version": "0.15.0",
     "datum": "2026-12-10",
     "eintraege": [

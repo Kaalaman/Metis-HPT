@@ -118,3 +118,8 @@ svg.rm-edit.rm-klick .rm-umriss.greifbar{pointer-events:none}
 .rm-umriss-hit,.rm-linie-hit{fill:none;stroke:transparent;stroke-width:14;vector-effect:non-scaling-stroke;pointer-events:none}
 svg.rm-edit .rm-umriss-hit,svg.rm-edit .rm-linie-hit{pointer-events:stroke;cursor:move}
 svg.rm-edit.rm-klick .rm-umriss-hit,svg.rm-edit.rm-klick .rm-linie-hit{pointer-events:none}
+.rm-massziele circle{fill:var(--surface);stroke:var(--accent-strong);stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:none}
+.rm-massziele circle.on{fill:var(--accent-strong)}
+.rm-flaeche-canvas{padding:0;position:relative;min-height:360px;overflow:hidden}
+.rm-werkzeuge{display:inline-flex;gap:2px}
+.rm-werkzeuge .btn .gr-taste{margin-left:4px;opacity:.6;font-size:.85em}

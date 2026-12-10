@@ -34,17 +34,56 @@ import { toast } from "../../ui/index.ts";
 import { geladenerSolver, ladeSolver } from "../grundriss/daten.ts";
 import { eingabeLeer, eingabeTaste, eingabeWerte, LEERE_EINGABE, type MassEingabe } from "../grundriss/eingabe.ts";
 import { aufmassVon, aussparungRueckgaengig, aussparungWiederholen, flaeche, hilfslinienVon, nutzerAussparungen, raum, schicht, setzeAufmass, setzeAussparungen, setzeHilfslinien, startpunktModus } from "./daten.ts";
-import { aufmassBasis, aufmassMitForm, aufmassGrundlageNeu, HL, istHilfslinie, linieAlsForm, linieMitLaenge, neuesAufmass, UMRISS, umrissAlsForm, wandFolgen } from "./logik.ts";
+import { erzeugeAnsicht, tipptInFeld, zeigeAlles } from "../grundriss/Zeichenflaeche.tsx";
+import { aufmassBasis, aufmassMitForm, aufmassGrundlageNeu, HL, istHilfslinie, kanteZwischen, linieAlsForm, linieMitLaenge, naechsterRand, neuesAufmass, stelleBei, UMRISS, umrissAlsForm, wandFolgen } from "./logik.ts";
 import { freierName, neueAussparung, schliesseVieleck, setzeZeichenPunkt, zeichenZiel, type ZeichenSchritt, type ZeichenZiel } from "./zeichenlogik.ts";
 
 type Pkt = { x: number; y: number };
 
+// ---------------------------------------------------------------- Werkzeuge (wie im Grundriss)
+
+export type FlaechenWerkzeug = "auswahl" | "aussparung" | "hilfslinie" | "mass";
+
+/** Werkzeuge von „Fläche bearbeiten“; Tasten und Bedienung wie im Grundriss (V, H, D, Esc). */
+export const FLAECHEN_WERKZEUGE: readonly { id: FlaechenWerkzeug; name: string; taste: string; hinweis: string }[] = [
+  {
+    id: "auswahl",
+    name: "Auswahl",
+    taste: "V",
+    hinweis: "Klick wählt Umriss, Aussparung oder Hilfslinie. Ecken ziehen, in der Form ziehen verschiebt sie, der kleine Punkt in der Kantenmitte fügt eine Ecke ein. Entf löscht die gewählte Ecke bzw. Form.",
+  },
+  {
+    id: "aussparung",
+    name: "Aussparung",
+    taste: "A",
+    hinweis: "Klick setzt Ecken. Zahl + Enter setzt die Länge, Tab wechselt zum Winkel, Rücktaste nimmt die letzte Ecke zurück. Klick auf die erste Ecke, Doppelklick oder Enter schließt.",
+  },
+  { id: "hilfslinie", name: "Hilfslinie", taste: "H", hinweis: "Wie Aussparung, aber offen: Linien zum Messen und Fangen, die nicht abgezogen werden. Doppelklick, Enter oder Esc beendet." },
+  {
+    id: "mass",
+    name: "Maß",
+    taste: "D",
+    hinweis: "Kante anklicken: Länge. Zwei Ecken derselben Form: Diagonale. Ecke einer Aussparung, dann Flächenrand: Abstand. Den Wert gleich eintippen.",
+  },
+];
+
+export const werkzeug = signal<FlaechenWerkzeug>("auswahl");
+/** true = Klicks in die Fläche setzen Punkte (Aussparung oder Hilfslinie). */
+export const zeichenModus = computed<boolean>(() => werkzeug.value === "aussparung" || werkzeug.value === "hilfslinie");
+/** Was gezeichnet wird: eine Aussparung (Vieleck) oder Hilfslinien (Kette offener Strecken). */
+export const zeichenArt = computed<"aussparung" | "linie">(() => (werkzeug.value === "hilfslinie" ? "linie" : "aussparung"));
+/** Maß-Werkzeug: erste angeklickte Ecke. */
+export const massAnfang = signal<{ id: string; ecke: number } | null>(null);
+/** Zoom und Ausschnitt der Flächenzeichnung (dieselbe Zeichenfläche wie im Grundriss). */
+export const ansicht = erzeugeAnsicht();
+
+/** `n` Bildschirmpixel in Flächen-cm (beim jetzigen Zoom). */
+export function px(n: number): number {
+  return n / ansicht.zoom.value;
+}
+
 // ---------------------------------------------------------------- Zustand
 
-/** true = Klicks in die Fläche setzen die Ecken einer neuen Aussparung. */
-export const zeichenModus = signal(false);
-/** Was gezeichnet wird: eine Aussparung (Vieleck) oder eine Hilfslinie (zwei Punkte). */
-export const zeichenArt = signal<"aussparung" | "linie">("aussparung");
 /** Schon gesetzte Ecken der neuen Aussparung. */
 export const offen = signal<Pkt[]>([]);
 /** Letzte Lage des Zeigers in Flächenkoordinaten; `alt` = Fang ausgesetzt. */
@@ -67,14 +106,25 @@ export function rahmenVon(f: FlaecheInfo): FlaechenRahmen {
   return { breite_cm: f.detail.breite_cm, hoehe_cm: f.detail.hoehe_cm };
 }
 
-/** Die Zeichnung hat keinen Zoom: Fangradius und Griffe richten sich nach der Größe der Fläche (cm). */
-export function fangRadius(f: FlaecheInfo): number {
-  return Math.min(15, Math.max(2, Math.max(f.detail.breite_cm, f.detail.hoehe_cm) * 0.015));
+/** Fangradius in cm: 10 Pixel wie im Grundriss. */
+export function fangRadius(): number {
+  return px(10);
 }
 
-function fangOptionen(f: FlaecheInfo, alt: boolean): FangOptionen {
+function fangOptionen(alt: boolean): FangOptionen {
   const e = zeichnen.peek();
-  return { aktiv: !alt, raster_cm: e.raster_cm, radius_cm: fangRadius(f), winkelSchritt_grad: e.winkelfang_grad };
+  return { aktiv: !alt, raster_cm: e.raster_cm, radius_cm: fangRadius(), winkelSchritt_grad: e.winkelfang_grad };
+}
+
+/** „Alles zeigen“: die ganze Fläche (mit Vergleichsumriss) in den Ausschnitt. */
+export function allesZeigen(): void {
+  const f = flaeche.peek();
+  if (!f) return;
+  const punkte = [{ x: 0, y: 0 }, { x: f.detail.breite_cm, y: f.detail.hoehe_cm }, ...f.polygon, ...(f.detail.aufmass?.grundriss ?? [])];
+  const xs = punkte.map((p) => p.x);
+  const ys = punkte.map((p) => p.y);
+  // Unten Platz für die Maßzahl der Breite.
+  zeigeAlles(ansicht, { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) + Math.max(f.detail.breite_cm, f.detail.hoehe_cm) * 0.06 });
 }
 
 /** Ansicht der Fläche selbst (nicht eines Verlegeplans). */
@@ -92,7 +142,9 @@ export const bearbeitbar = computed<boolean>(() => flaechenEbene.value && bearbe
 
 export function schalteBearbeiten(an: boolean): void {
   if (!an) {
-    if (zeichenModus.peek()) beendeZeichnen();
+    beendeKette();
+    werkzeug.value = "auswahl";
+    massAnfang.value = null;
     gewaehlt.value = null;
     gewaehlteEcke.value = null;
     ziehMeldung.value = null;
@@ -138,7 +190,7 @@ export const ziel = computed<ZeichenZiel | null>(() => {
     { umriss: f.polygon, formen: fangFormen(f), offen: offen.value },
     z.modell,
     eingabe.value,
-    fangOptionen(f, z.alt),
+    fangOptionen(z.alt),
   );
 });
 
@@ -147,7 +199,8 @@ export const ziel = computed<ZeichenZiel | null>(() => {
 const ortKey = computed<string>(() => `${flaeche.value?.id ?? ""}|${schicht.value?.index ?? ""}`);
 effect(() => {
   void ortKey.value;
-  zeichenModus.value = false;
+  werkzeug.value = "auswahl";
+  massAnfang.value = null;
   offen.value = [];
   eingabe.value = LEERE_EINGABE;
   gewaehlt.value = null;
@@ -176,36 +229,50 @@ function ablehnen(text: string): void {
 
 // ---------------------------------------------------------------- Zeichnen
 
-export function starteZeichnen(): void {
+/**
+ * Werkzeug wechseln (wie `setzeWerkzeug` im Grundriss): beendet eine angefangene Kette, ein
+ * Zeichenwerkzeug hebt die Auswahl auf und schaltet „Fläche bearbeiten“ ein.
+ */
+export function setzeWerkzeug(w: FlaechenWerkzeug): void {
   if (!flaechenEbene.peek()) return;
-  bearbeiten.value = true;
-  startpunktModus.value = false;
-  gewaehlt.value = null;
-  gewaehlteEcke.value = null;
-  offen.value = [];
-  eingabe.value = LEERE_EINGABE;
-  zeichenModus.value = true;
-  // Fokus vom Knopf nehmen: Enter und Leertaste sollen zeichnen, nicht den Knopf noch einmal auslösen.
-  const aktiv = document.activeElement;
-  if (aktiv instanceof HTMLElement && aktiv !== document.body) aktiv.blur();
-  // Der Löser wird beim Schließen gebraucht (überzählige Bedingungen weglassen): schon jetzt laden.
-  if (zeichnen.peek().autoBedingungen) void ladeSolver().catch(() => undefined);
+  beendeKette();
+  massAnfang.value = null;
+  if (w !== "auswahl") {
+    bearbeiten.value = true;
+    startpunktModus.value = false;
+    if (werkzeug.peek() !== w) waehleAussparung(null);
+    // Fokus vom Knopf nehmen: Enter und Leertaste sollen zeichnen, nicht den Knopf noch einmal auslösen.
+    const aktiv = document.activeElement;
+    if (aktiv instanceof HTMLElement && aktiv !== document.body) aktiv.blur();
+    // Der Löser wird beim Schließen (überzählige Bedingungen) und für feste Maße gebraucht.
+    void ladeSolver().catch(() => undefined);
+  }
+  werkzeug.value = w;
 }
 
-/** Hilfslinie zeichnen: zwei Punkte mit Fang (Länge und Winkel lassen sich tippen). */
+export function starteZeichnen(): void {
+  setzeWerkzeug("aussparung");
+}
+
 export function starteLinie(): void {
-  starteZeichnen();
-  if (zeichenModus.peek()) zeichenArt.value = "linie";
+  setzeWerkzeug("hilfslinie");
+}
+
+/** Zurück zur Auswahl (eine angefangene Kette entfällt). */
+export function beendeZeichnen(): void {
+  setzeWerkzeug("auswahl");
+}
+
+/** Angefangene Kette verwerfen; das Werkzeug bleibt. */
+export function beendeKette(): void {
+  offen.value = [];
+  eingabe.value = LEERE_EINGABE;
 }
 
 function legeLinieAn(a: Pkt, b: Pkt): void {
   const f = flaeche.peek();
-  beendeZeichnen();
   if (!f || Math.hypot(b.x - a.x, b.y - a.y) < 0.1) return;
-  const id = newId();
-  setzeHilfslinien(f, [...hilfslinienVon(f), { id, a, b }], "Hilfslinie zeichnen");
-  gewaehlt.value = HL + id;
-  gewaehlteEcke.value = null;
+  setzeHilfslinien(f, [...hilfslinienVon(f), { id: newId(), a, b }], "Hilfslinie zeichnen");
 }
 
 /** Länge der gewählten Hilfslinie setzen (der zweite Punkt rückt auf der Linie). */
@@ -217,29 +284,24 @@ export function setzeLinienLaenge(wert_cm: number): void {
   setzeHilfslinien(f, hilfslinienVon(f).map((x) => (x.id === l.id ? linieMitLaenge(l, wert_cm) : x)), "Hilfslinie Länge");
 }
 
-export function beendeZeichnen(): void {
-  zeichenArt.value = "aussparung";
-  zeichenModus.value = false;
-  offen.value = [];
-  eingabe.value = LEERE_EINGABE;
-}
-
 async function legeAn(punkte: Pkt[]): Promise<void> {
   const f = flaeche.peek();
   if (!f) return;
   let a = neueAussparung(punkte, freierName(nutzerAussparungen(f).map((x) => x.name)), zeichnen.peek().autoBedingungen);
-  beendeZeichnen();
+  beendeKette();
   if (a.bedingungen) a = bereinigeBedingungen(await mitLoeser(), a, rahmenVon(f));
   const jetzt = flaeche.peek();
   if (!jetzt || jetzt.id !== f.id) return;
   setzeAussparungen(jetzt, [...nutzerAussparungen(jetzt), a], "Aussparung zeichnen");
-  gewaehlt.value = a.id;
-  gewaehlteEcke.value = null;
 }
 
 function uebernimm(s: ZeichenSchritt): void {
   if (s.art === "weiter" && zeichenArt.peek() === "linie" && s.offen.length >= 2) {
-    legeLinieAn(s.offen[0]!, s.offen[1]!);
+    // Hilfslinien als Kette wie im Grundriss: das Ende ist der Anfang der nächsten.
+    const b = s.offen[s.offen.length - 1]!;
+    legeLinieAn(s.offen[s.offen.length - 2]!, b);
+    offen.value = [b];
+    eingabe.value = LEERE_EINGABE;
     return;
   }
   if (s.art === "weiter") {
@@ -266,7 +328,7 @@ export function schliesseZeichnung(): void {
 // ---------------------------------------------------------------- Auswahl und Bearbeiten
 
 export function waehleAussparung(id: string | null, ecke: number | null = null): void {
-  if (id && zeichenModus.peek()) beendeZeichnen();
+  if (id && zeichenModus.peek()) beendeKette();
   if (id && flaechenEbene.peek()) bearbeiten.value = true;
   gewaehlt.value = id;
   gewaehlteEcke.value = id ? ecke : null;
@@ -508,16 +570,14 @@ export function zeigerAb(z: ZeigerInfo, t: Treffer | null): void {
     setzePunkt();
     return;
   }
+  if (werkzeug.peek() === "mass") {
+    massKlick(z.modell);
+    return;
+  }
   ziehMeldung.value = null;
+  // Freie Stelle: Auswahl aufheben (wie im Grundriss).
   if (!t) {
-    // Freie Stelle: zuerst die Auswahl einer Aussparung oder Linie aufheben, sonst eine neue Aussparung beginnen.
-    const g = gewaehlt.peek();
-    if (g != null && g !== UMRISS) {
-      waehleAussparung(null);
-      return;
-    }
-    starteZeichnen();
-    setzePunkt();
+    waehleAussparung(null);
     return;
   }
   const jetzt = aktuelle(t.id);
@@ -557,7 +617,7 @@ export function zeigerBewegt(z: ZeigerInfo): void {
     // Beim Umriss ist der Rand der Umriss aus dem Grundriss.
     const formen = fangFormen(f).filter((a) => a.id !== d.basis.id);
     const rand = d.basis.id === UMRISS ? grundrissUmriss(f) : f.polygon;
-    const fang = fange(z.modell, fangKontextFlaeche(rand, formen), fangOptionen(f, z.alt));
+    const fang = fange(z.modell, fangKontextFlaeche(rand, formen), fangOptionen(z.alt));
     ziehFang.value = fang;
     ziehen = [{ ecke: d.ecke, x: fang.punkt.x, y: fang.punkt.y }];
   } else {
@@ -597,15 +657,93 @@ export function zeigerWeg(): void {
   if (!druck) zeiger.value = null;
 }
 
-// ---------------------------------------------------------------- Tastatur
-
-function tipptInFeld(): boolean {
-  const el = document.activeElement as HTMLElement | null;
-  if (!el) return false;
-  return el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable;
+/** Doppelklick: Aussparung schließen bzw. Hilfslinien-Kette beenden. */
+export function doppelklick(): void {
+  if (!bearbeitbar.peek()) return;
+  if (werkzeug.peek() === "aussparung") schliesseZeichnung();
+  else if (werkzeug.peek() === "hilfslinie") beendeKette();
 }
 
-/** Tastatur der Flächenansicht. Greift nur, wenn kein Eingabefeld den Fokus hat. */
+// ---------------------------------------------------------------- Maß-Werkzeug
+
+/** Formen, an denen das Maß-Werkzeug misst: Umriss, eigene Aussparungen, Hilfslinien. */
+export function massFormen(f: FlaecheInfo): { id: string; punkte: Pkt[] }[] {
+  const u = formVon(f, UMRISS);
+  return [
+    ...(u ? [{ id: UMRISS, punkte: u.punkte }] : []),
+    ...nutzerAussparungen(f).map((a) => ({ id: a.id, punkte: a.punkte })),
+    ...hilfslinienVon(f).map((l) => ({ id: HL + l.id, punkte: [l.a, l.b] })),
+  ];
+}
+
+/** Feld rechts mit `data-fokus="schluessel"` fokussieren, sobald es da ist (es erscheint erst nach der Auswahl). */
+function fokussiere(schluessel: string): void {
+  let n = 0;
+  const versuch = (): void => {
+    const el = document.querySelector<HTMLInputElement>(`[data-fokus="${schluessel}"] input`);
+    if (el) {
+      el.focus();
+      el.select();
+    } else if (n++ < 30) requestAnimationFrame(versuch);
+  };
+  requestAnimationFrame(versuch);
+}
+
+const runde3 = (v: number): number => Math.round(v * 1000) / 1000;
+
+function massKlick(p: Pkt): void {
+  const f = flaeche.peek();
+  if (!f) return;
+  const st = stelleBei(massFormen(f), p, fangRadius());
+  const a = massAnfang.peek();
+  if (!a) {
+    if (!st) return;
+    if (st.art === "kante") massAnKante(st.id, st.kante);
+    else if (istHilfslinie(st.id)) massAnKante(st.id, 0);
+    else massAnfang.value = { id: st.id, ecke: st.ecke };
+    return;
+  }
+  massAnfang.value = null;
+  const form = formVon(f, a.id);
+  if (!form) return;
+  if (st?.art === "ecke" && st.id === a.id && st.ecke !== a.ecke) {
+    const n = form.punkte.length;
+    const k = kanteZwischen(n, a.ecke, st.ecke);
+    if (k != null) {
+      massAnKante(a.id, k);
+      return;
+    }
+    const von = Math.min(a.ecke, st.ecke);
+    const bis = Math.max(a.ecke, st.ecke);
+    waehleAussparung(a.id);
+    // Bis sechs Ecken stehen rechts alle Diagonalen; sonst erst als festes Maß eintragen.
+    if (n > 6 && !massZuDiagonale(form, von, bis)) {
+      const q = form.punkte[von]!;
+      const w = form.punkte[bis]!;
+      setzeDiagonale(von, bis, runde3(Math.hypot(w.x - q.x, w.y - q.y)));
+    }
+    fokussiere(`diag:${von}-${bis}`);
+    return;
+  }
+  // Ecke einer Aussparung, dann der Flächenrand: Abstand zu dieser Seite des Rahmens.
+  if (a.id !== UMRISS && (!st || st.id === UMRISS)) {
+    const rand = naechsterRand(p, f.detail.breite_cm, f.detail.hoehe_cm);
+    waehleAussparung(a.id, a.ecke);
+    fokussiere(`abstand:${rand}`);
+  }
+}
+
+/** Länge einer Kante (bzw. einer Hilfslinie) messen: Form wählen, Feld rechts zum Tippen öffnen. */
+function massAnKante(id: string, kante: number): void {
+  waehleAussparung(id);
+  fokussiere(istHilfslinie(id) ? "linie" : `kante:${kante}`);
+}
+
+// ---------------------------------------------------------------- Tastatur
+
+const KUERZEL: Record<string, FlaechenWerkzeug> = { v: "auswahl", a: "aussparung", h: "hilfslinie", d: "mass" };
+
+/** Tastatur der Flächenansicht, wie im Grundriss. Greift nur, wenn kein Eingabefeld den Fokus hat. */
 export function taste(ev: KeyboardEvent): void {
   if (tipptInFeld() || !bearbeitbar.peek()) return;
   const strg = ev.ctrlKey || ev.metaKey;
@@ -626,47 +764,62 @@ export function taste(ev: KeyboardEvent): void {
     }
     return;
   }
-  if (zeichenModus.peek()) {
+  const w = werkzeug.peek();
+  const punkte = offen.peek();
+  const zeichnet = zeichenModus.peek() && punkte.length > 0;
+  if (zeichnet) {
     const e = eingabe.peek();
-    const punkte = offen.peek();
     if (k === "Enter") {
       ev.preventDefault();
-      const w = eingabeWerte(e);
+      const werte = eingabeWerte(e);
       const z = ziel.peek();
-      if (punkte.length > 0 && (w.laenge != null || (w.winkel != null && z != null && z.laenge > 0.5))) setzePunkt();
-      else schliesseZeichnung();
+      if (werte.laenge != null || (werte.winkel != null && z != null && z.laenge > 0.5)) setzePunkt();
+      else if (w === "aussparung") schliesseZeichnung();
+      else beendeKette();
       return;
     }
-    if (k === "Escape") {
+    if (k === "Escape" && !eingabeLeer(e)) {
       ev.preventDefault();
-      if (!eingabeLeer(e)) eingabe.value = LEERE_EINGABE;
-      else if (punkte.length > 0) offen.value = [];
-      else beendeZeichnen();
+      eingabe.value = LEERE_EINGABE;
       return;
     }
     if (k === "Backspace" && eingabeLeer(e)) {
       ev.preventDefault();
-      if (punkte.length > 0) offen.value = punkte.slice(0, -1);
+      offen.value = punkte.slice(0, -1);
       return;
     }
-    if (punkte.length > 0) {
-      const neu = eingabeTaste(e, ev.key);
-      if (neu) {
-        ev.preventDefault();
-        eingabe.value = neu;
-      }
+    const neu = eingabeTaste(e, ev.key);
+    if (neu) {
+      ev.preventDefault();
+      eingabe.value = neu;
+      return;
+    }
+  }
+  if (k === "Escape") {
+    ev.preventDefault();
+    if (zeichnet) beendeKette();
+    else if (massAnfang.peek()) massAnfang.value = null;
+    else if (w !== "auswahl") setzeWerkzeug("auswahl");
+    else waehleAussparung(null);
+    return;
+  }
+  if (k === "Enter" && zeichenModus.peek()) {
+    beendeKette();
+    return;
+  }
+  if ((k === "Delete" || k === "Backspace") && !zeichnet) {
+    if (gewaehlt.peek()) {
+      ev.preventDefault();
+      const ecke = gewaehlteEcke.peek();
+      if (ecke != null) loescheEcke(ecke);
+      else loescheGewaehlte();
     }
     return;
   }
-  if (!gewaehlt.peek()) return;
-  if (k === "Escape") {
+  const neuesWerkzeug = KUERZEL[k];
+  if (neuesWerkzeug && !ev.shiftKey) {
     ev.preventDefault();
-    waehleAussparung(null);
-  } else if (k === "Delete" || k === "Backspace") {
-    ev.preventDefault();
-    const ecke = gewaehlteEcke.peek();
-    if (ecke != null) loescheEcke(ecke);
-    else loescheGewaehlte();
+    setzeWerkzeug(neuesWerkzeug);
   }
 }
 
