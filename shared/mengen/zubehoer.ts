@@ -6,10 +6,12 @@
  *  - Es wird nichts angenommen. Fehlt ein Wert oder ist die Einheit des Verbrauchs nicht
  *    auswertbar, wird NICHT gerechnet und der Grund genannt.
  *  - Jede Menge nennt ihren Rechenweg und ihre Herkunft (Regelsatz, Beleg, Kennzeichen "unsicher").
- *  - Zubehör zählt NICHT in die Kosten. Ausnahme: Leisten, die über `material_id` einem Material
- *    der Bibliothek zugeordnet sind und aus dem Verlegeplan kommen – die zählt die Materialliste
- *    selbst (siehe `mengenFlaechen` in web/src/modell/raumdaten.ts). Hier werden sie nur gezeigt
- *    und als "in der Materialliste" gekennzeichnet, nicht ein zweites Mal gezählt.
+ *  - Zubehör OHNE zugeordnetes Material zählt nicht in die Kosten. Ist dem Zubehör über
+ *    `material_id` ein Material der Bibliothek zugeordnet, wird es als eigene Materialposition
+ *    geführt (zubehoerkosten.ts: Menge in der Preiseinheit des Materials, Preis, Kosten).
+ *    Sonderfall Leisten aus dem Verlegeplan: die zählt die Materialliste schon über eine Schicht
+ *    ihres Materials (siehe `mengenFlaechen` in web/src/modell/raumdaten.ts). Solche Posten sind
+ *    hier als `inMaterialliste` gekennzeichnet und werden kein zweites Mal gezählt.
  *
  * Rechenwege je Zubehör einer Schicht auf einer Fläche (in dieser Reihenfolge):
  *  1. Leiste des Verlegeplans (`leisteAusRegel`: die Leiste, deren `fuer_dicke_mm` zur Schichtdicke
@@ -442,7 +444,7 @@ export function zubehoerGruende(zeile: Pick<ZubehoerZeile, "nichtBerechnet">): s
 
 export const ZUBEHOER_TITEL = "Zubehör aus Verlegeregeln";
 export const ZUBEHOER_KOSTEN_HINWEIS =
-  "Zubehör zählt nicht in die Kosten – außer Leisten, die einem Material der Bibliothek zugeordnet sind; diese stehen in der Materialliste.";
+  "Zubehör ohne zugeordnetes Material zählt nicht in die Kosten. Ist dem Zubehör in der Verlegeregel ein Material der Bibliothek zugeordnet, steht es als eigene Zeile „Zubehör aus Verlegeregel …“ in der Materialliste und zählt dort in die Summe, soweit Menge und Preis vorliegen.";
 
 export const ZUBEHOER_CSV_SPALTEN = ["Zubehör", "Art", "Material", "Flächen", "Menge", "Einheit", "Status", "Rechenweg", "Herkunft", "Unsicher", "Kosten"] as const;
 
@@ -453,8 +455,10 @@ function csvFeld(s: string): string {
 /**
  * Zubehör als CSV-Block (ohne BOM), gleiche Schreibweise wie die Materialliste. Je Zubehör und
  * Einheit eine Zeile; nicht Berechnetes hat eine leere Menge und den Grund im Status.
+ * `alsPosition`: Schlüssel der Zubehöre, die als eigene Zeile in der Materialliste stehen
+ * (`ZubehoerKostenZeile.schluessel`) – nur für die Spalte "Kosten".
  */
-export function zubehoerCsvBlock(zeilen: readonly ZubehoerZeile[]): string {
+export function zubehoerCsvBlock(zeilen: readonly ZubehoerZeile[], alsPosition: ReadonlySet<string> = new Set()): string {
   const tab: string[][] = [[`${ZUBEHOER_TITEL} (ohne Preise)`], [...ZUBEHOER_CSV_SPALTEN]];
   for (const zeile of zeilen) {
     const gruende = zubehoerGruende(zeile).join(" | ");
@@ -464,7 +468,12 @@ export function zubehoerCsvBlock(zeilen: readonly ZubehoerZeile[]): string {
       zeile.rechenwege.map((r) => `${r.flaeche}: ${r.text}`).join(" | "),
       zeile.herkunft,
       zeile.unsicher ?? "",
-      zeile.inMaterialliste ? "in der Materialliste gezählt" : "nicht in den Kosten",
+      [
+        zeile.inMaterialliste ? "in der Materialliste gezählt (Schicht-Zeile des Materials)" : "",
+        alsPosition.has(zeile.schluessel) ? "als Zubehör-Zeile in der Materialliste" : "",
+      ]
+        .filter(Boolean)
+        .join("; ") || "nicht in den Kosten",
     ];
     const kopf = [zeile.name, zeile.art ?? "", zeile.materialien.join(", "), zeile.flaechen.join(", ")];
     if (zeile.mengen.length === 0) tab.push([...kopf, "", "", ...rest]);

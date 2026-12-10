@@ -35,6 +35,9 @@
 .mat-tab.mat-inst tbody tr:hover{background:none}
 .mat-tab.mat-inst tr.mat-gewerk td{font-weight:600;background:var(--faint)}
 .mat-tab.mat-inst tr.mat-summe td{font-weight:600}
+.mat-tab tbody tr.mat-gruppe,.mat-tab tbody tr.mat-zub{cursor:default}
+.mat-tab tbody tr.mat-gruppe td{font-weight:600;background:var(--faint);white-space:normal}
+.mat-tab tbody tr.mat-gruppe td .cap{font-weight:400}
 .mat-gpunkt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
 
 /* Hinweisblock: Flächen ohne Aufbau */

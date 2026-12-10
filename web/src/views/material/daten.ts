@@ -1,5 +1,5 @@
 import { computed, effect, signal } from "@preact/signals";
-import { berechneKosten, berechneMengen } from "../../../../shared/mengen/index.ts";
+import { bauphysikZeilen, berechneKosten, berechneMengen, berechneZubehoerKosten, gesamtKosten, summiereZubehoer } from "../../../../shared/mengen/index.ts";
 import { ladeProjekte, findeProjekt, findeSave, projekteStand } from "../../projekte.ts";
 import { projektId, saveId } from "../../state.ts";
 import { toast, toastFehler } from "../../ui/index.ts";
@@ -77,8 +77,22 @@ export const mengen = computed(() => {
 
 export const kosten = computed(() => berechneKosten(mengen.value, material));
 
-/** Zubehör aus den Verlegeregeln über die gewählten Flächen, je Zubehör summiert (zählt nicht in die Kosten). */
-export const zubehoer = computed(() => quelle.zubehoerFuer(new Set(flaechenGewaehlt.value.map((f) => f.id))));
+const gewaehlteIds = computed(() => new Set(flaechenGewaehlt.value.map((f) => f.id)));
+
+/** Zubehör aus den Verlegeregeln über die gewählten Flächen: je Schicht und Zubehör ein Posten. */
+const zubehoerPosten = computed(() => quelle.zubehoerPostenFuer(gewaehlteIds.value));
+
+/** Dasselbe je Zubehör summiert (Block "Zubehör aus Verlegeregeln": Menge, Rechenweg, Herkunft). */
+export const zubehoer = computed(() => summiereZubehoer(zubehoerPosten.value));
+
+/** Zubehör mit zugeordnetem Material als eigene Positionen mit Preis und Kosten. */
+export const zubehoerKosten = computed(() => berechneZubehoerKosten(zubehoerPosten.value, material, new Set(kosten.value.zeilen.map((z) => z.materialId))));
+
+/** Summen über Schicht- und Zubehör-Positionen zusammen. */
+export const gesamt = computed(() => gesamtKosten(kosten.value, zubehoerKosten.value));
+
+/** Bauphysik je Aufbau der gewählten Flächen (nur für den Export). */
+export const bauphysik = computed(() => bauphysikZeilen(quelle.aufbauVerwendungFuer(gewaehlteIds.value), material));
 
 export const installation = computed(() =>
   installationFuerAuswahl(quelle.installationsElemente(), auswahl.value, {
@@ -126,9 +140,10 @@ export function exportiere(art: "csv" | "json"): void {
     const k = kosten.peek();
     const inst = installation.peek().zeilen;
     const zub = zubehoer.peek();
-    if (art === "csv") ladeDatei(name, listeCsv(k, inst, zub), "text/csv;charset=utf-8");
+    const zusatz = { zubehoerKosten: zubehoerKosten.peek(), bauphysik: bauphysik.peek() };
+    if (art === "csv") ladeDatei(name, listeCsv(k, inst, zub, zusatz), "text/csv;charset=utf-8");
     else {
-      const daten = listeJson(k, inst, { exportiertAm: jetzt.toISOString(), ...n, ohneAufbau: mengen.peek().ohneAufbau, zubehoer: zub });
+      const daten = listeJson(k, inst, { exportiertAm: jetzt.toISOString(), ...n, ohneAufbau: mengen.peek().ohneAufbau, zubehoer: zub, ...zusatz });
       ladeDatei(name, JSON.stringify(daten, null, 2), "application/json");
     }
     toast(`Exportiert: ${name}`);

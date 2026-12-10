@@ -6,6 +6,7 @@ import { VERLEGEART_NAME } from "../library.ts";
 import { EINHEIT_NAME } from "./einheiten.ts";
 import type { KostenErgebnis, KostenZeile } from "./kosten.ts";
 import { type Menge, type PlattenKauf, mengeIn } from "./mengen.ts";
+import { gesamtKosten, zubehoerKostenHinweise, ZUBEHOER_VERLEGEART_TEXT, type ZubehoerKostenErgebnis, type ZubehoerKostenZeile } from "./zubehoerkosten.ts";
 
 export const CSV_BOM = "﻿";
 
@@ -52,7 +53,12 @@ export function bedarfDerZeile(z: KostenZeile): Menge | null {
   return mengeIn(z.material, z.material.massgeblich);
 }
 
-export function materiallisteCsv(k: KostenErgebnis): string {
+/**
+ * Materialliste als CSV. Mit `zk` stehen die Zubehör-Positionen (Zubehör aus Verlegeregeln mit
+ * zugeordnetem Material) als eigene Zeilen unter den Schicht-Positionen: Verlegeart "Zubehör",
+ * Herkunft "Zubehör aus Verlegeregel …". Die Summe enthält dann beide; darunter steht die Aufteilung.
+ */
+export function materiallisteCsv(k: KostenErgebnis, zk?: ZubehoerKostenErgebnis): string {
   const zeilen: string[][] = [[...CSV_SPALTEN]];
   for (const z of k.zeilen) {
     const m = z.material;
@@ -76,8 +82,32 @@ export function materiallisteCsv(k: KostenErgebnis): string {
     ]);
   }
   const leer = (n: number): string[] => Array.from({ length: n }, () => "");
-  zeilen.push(["Summe (nur Zeilen mit Kosten)", ...leer(11), zahlDe(k.summe, 2), "", ""]);
-  zeilen.push(["Zeilen ohne Kosten", ...leer(11), String(k.ohneKosten), "", ""]);
+  const mitZubehoer = !!zk && zk.zeilen.length > 0;
+  if (mitZubehoer) {
+    for (const x of zk.zeilen) {
+      zeilen.push([
+        x.name,
+        ZUBEHOER_VERLEGEART_TEXT,
+        x.flaechen.join(", "),
+        ...leer(4),
+        x.menge != null && x.einheit ? zahlDe(x.menge, x.einheit === "stueck" ? 0 : x.einheit === "m3" ? 3 : 2) : "",
+        x.menge != null && x.einheit ? EINHEIT_NAME[x.einheit] : "",
+        x.kennzeichnung,
+        zahlDe(x.preis, 2),
+        x.preisEinheit ?? "",
+        zahlDe(x.kosten, 2),
+        x.statusText,
+        zubehoerKostenHinweise(x).join(" | "),
+      ]);
+    }
+  }
+  const g = gesamtKosten(k, zk);
+  zeilen.push(["Summe (nur Zeilen mit Kosten)", ...leer(11), zahlDe(g.summe, 2), "", ""]);
+  if (mitZubehoer) {
+    zeilen.push(["davon Schichten der Aufbauten", ...leer(11), zahlDe(g.summeSchichten, 2), "", ""]);
+    zeilen.push(["davon Zubehör aus Verlegeregeln", ...leer(11), zahlDe(g.summeZubehoer, 2), "", ""]);
+  }
+  zeilen.push(["Zeilen ohne Kosten", ...leer(11), String(g.ohneKosten), "", ""]);
   return CSV_BOM + zeilen.map((z) => z.map(feld).join(";")).join("\r\n") + "\r\n";
 }
 
@@ -86,7 +116,10 @@ export interface MateriallisteExport {
   art: "materialliste";
   version: 1;
   exportiertAm: string;
+  /** Summe über Schicht-Positionen UND Zubehör-Positionen (nur Zeilen mit Kosten). */
   summe_eur: number;
+  summeSchichten_eur: number;
+  summeZubehoer_eur: number;
   zeilenMitKosten: number;
   zeilenOhneKosten: number;
   zeilen: {
@@ -113,18 +146,26 @@ export interface MateriallisteExport {
     /** Nur Platten: Kauf nach Verlegeplan bzw. "ohne Verlegeplan" (siehe mengen.ts). */
     plattenKauf: PlattenKauf | null;
   }[];
+  /**
+   * Zubehör aus Verlegeregeln mit zugeordnetem Material: eigene Positionen neben `zeilen`
+   * (nicht darin enthalten), in `summe_eur` mitgezählt, soweit sie Kosten haben.
+   */
+  zubehoerPositionen: (ZubehoerKostenZeile & { kosten_eur: number | null; hinweise: string[] })[];
 }
 
 /** Materialliste als JSON-Objekt. `exportiertAm` kommt vom Aufrufer (ISO-Zeit), damit die Funktion rein bleibt. */
-export function materiallisteJson(k: KostenErgebnis, exportiertAm: string): MateriallisteExport {
+export function materiallisteJson(k: KostenErgebnis, exportiertAm: string, zk?: ZubehoerKostenErgebnis): MateriallisteExport {
+  const g = gesamtKosten(k, zk);
   return {
     format: "metis-hpt",
     art: "materialliste",
     version: 1,
     exportiertAm,
-    summe_eur: k.summe,
-    zeilenMitKosten: k.mitKosten,
-    zeilenOhneKosten: k.ohneKosten,
+    summe_eur: g.summe,
+    summeSchichten_eur: g.summeSchichten,
+    summeZubehoer_eur: g.summeZubehoer,
+    zeilenMitKosten: g.mitKosten,
+    zeilenOhneKosten: g.ohneKosten,
     zeilen: k.zeilen.map((z) => ({
       materialId: z.materialId,
       name: z.name,
@@ -148,5 +189,6 @@ export function materiallisteJson(k: KostenErgebnis, exportiertAm: string): Mate
       hinweise: z.material.hinweise,
       plattenKauf: z.material.plattenKauf ?? null,
     })),
+    zubehoerPositionen: (zk?.zeilen ?? []).map((x) => ({ ...x, kosten_eur: x.kosten, hinweise: zubehoerKostenHinweise(x) })),
   };
 }

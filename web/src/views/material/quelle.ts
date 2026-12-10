@@ -7,7 +7,7 @@
  * kennt nur die schlanken Formen `MatRaum` / `MatFlaeche` aus logik.ts.
  */
 import { instElemente, type InstElement, type RaumFlaeche } from "../../../../shared/installation/index.ts";
-import { zubehoerZeilen, type MengenFlaeche, type ZubehoerZeile } from "../../../../shared/mengen/index.ts";
+import { berechneZubehoer, type AufbauVerwendung, type MengenFlaeche, type ZubehoerPosten } from "../../../../shared/mengen/index.ts";
 import { geschosse, geschossName } from "../../geschosse.ts";
 import { alleFlaechen, alleRaeume, mengenFlaechen, zubehoerSchichten, type RegelVon } from "../../modell/raumdaten.ts";
 import { verlegeregelFuer } from "../../modell/verlegeregeln.ts";
@@ -55,11 +55,32 @@ export function mengenFlaechenFuer(ids: ReadonlySet<string>): MengenFlaeche[] {
 const regelVon: RegelVon = (materialId, flaechenart, regelId) => verlegeregelFuer(materialId, flaechenart, regelId);
 
 /**
- * Zubehör aus den Verlegeregeln für die Flächen mit diesen Kennungen, je Zubehör summiert
- * (rechnet shared/mengen/zubehoer.ts; derselbe Regelsatz wie im Verlegeplan).
+ * Zubehör aus den Verlegeregeln für die Flächen mit diesen Kennungen, je Schicht und Zubehör ein
+ * Posten (rechnet shared/mengen/zubehoer.ts; derselbe Regelsatz wie im Verlegeplan). Die Ansicht
+ * fasst die Posten je Zubehör zusammen und bildet daraus die Positionen mit Kosten.
  */
-export function zubehoerFuer(ids: ReadonlySet<string>): ZubehoerZeile[] {
-  return zubehoerZeilen(zubehoerSchichten(alleFlaechen().filter((f) => ids.has(f.id)), aufbauVon, materialVon, regelVon));
+export function zubehoerPostenFuer(ids: ReadonlySet<string>): ZubehoerPosten[] {
+  return berechneZubehoer(zubehoerSchichten(alleFlaechen().filter((f) => ids.has(f.id)), aufbauVon, materialVon, regelVon));
+}
+
+/**
+ * Die Aufbauten der Flächen mit diesen Kennungen, jeder einmal, mit den Flächen, auf denen er
+ * liegt (Reihenfolge des ersten Vorkommens). Aufbauten, die es in der Bibliothek nicht mehr
+ * gibt, fehlen – diese Flächen stehen unter "Flächen ohne Aufbau".
+ */
+export function aufbauVerwendungFuer(ids: ReadonlySet<string>): AufbauVerwendung[] {
+  const map = new Map<string, AufbauVerwendung>();
+  for (const f of alleFlaechen()) {
+    if (!ids.has(f.id) || !f.aufbauId) continue;
+    let v = map.get(f.aufbauId);
+    if (!v) {
+      const aufbau = aufbauVon(f.aufbauId);
+      if (!aufbau) continue;
+      map.set(f.aufbauId, (v = { aufbau, flaechen: [] }));
+    }
+    v.flaechen.push({ raumName: f.raumName, name: f.name, art: f.art, netto_m2: f.netto_m2 });
+  }
+  return [...map.values()];
 }
 
 /**

@@ -14,6 +14,8 @@ import {
   type RaumFlaeche,
 } from "../../../../shared/installation/index.ts";
 import {
+  bauphysikCsvBlock,
+  bauphysikJson,
   EINHEIT_NAME,
   materiallisteCsv,
   materiallisteJson,
@@ -21,12 +23,15 @@ import {
   zahlDe,
   zubehoerCsvBlock,
   ZUBEHOER_KOSTEN_HINWEIS,
+  type BauphysikExport,
+  type BauphysikZeile,
   type KostenErgebnis,
   type KostenZeile,
   type MateriallisteExport,
   type MaterialMenge,
   type Menge,
   type MengenHerkunft,
+  type ZubehoerKostenErgebnis,
   type ZubehoerZeile,
 } from "../../../../shared/mengen/index.ts";
 
@@ -377,16 +382,25 @@ export function installationCsvBlock(zeilen: readonly AuswertungsZeile[]): strin
   return tab.map((z) => z.map(csvFeld).join(";")).join("\r\n") + "\r\n";
 }
 
+/** Was der Export über Materialliste, Zubehör-Block und Installation hinaus enthält. */
+export interface ListeZusatz {
+  /** Zubehör mit zugeordnetem Material: eigene Zeilen in der Materialliste, in der Summe enthalten. */
+  zubehoerKosten?: ZubehoerKostenErgebnis;
+  /** Bauphysik je verwendetem Aufbau (eigener Abschnitt). */
+  bauphysik?: readonly BauphysikZeile[];
+}
+
 /**
- * Die ganze Liste als EINE CSV-Datei: zuerst die Materialliste, nach einer Leerzeile
- * die Installation als zweiter Block mit eigener Kopfzeile. Ohne Installationszeilen
- * bleibt es bei der Materialliste.
+ * Die ganze Liste als EINE CSV-Datei, Blöcke durch eine Leerzeile getrennt, jeder mit eigener
+ * Kopfzeile: Materialliste (mit den Zubehör-Positionen, die ein Material haben), Zubehör aus
+ * Verlegeregeln (alle, mit Rechenweg), Installation, Bauphysik je Aufbau. Leere Blöcke entfallen.
  */
-export function listeCsv(k: KostenErgebnis, installation: readonly AuswertungsZeile[], zubehoer: readonly ZubehoerZeile[] = []): string {
-  let csv = materiallisteCsv(k);
-  // Zubehör aus Verlegeregeln als eigener Block mit eigener Kopfzeile (zählt nicht in die Summe oben).
-  if (zubehoer.length > 0) csv += "\r\n" + zubehoerCsvBlock(zubehoer);
+export function listeCsv(k: KostenErgebnis, installation: readonly AuswertungsZeile[], zubehoer: readonly ZubehoerZeile[] = [], zusatz: ListeZusatz = {}): string {
+  let csv = materiallisteCsv(k, zusatz.zubehoerKosten);
+  // Zubehör aus Verlegeregeln als eigener Block: Rechenweg und Herkunft; Kosten stehen oben, wenn ein Material zugeordnet ist.
+  if (zubehoer.length > 0) csv += "\r\n" + zubehoerCsvBlock(zubehoer, new Set((zusatz.zubehoerKosten?.zeilen ?? []).map((x) => x.schluessel)));
   if (installation.length > 0) csv += "\r\n" + installationCsvBlock(installation);
+  if (zusatz.bauphysik && zusatz.bauphysik.length > 0) csv += "\r\n" + bauphysikCsvBlock(zusatz.bauphysik);
   return csv;
 }
 
@@ -407,9 +421,11 @@ export interface ListeExport extends MateriallisteExport {
     materialId: string | null;
     istSumme: boolean;
   }[];
-  /** Zubehör aus Verlegeregeln, je Zubehör über die gewählten Flächen summiert; ohne Kosten. */
+  /** Zubehör aus Verlegeregeln, je Zubehör über die gewählten Flächen summiert (Rechenweg, Herkunft); Kosten siehe `zubehoerPositionen`. */
   zubehoer: ZubehoerZeile[];
   zubehoerHinweis: string;
+  /** Bauphysik je verwendetem Aufbau mit Pflichthinweis; `aufbauten` leer, wenn kein Aufbau verwendet ist. */
+  bauphysik: BauphysikExport;
 }
 
 export const KOSTEN_HINWEIS = "Nur Materialpreise, keine Lohnkosten. Zeilen ohne Preis sind in der Summe nicht enthalten.";
@@ -423,10 +439,12 @@ export function listeJson(
     speicherstand: string | null;
     ohneAufbau: readonly { id: string; raumName: string; name: string }[];
     zubehoer?: readonly ZubehoerZeile[];
+    zubehoerKosten?: ZubehoerKostenErgebnis;
+    bauphysik?: readonly BauphysikZeile[];
   },
 ): ListeExport {
   return {
-    ...materiallisteJson(k, kopf.exportiertAm),
+    ...materiallisteJson(k, kopf.exportiertAm, kopf.zubehoerKosten),
     projekt: kopf.projekt,
     speicherstand: kopf.speicherstand,
     kostenHinweis: KOSTEN_HINWEIS,
@@ -444,6 +462,7 @@ export function listeJson(
     })),
     zubehoer: [...(kopf.zubehoer ?? [])],
     zubehoerHinweis: ZUBEHOER_KOSTEN_HINWEIS,
+    bauphysik: bauphysikJson(kopf.bauphysik ?? []),
   };
 }
 

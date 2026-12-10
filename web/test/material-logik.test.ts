@@ -1,8 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { INST_HEIZKREIS, INST_LEITUNG, INST_PUNKT, type AuswertungsZeile, type InstElement } from "../../shared/installation/index.ts";
-import type { Material } from "../../shared/library.ts";
-import { berechneKosten, berechneMengen, CSV_BOM, zubehoerZeilen, type MengenFlaeche } from "../../shared/mengen/index.ts";
+import type { Aufbau, Material } from "../../shared/library.ts";
+import {
+  bauphysikZeilen,
+  berechneKosten,
+  berechneMengen,
+  berechneZubehoer,
+  berechneZubehoerKosten,
+  CSV_BOM,
+  summiereZubehoer,
+  zubehoerZeilen,
+  type MengenFlaeche,
+} from "../../shared/mengen/index.ts";
 import {
   ALLES,
   alleWaehlen,
@@ -448,6 +458,96 @@ test("Export mit Zubehör aus Verlegeregeln: eigener CSV-Block vor der Installat
   assert.match(j.zubehoerHinweis, /zählt nicht in die Kosten/);
   assert.equal(j.summe_eur, listeJson(k, [], kopf).summe_eur);
   assert.deepEqual(listeJson(k, [], kopf).zubehoer, []);
+});
+
+test("Export: Zubehör mit zugeordnetem Material zählt in Liste und Summe; Bauphysik je Aufbau als eigener Abschnitt", () => {
+  const { k, m } = rechne();
+  // Schichten: Testbahn 30 m² × 2 €/m² = 60 €.
+  assert.equal(k.summe, 60);
+  // Zubehör: 0,5 m²/m² × 8 m² = 4 m² Testbahn; 4 m² × 2 €/m² = 8 €. Summe 60 + 8 = 68 €.
+  const posten = berechneZubehoer([
+    {
+      flaecheId: "f1",
+      raumName: "Testraum",
+      flaechenName: "Boden",
+      netto_m2: 8,
+      umfang_m: 12,
+      schichtIndex: 1,
+      materialId: "t-platte",
+      materialName: "Testplatte",
+      regel: {
+        id: "vr-t",
+        hersteller: "Testhersteller",
+        produkt: "Testplatte",
+        anwendung: "boden",
+        zubehoer: [
+          { name: "Testunterlage", art: "unterlage", verbrauch: { wert: 0.5, einheit: "m²/m²" }, material_id: "t-bahn" },
+          { name: "Testkleber", art: "kleber", verbrauch: { wert: 0.5, einheit: "kg/m²" } },
+        ],
+        belege: [],
+      },
+      plan: null,
+    },
+  ]);
+  const zub = summiereZubehoer(posten);
+  const zk = berechneZubehoerKosten(posten, materialVon, new Set(k.zeilen.map((z) => z.materialId)));
+  assert.equal(zk.zeilen.length, 1);
+  assert.equal(zk.summe, 8);
+  assert.equal(zk.zeilen[0]!.auchAlsSchicht, true);
+
+  // Bauphysik: 10 mm / 0,5 W/(m·K) = 0,02 m²K/W; R_T = 0,17 + 0,02 + 0,04 = 0,23; U = 1/0,23 = 4,3478… → 4,348.
+  const L = testmaterial({ id: "t-l", name: "Testschicht", lambda_w_mk: 0.5 });
+  const aufbau: Aufbau = { id: "ab-t", name: "Testaufbau", flaechenart: "boden", schichten: [{ materialId: "t-l", dicke_mm: 10 }], hinweis: null };
+  const ohne: Aufbau = { id: "ab-o", name: "Testaufbau ohne Lambda", flaechenart: "wand", schichten: [{ materialId: "t-platte", dicke_mm: 10 }], hinweis: null };
+  const bauphysik = bauphysikZeilen(
+    [
+      { aufbau, flaechen: [{ raumName: "Testraum a", name: "boden", art: "boden", netto_m2: 10 }] },
+      { aufbau: ohne, flaechen: [{ raumName: "Testraum a", name: "wand", art: "wand", netto_m2: 10 }] },
+    ],
+    (id) => (id === "t-l" ? L : materialVon(id)),
+  );
+
+  const csv = listeCsv(k, [zeile({ menge: 4 })], zub, { zubehoerKosten: zk, bauphysik });
+  const z = csv.split("\r\n");
+  // Zubehör-Position als eigene, gekennzeichnete Zeile in der Materialliste – neben der Schicht-Zeile desselben Materials.
+  assert.ok(z.includes("Testbahn;Zubehör;Testraum · Boden;;;;;4,00;m²;Zubehör aus Verlegeregel Testhersteller Testplatte (Boden): Testunterlage;2,00;€/m²;8,00;;Testraum · Boden: 0,5 m² je m² × 8 m² Nettofläche = 4 m² | dasselbe Material steht auch als Schicht in der Liste (eigene Zeile, nicht addiert)"));
+  assert.equal(z.filter((x) => x.startsWith("Testbahn;")).length, 2);
+  assert.ok(z.includes("Summe (nur Zeilen mit Kosten);;;;;;;;;;;;68,00;;"));
+  assert.ok(z.includes("davon Zubehör aus Verlegeregeln;;;;;;;;;;;;8,00;;"));
+  // Zubehör-Block: wo es zählt.
+  assert.ok(z.find((x) => x.startsWith("Testunterlage;"))!.endsWith(";als Zubehör-Zeile in der Materialliste"));
+  assert.ok(z.find((x) => x.startsWith("Testkleber;"))!.endsWith(";nicht in den Kosten"));
+  // Reihenfolge der Blöcke: Material, Zubehör, Installation, Bauphysik – ein BOM.
+  const iZub = csv.indexOf("\r\n\r\nZubehör aus Verlegeregeln (ohne Preise)\r\n");
+  const iInst = csv.indexOf("\r\n\r\nInstallation (ohne Preise)\r\n");
+  const iBau = csv.indexOf("\r\n\r\nBauphysik je Aufbau (U-Wert und Kennzahlen)\r\n");
+  assert.ok(iZub > 0 && iInst > iZub && iBau > iInst);
+  assert.equal(csv.split(CSV_BOM).length, 2);
+  assert.ok(csv.includes('\r\n"Überschlägige Berechnung zur Planung, kein Nachweis; Kennwerte teils aus Sekundärquellen – vor Verwendung fachlich prüfen."\r\n'));
+  assert.ok(z.includes("Testaufbau;Boden;Testraum a · boden;10,00;10,0;abwärts (Vorbelegung aus der Flächenart);0,17;0,04;0,230;4,348;;;;;sd: 1 Schicht ohne Diffusionswert – nicht mitgerechnet. | Masse: 1 Schicht ohne Rohdichte – nicht mitgerechnet. | Wärmespeicherfähigkeit: 1 Schicht ohne Rohdichte oder spezifische Wärmekapazität – nicht mitgerechnet."));
+  assert.ok(z.find((x) => x.startsWith("Testaufbau ohne Lambda;"))!.includes(";kein U-Wert;"));
+  assert.ok(z.find((x) => x.startsWith("Testaufbau ohne Lambda;"))!.includes("Fehler: Schicht 1 „Testplatte“: kein λ und kein eigener R-Wert hinterlegt – kein U-Wert."));
+  // Ohne Zusatz bleibt die Datei wie bisher.
+  assert.equal(listeCsv(k, [], zub, {}), listeCsv(k, [], zub));
+
+  const kopf = { exportiertAm: "2000-01-01T00:00:00.000Z", projekt: null, speicherstand: null, ohneAufbau: m.ohneAufbau };
+  const j = listeJson(k, [], { ...kopf, zubehoer: zub, zubehoerKosten: zk, bauphysik });
+  assert.equal(j.summe_eur, 68);
+  assert.equal(j.summeSchichten_eur, 60);
+  assert.equal(j.summeZubehoer_eur, 8);
+  assert.equal(j.zubehoerPositionen.length, 1);
+  assert.equal(j.zubehoerPositionen[0]!.kennzeichnung, "Zubehör aus Verlegeregel Testhersteller Testplatte (Boden): Testunterlage");
+  assert.equal(j.bauphysik.hinweis, "Überschlägige Berechnung zur Planung, kein Nachweis; Kennwerte teils aus Sekundärquellen – vor Verwendung fachlich prüfen.");
+  assert.equal(j.bauphysik.aufbauten.length, 2);
+  assert.ok(Math.abs(j.bauphysik.aufbauten[0]!.u_w_m2k! - 1 / 0.23) < 1e-9);
+  assert.deepEqual(j.bauphysik.aufbauten[0]!.verwendet, ["Testraum a · boden"]);
+  assert.equal(j.bauphysik.aufbauten[1]!.u_w_m2k, null);
+  // Ohne Angaben: leerer Abschnitt mit Hinweis, Summe nur aus den Schichten.
+  const leer = listeJson(k, [], kopf);
+  assert.deepEqual(leer.bauphysik.aufbauten, []);
+  assert.deepEqual(leer.zubehoerPositionen, []);
+  assert.equal(leer.summe_eur, 60);
+  assert.doesNotThrow(() => JSON.stringify(j));
 });
 
 test("plattenKennzeichen: ohne Verlegeplan sichtbar, mit Plan gekaufte Fläche und Netto", () => {

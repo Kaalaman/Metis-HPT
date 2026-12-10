@@ -35,7 +35,10 @@ export function Rechts() {
     return (
       <P art="Material" titel="Nichts ausgewählt" aktionen={<Export />}>
         <Klein>Klicke in der Tabelle auf ein Material. Hier steht dann, woher jede Menge kommt und in welchen Räumen es liegt.</Klein>
-        <Klein>Der Export enthält die Materialliste und – als zweiten Block – die Installation.</Klein>
+        <Klein>
+          Der Export enthält die Materialliste (mit dem Zubehör aus Verlegeregeln, dem ein Material zugeordnet ist), das Zubehör mit Rechenweg, die Installation und je
+          verwendetem Aufbau die Bauphysik (U-Wert, sd, Masse, Wärmespeicherfähigkeit).
+        </Klein>
       </P>
     );
   }

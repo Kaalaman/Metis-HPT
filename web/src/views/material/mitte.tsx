@@ -1,12 +1,27 @@
 import { GEWERKE } from "../../../../shared/installation/index.ts";
 import { VERLEGEART_NAME } from "../../../../shared/library.ts";
-import { EINHEIT_NAME, mengeText, ZUBEHOER_KOSTEN_HINWEIS, ZUBEHOER_TITEL, zubehoerGruende, zubehoerMengeText, type KostenZeile, type ZubehoerZeile } from "../../../../shared/mengen/index.ts";
+import {
+  EINHEIT_NAME,
+  mengeText,
+  ZUBEHOER_KOSTEN_HINWEIS,
+  ZUBEHOER_TITEL,
+  ZUBEHOER_VERLEGEART_TEXT,
+  ZUBEHOER_ZUORDNEN_HINWEIS,
+  zubehoerGruende,
+  zubehoerKostenHinweise,
+  zubehoerMengeText,
+  type KostenZeile,
+  type ZubehoerKostenMenge,
+  type ZubehoerKostenZeile,
+  type ZubehoerZeile,
+} from "../../../../shared/mengen/index.ts";
 import { anzahl, fmt, Klein, Knopf, ZahlEingabe } from "../../ui/index.ts";
 import {
   aendereAuswahl,
   exportiere,
   exportMoeglich,
   flaechenGewaehlt,
+  gesamt,
   gewaehltesMaterial,
   gewerkBloecke,
   hatInstallation,
@@ -16,6 +31,7 @@ import {
   raeume,
   raeumeGewaehlt,
   zubehoer,
+  zubehoerKosten,
 } from "./daten.ts";
 import { bedarf, instMengeText, nichtGerechnetTexte, ohneKostenText, plattenKennzeichen, setzeVerschnitt, VERSCHNITT_QUELLE_TEXT, weitereMengen } from "./logik.ts";
 import { bibliothekStand, materialVon } from "./quelle.ts";
@@ -24,6 +40,8 @@ import { bibliothekStand, materialVon } from "./quelle.ts";
 
 function Kennzahlen() {
   const k = kosten.value;
+  const g = gesamt.value;
+  const zub = zubehoerKosten.value.zeilen.length;
   return (
     <div class="card stats mat-k">
       <div>
@@ -40,20 +58,24 @@ function Kennzahlen() {
       </div>
       <div>
         <h3>Materialien</h3>
-        <b>{k.zeilen.length}</b>
+        <b>
+          {k.zeilen.length}
+          {zub > 0 ? <small> + {zub} Zubehör</small> : null}
+        </b>
       </div>
       <div>
         <h3>Kosten, nur Materialpreise</h3>
         <b>
-          {k.mitKosten > 0 ? (
+          {g.mitKosten > 0 ? (
             <>
-              {fmt(k.summe, 2)} <small>€</small>
+              {fmt(g.summe, 2)} <small>€</small>
             </>
           ) : (
             <small>keine Preise</small>
           )}
         </b>
-        {k.ohneKosten > 0 ? <p class="cap">{anzahl(k.ohneKosten, "Zeile", "Zeilen")} ohne Kosten</p> : null}
+        {g.summeZubehoer > 0 ? <p class="cap">davon Zubehör aus Verlegeregeln {fmt(g.summeZubehoer, 2)} €</p> : null}
+        {g.ohneKosten > 0 ? <p class="cap">{anzahl(g.ohneKosten, "Zeile", "Zeilen")} ohne Kosten</p> : null}
       </div>
     </div>
   );
@@ -153,8 +175,70 @@ function ZahlEingabeVs(p: { id: string; wert: number; name: string }) {
   );
 }
 
+/** "12 Stück", "1,80 kg", "0,125 m³" – Menge einer Zubehör-Position. */
+function zubMenge(m: Pick<ZubehoerKostenMenge, "einheit" | "wert">): string {
+  return `${fmt(m.wert, m.einheit === "stueck" ? 0 : m.einheit === "m3" ? 3 : 2)} ${EINHEIT_NAME[m.einheit]}`;
+}
+
+/** Zubehör aus einer Verlegeregel mit zugeordnetem Material: eigene Zeile der Materialliste (nicht anklickbar). */
+function ZubehoerPosition(p: { x: ZubehoerKostenZeile }) {
+  const x = p.x;
+  const weitere = x.mengen.filter((m) => m.einheit !== x.einheit);
+  const hinweise = zubehoerKostenHinweise(x);
+  return (
+    <tr class="mat-zub">
+      <td class="mat-name">
+        {x.name}
+        <div class="mat-grund">{x.kennzeichnung}</div>
+        {x.bekannt ? null : <div class="mat-fehlt">fehlt in der Bibliothek</div>}
+      </td>
+      <td>{ZUBEHOER_VERLEGEART_TEXT}</td>
+      <td class="r">
+        <span class="cap">–</span>
+        <div class="mat-grund">{x.flaechen.join(", ")}</div>
+      </td>
+      <td class="r">
+        <span class="cap">–</span>
+      </td>
+      <td class="r">
+        {x.menge != null && x.einheit ? zubMenge({ einheit: x.einheit, wert: x.menge }) : <span class="mat-fehlt">nicht gerechnet</span>}
+        {x.teils ? <div class="mat-fehlt">nur ein Teil der Flächen</div> : null}
+      </td>
+      <td class="mat-mehr">
+        <div class="mat-zeilen">
+          {weitere.map((m) => (
+            <span key={m.einheit}>{zubMenge(m)}</span>
+          ))}
+          {x.nichtLesbar.length > 0
+            ? x.zubehoerMengen
+                .filter((m) => x.nichtLesbar.includes(m.einheit))
+                .map((m) => <span key={"n" + m.einheit}>{zubehoerMengeText(m)}</span>)
+            : null}
+          {hinweise.map((h, i) => (
+            <span key={"h" + i} class="mat-grund">
+              {h}
+            </span>
+          ))}
+        </div>
+      </td>
+      <td class="r">
+        {x.preis != null ? (
+          <>
+            {fmt(x.preis, 2)} <span class="cap">{x.preisEinheit ?? "ohne Einheit"}</span>
+          </>
+        ) : (
+          <span class="mat-fehlt">kein Preis</span>
+        )}
+      </td>
+      <td class="r">{x.kosten != null ? `${fmt(x.kosten, 2)} €` : <span class="mat-fehlt">{x.statusText || "keine Kosten"}</span>}</td>
+    </tr>
+  );
+}
+
 function MaterialTabelle() {
   const k = kosten.value;
+  const zk = zubehoerKosten.value;
+  const g = gesamt.value;
   return (
     <div class="card mat-k">
       <div class="ctx">
@@ -181,20 +265,34 @@ function MaterialTabelle() {
             {k.zeilen.map((z) => (
               <Zeile key={z.materialId} z={z} />
             ))}
+            {zk.zeilen.length > 0 ? (
+              <tr class="mat-gruppe">
+                <td colSpan={8}>
+                  {ZUBEHOER_TITEL} – mit zugeordnetem Material
+                  <span class="cap"> · eigene Zeilen, in der Summe enthalten, soweit Menge und Preis vorliegen</span>
+                </td>
+              </tr>
+            ) : null}
+            {zk.zeilen.map((x) => (
+              <ZubehoerPosition key={"zub:" + x.schluessel} x={x} />
+            ))}
           </tbody>
           <tfoot>
             <tr>
-              <td colSpan={7}>Summe, nur Materialpreise ({anzahl(k.mitKosten, "Zeile", "Zeilen")} mit Kosten)</td>
-              <td class="r">{k.mitKosten > 0 ? `${fmt(k.summe, 2)} €` : "–"}</td>
+              <td colSpan={7}>
+                Summe, nur Materialpreise ({anzahl(g.mitKosten, "Zeile", "Zeilen")} mit Kosten
+                {zk.zeilen.length > 0 ? `; Schichten ${fmt(g.summeSchichten, 2)} € + Zubehör ${fmt(g.summeZubehoer, 2)} €` : ""})
+              </td>
+              <td class="r">{g.mitKosten > 0 ? `${fmt(g.summe, 2)} €` : "–"}</td>
             </tr>
             <tr>
               <td colSpan={7}>
                 Zeilen ohne Kosten – in der Summe nicht enthalten
-                {k.ohneKosten > 0
-                  ? ` (kein Preis: ${k.keinPreis}, Einheit passt nicht: ${k.einheitPasstNicht}, Menge fehlt: ${k.mengeFehlt})`
+                {g.ohneKosten > 0
+                  ? ` (kein Preis: ${g.keinPreis}, Einheit passt nicht: ${g.einheitPasstNicht}, Menge fehlt: ${g.mengeFehlt})`
                   : ""}
               </td>
-              <td class="r">{k.ohneKosten}</td>
+              <td class="r">{g.ohneKosten}</td>
             </tr>
           </tfoot>
         </table>
@@ -203,7 +301,7 @@ function MaterialTabelle() {
   );
 }
 
-function ZubehoerZeileAnzeige(p: { z: ZubehoerZeile }) {
+function ZubehoerZeileAnzeige(p: { z: ZubehoerZeile; alsPosition: boolean }) {
   const z = p.z;
   const gruende = zubehoerGruende(z);
   const zugeordnet = z.zugeordnetesMaterialId ? (materialVon(z.zugeordnetesMaterialId)?.name ?? z.zugeordnetesMaterialId) : null;
@@ -248,10 +346,12 @@ function ZubehoerZeileAnzeige(p: { z: ZubehoerZeile }) {
           ))}
           <span class="mat-grund">{z.herkunft}</span>
           {z.inMaterialliste ? (
-            <span class="mat-grund">Zählt als „{zugeordnet}“ in der Materialliste oben (dort mit Kosten) – hier nicht noch einmal.</span>
-          ) : zugeordnet ? (
-            <span class="mat-grund">Dem Material „{zugeordnet}“ zugeordnet; in der Materialliste zählen bisher nur Leisten aus dem Verlegeplan.</span>
+            <span class="mat-grund">Zählt über die Zeile des Materials „{zugeordnet}“ in der Materialliste oben (dort mit Kosten) – hier nicht noch einmal.</span>
           ) : null}
+          {p.alsPosition ? (
+            <span class="mat-grund">Dem Material „{zugeordnet}“ zugeordnet: steht oben in der Materialliste als eigene Zeile „Zubehör aus Verlegeregel …“ mit Preis und Kosten.</span>
+          ) : null}
+          {zugeordnet ? null : <span class="mat-grund">Kein Material zugeordnet – zählt nicht in Mengen und Kosten. {ZUBEHOER_ZUORDNEN_HINWEIS}.</span>}
         </div>
       </td>
     </tr>
@@ -263,12 +363,13 @@ function Zubehoer() {
   const zeilen = zubehoer.value;
   if (zeilen.length === 0) return null;
   const offen = zeilen.filter((z) => z.status !== "berechnet").length;
+  const positionen = new Set(zubehoerKosten.value.zeilen.map((x) => x.schluessel));
   return (
     <div class="card mat-k">
       <div class="ctx">
         <h2>{ZUBEHOER_TITEL}</h2>
         <span class="cap">
-          Summe über die gewählten Flächen · ohne Preise{offen > 0 ? ` · ${anzahl(offen, "Zeile", "Zeilen")} nicht oder nur teils berechnet` : ""}
+          Summe über die gewählten Flächen · Mengen mit Rechenweg; Preise stehen in der Materialliste{offen > 0 ? ` · ${anzahl(offen, "Zeile", "Zeilen")} nicht oder nur teils berechnet` : ""}
         </span>
       </div>
       <div class="tw">
@@ -284,7 +385,7 @@ function Zubehoer() {
           </thead>
           <tbody>
             {zeilen.map((z) => (
-              <ZubehoerZeileAnzeige key={z.schluessel} z={z} />
+              <ZubehoerZeileAnzeige key={z.schluessel} z={z} alsPosition={positionen.has(z.schluessel)} />
             ))}
           </tbody>
         </table>
@@ -427,7 +528,7 @@ export function Mitte() {
             <span>Summe über die links angekreuzten Flächen</span>
           </div>
           <span class="cap" style="display:flex;gap:6px">
-            <Knopf klein disabled={!exportMoeglich.value} onClick={() => exportiere("csv")} title="Materialliste und Installation als eine CSV-Datei für Excel">
+            <Knopf klein disabled={!exportMoeglich.value} onClick={() => exportiere("csv")} title="Materialliste, Zubehör, Installation und Bauphysik je Aufbau als eine CSV-Datei für Excel">
               CSV
             </Knopf>
             <Knopf klein disabled={!exportMoeglich.value} onClick={() => exportiere("json")}>
