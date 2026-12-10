@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.26.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Verlegeplan: Breite der ersten Reihe wird gemerkt",
+        "beschreibung": "Mit „Schmale Streifen vermeiden“ probiert der Verlegeplan viele Breiten der ersten Reihe durch; in ungünstigen Flächen (z. B. schräge Wände mit dreieckiger Aussparung) dauerte das Öffnen bis zu 30 Sekunden. Die gefundene Breite wird jetzt mit einem Schlüssel aus Fläche und Einstellungen im Verlegeplan gespeichert. Beim nächsten Öffnen – auch für Mengen und Materialübersicht – entfällt die Suche, solange Fläche und Einstellungen gleich sind; ändert sich etwas, wird neu gesucht und überschrieben. Gemessen am Esszimmer-Boden mit STEICOfloor: erstes Öffnen 17 s, danach 3,4 s, gleiches Ergebnis.",
+        "art": "geaendert",
+        "link": null
+      },
+      {
+        "titel": "Verlegeplan: schnellere Wegsuche über alle Reihen",
+        "beschreibung": "Gehen die Reihen nicht Reihe für Reihe regelkonform auf, sucht der Verlegeplan den günstigsten Weg über alle Reihen. Diese Suche prüft die Vorreihen jetzt nach Kosten geordnet und hört auf, sobald keine mehr gewinnen kann; das Ergebnis ist bitgleich, im Esszimmer-Beispiel spart das rund ein Viertel der Rechenzeit.",
+        "art": "geaendert",
+        "link": null
+      }
+    ]
+  },
+  {
     "version": "0.25.0",
     "datum": "2026-12-10",
     "eintraege": [

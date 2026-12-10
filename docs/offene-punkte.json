@@ -269,6 +269,15 @@
     "seit_version": "0.10.0"
   },
   {
+    "id": "verlegeplan-erste-reihe-gemerkt",
+    "titel": "Verlegeplan: gemerkte Breite der ersten Reihe und erstes Öffnen",
+    "art": "pruefen",
+    "bereich": "Verlegeplan",
+    "beschreibung": "Mit „Schmale Streifen vermeiden“ speichert der Verlegeplan die gefundene Breite der ersten Reihe (ersteReihe_auto im Plan) und nutzt sie, solange Fläche und Einstellungen gleich sind. Im Browser nur am Esszimmer-Boden (STEICOfloor) geprüft: erstes Öffnen 17 s, nach Neuladen 3,4 s, gleiches Ergebnis. Noch nicht geprüft: nach Ändern der Fläche oder einer Einstellung wird neu gesucht; zwei Personen gleichzeitig im selben Plan. Grenzen: Gespeichert wird nur beim Öffnen in „Räume“; Mengen und Materialübersicht nutzen eine gespeicherte Breite, suchen bei fehlender aber selbst (lange). Beim ersten Öffnen steht die Seite weiter so lange still, bis die Suche fertig ist; auch danach bleiben einige Sekunden für die Optimierung.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.26.0"
+  },
+  {
     "id": "verlegeplan-voreinstellungen-planer",
     "titel": "Eigene Voreinstellungen im Verlegeplan: Werte ohne Herstellerbeleg",
     "art": "offen",

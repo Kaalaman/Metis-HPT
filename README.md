@@ -55,7 +55,8 @@ Nach den ersten Tests ergänzt:
 - Eine an der Wand eingetragene eigene Höhe gilt überall (Vorrang: Wandhöhe > Raumhöhe/Dachschräge > Geschosshöhe).
 - Verlegeplan für Platten mit zwei Verfahren: „Reihen mit Versatz“ (Mindestversatz, Reststücke, Optimierung,
   Leisten; übernommen aus dem früheren eigenen Planer `planer.html` und für rechtwinklige Fälle per Vergleichstest gegen feste Werte des Originals geprüft (`shared/verlegeplan/system/testdaten/original.json`; die Datei selbst ist seit 0.11.2 nicht mehr im Repo); schräge Kanten und Teilhindernisse werden mit der echten Schnittfläche gerechnet,
-  Kern in `shared/verlegeplan/system/`) und das bisherige „Einfache Raster“.
+  Kern in `shared/verlegeplan/system/`) und das bisherige „Einfache Raster“. Mit „Schmale Streifen vermeiden“
+  wird die gesuchte Breite der ersten Reihe im Plan gemerkt, damit das Öffnen nicht jedes Mal neu sucht.
 - Verlegeregeln als eigener Datensatz (`shared/verlegeregeln.ts`, Seed `server/seed/verlegeregeln.json`, falls
   vorhanden): Anzeige in der Bibliothek, Vorbelegung im Verlegeplan mit Herkunft je Wert, Zubehör in der
   Materialübersicht. Die wählbaren „eigenen Voreinstellungen“ im Verlegeplan sind eigene Einstellungen, keine

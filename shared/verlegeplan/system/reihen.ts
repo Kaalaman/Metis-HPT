@@ -268,20 +268,31 @@ export function legeReihen(rows: readonly Reihe[], L: number, g: number, minPiec
     );
     const nc = new Float64Array(C);
     const bk = new Int32Array(C);
+    // Vorgänger nach Kosten aufsteigend (bei Gleichstand nach Index). Gesucht ist je Zustand der
+    // Vorgänger mit den kleinsten Gesamtkosten, bei Gleichstand der mit dem kleinsten Index –
+    // genau das, was die Suche über alle Vorgänger in Index-Reihenfolge liefert. Da Verstöße
+    // nur Kosten hinzufügen, kann kein Vorgänger mit höheren Kosten als dem bisher besten
+    // gewinnen: Die Suche endet dort. Das spart den Großteil der Versatzprüfungen.
+    let ord: Int32Array | null = null;
+    if (cost) {
+      const cv = cost;
+      ord = Int32Array.from({ length: C }, (_, k) => k).sort((x, y) => cv[x]! - cv[y]! || x - y);
+    }
     for (let j = 0; j < C; j++) {
       const r = st[i]![j]!;
-      if (!cost) {
+      if (!cost || !ord) {
         nc[j] = r.node;
         continue;
       }
       let b = Infinity;
       let bi = 0;
-      for (let k = 0; k < C; k++) {
+      for (let t = 0; t < C; t++) {
+        const k = ord[t]!;
+        if (cost[k]! > b) break;
         const c = cost[k]! + (r.joints.length ? 1000 * versatzVerstoesse(r, st[i - 1]![k]!, minOff) : 0);
-        if (c < b) {
+        if (c < b || (c === b && k < bi)) {
           b = c;
           bi = k;
-          if (c === 0) break;
         }
       }
       nc[j] = b + r.node;

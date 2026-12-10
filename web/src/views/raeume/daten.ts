@@ -11,6 +11,7 @@ import {
   raumElementOps,
   raumMitId,
   verwaisteRaeume,
+  gespeicherteErsteReihe,
   leseVerlegeplan,
   planRegelId,
   rechneVerlegeplan,
@@ -144,6 +145,22 @@ export const rechnung = computed<VerlegeRechnung | null>(() => {
   const s = schicht.value;
   if (!f || !s?.plan) return null;
   return rechneVerlegeplan(f, s.plan, s.material, { regel: regel.value, dicke_mm: s.schicht.dicke_mm });
+});
+
+// „Schmale Streifen vermeiden“ sucht die Breite der ersten Reihe über viele Probeläufe (in
+// ungünstigen Flächen viele Sekunden). Die gefundene Breite wird mit ihrem Schlüssel im Plan
+// gespeichert; beim nächsten Öffnen – auch in Mengen und Materialübersicht – entfällt die Suche.
+effect(() => {
+  const re = rechnung.value;
+  if (re?.art !== "system") return;
+  const e = re.verlegung.ergebnis;
+  if (e?.autoErsteReihe_mm == null || !e.autoErsteReiheSchluessel) return;
+  const f = flaeche.peek();
+  const s = schicht.peek();
+  if (!f || s?.plan?.art !== "platten") return;
+  const alt = gespeicherteErsteReihe(s.plan);
+  if (alt && alt.schluessel === e.autoErsteReiheSchluessel && alt.breite_mm === e.autoErsteReihe_mm) return;
+  speicherePlan(f, s.index, { ...s.plan, ersteReihe_auto: { schluessel: e.autoErsteReiheSchluessel, breite_mm: e.autoErsteReihe_mm } });
 });
 
 // ---------- Auswahl ----------

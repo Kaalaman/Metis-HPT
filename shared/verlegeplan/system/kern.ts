@@ -229,6 +229,12 @@ export interface SystemErgebnis {
   /** Automatisch gewählte erste Reihe (nur mit "Schmale Streifen vermeiden"). Original: autoRow */
   autoErsteReihe_mm?: number;
   /**
+   * Zur automatisch gewählten ersten Reihe: Schlüssel aus Geometrie und Einstellungen, für den
+   * sie gilt (Ergänzung zum Original). Mit Breite zusammen gespeichert, erspart er beim nächsten
+   * Mal die Suche (`SystemOptionen.ersteReihe`).
+   */
+  autoErsteReiheSchluessel?: string;
+  /**
    * Schnittlisten: Nummer, gerundetes Maß des Materialrechtecks und (Ergänzung) die Form mit
    * Maßen: "gerade", Schrägschnitt (beide Längen, Winkel), Ausklinkung (Maße, Lage).
    * Original: plateCuts, stripCuts
@@ -264,6 +270,12 @@ export interface SystemOptionen {
   schnell?: boolean;
   /** Nur für Tests: auch rechteckige Bänder über die echte Geometrie rechnen. */
   geometrieErzwingen?: boolean;
+  /**
+   * Früher gefundene Breite der ersten Reihe ("Schmale Streifen vermeiden") mit ihrem Schlüssel.
+   * Stimmt der Schlüssel mit Geometrie und Einstellungen überein, entfällt die Suche; sonst wird
+   * die Angabe nicht beachtet.
+   */
+  ersteReihe?: { schluessel: string; breite_mm: number } | null;
 }
 
 /** Prüfgrenzen, deren Quelle je Grenze abweichen kann (z. B. "Hersteller (Beleg 2)" neben einer eigenen Voreinstellung). */
@@ -860,10 +872,29 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
 const merkErsteReihe = new Map<string, number>();
 
 /**
+ * Kurzer Schlüssel für einen langen Text (53-Bit-Streuwert „cyrb53“, hexadezimal) mit
+ * Verfahrensstand vorne. Ändert sich die Suche nach der ersten Reihe so, dass gespeicherte
+ * Breiten nicht mehr gelten, wird der Stand erhöht.
+ */
+export function ersteReiheSchluessel(text: string): string {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return "1:" + (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+}
+
+/**
  * Wie `berechneSystem`; mit "Schmale Streifen vermeiden" wird die Breite der ersten Reihe so
  * gewählt, dass weder Randreihen noch Streifen an Stufen/Vorsprüngen schmaler als die
  * Mindest-Streifenbreite sind – unter den zulässigen Breiten die mit den wenigsten Platten
- * (Suche in 2-mm-Schritten). Ergebnis je Geometrie und Einstellung gemerkt.
+ * (Suche in 2-mm-Schritten). Ergebnis je Geometrie und Einstellung gemerkt; eine gespeicherte
+ * Breite mit passendem Schlüssel (`opt.ersteReihe`) erspart die Suche ganz.
  * Original: plan
  */
 export function planeSystem(raum: SystemRaum, p: SystemParameter, grenzen: PruefgrenzenMitQuellen | null = null, opt: SystemOptionen = {}): SystemErgebnis | SystemFehler {
@@ -872,7 +903,15 @@ export function planeSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pruef
   const key = JSON.stringify([raum.punkte.map((q) => [Math.round(q.x), Math.round(q.y)]), raum.hindernisse.map((o) => o.map((q) => [Math.round(q.x), Math.round(q.y)])), p]);
   const W = p.plattenbreite_mm;
   const at = (x: number): SystemParameter => ({ ...p, randreihenGleich: false, ersteReihe_mm: x });
+  const schluessel = ersteReiheSchluessel(key);
   let f = merkErsteReihe.get(key);
+  // Gespeicherte Breite (z. B. im Verlegeplan der App): gilt nur für genau diese Eingabe.
+  const gemerkt = opt.ersteReihe;
+  if (f == null && gemerkt && gemerkt.schluessel === schluessel && Number.isFinite(gemerkt.breite_mm)) {
+    f = gemerkt.breite_mm;
+    if (merkErsteReihe.size > 60) merkErsteReihe.delete(merkErsteReihe.keys().next().value!);
+    merkErsteReihe.set(key, f);
+  }
   if (f == null) {
     if (opt.schnell) return berechneSystem(raum, p, grenzen, opt);
     const cand: { x: number; m: number; n: number }[] = [];
@@ -902,6 +941,7 @@ export function planeSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pruef
   const r = berechneSystem(raum, at(f), grenzen, opt);
   if (r.ok) {
     r.autoErsteReihe_mm = f;
+    r.autoErsteReiheSchluessel = schluessel;
     if (r.schmalster.m < lim - EPS) r.hinweise.push("Mindest-Streifenbreite " + lim + " mm nicht erreichbar: schmalster Streifen " + Math.round(r.schmalster.m) + " mm (" + r.schmalster.was + ").");
   }
   return r;

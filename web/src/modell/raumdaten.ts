@@ -655,6 +655,13 @@ export type VerlegeplanGespeichert =
        * (von +x nach +y, fehlend = 0). Das Raster nimmt `einstellungen.winkel_grad`.
        */
       drehung_grad?: number;
+      /**
+       * Nur Verfahren "system" mit „Schmale Streifen vermeiden“: zuletzt gefundene Breite der
+       * ersten Reihe (mm) und der Schlüssel aus Fläche und Einstellungen, für den sie gilt.
+       * Zwischenspeicher, kein Teil der Planung: Passt der Schlüssel, entfällt die lange Suche;
+       * passt er nicht mehr, wird neu gesucht und überschrieben (`views/raeume/daten.ts`).
+       */
+      ersteReihe_auto?: { schluessel: string; breite_mm: number };
     }
   | { art: "lattung"; materialId: string; achsQuelle: "vorschlag" | "eigen"; einstellungen: LattungEinstellungen };
 
@@ -725,6 +732,14 @@ export function planRegelId(plan: VerlegeplanGespeichert | null | undefined): st
   return plan?.art === "platten" && typeof plan.regelId === "string" && plan.regelId !== "" ? plan.regelId : null;
 }
 
+/** Gespeicherte Breite der ersten Reihe eines System-Plans, wenn sie gültig aussieht; sonst null. */
+export function gespeicherteErsteReihe(plan: VerlegeplanGespeichert | null | undefined): { schluessel: string; breite_mm: number } | null {
+  if (plan?.art !== "platten") return null;
+  const e = plan.ersteReihe_auto as unknown;
+  if (!istObjekt(e) || typeof e.schluessel !== "string" || typeof e.breite_mm !== "number" || !Number.isFinite(e.breite_mm) || e.breite_mm <= 0) return null;
+  return { schluessel: e.schluessel, breite_mm: e.breite_mm };
+}
+
 /** Wirksame Parameter eines System-Plans (Regel + Voreinstellung + eigene Eingaben). */
 export function systemVorgaben(plan: Extract<VerlegeplanGespeichert, { art: "platten" }>, material: Material | undefined, zusatz: VerlegeZusatz = {}): SystemVorgaben {
   // Die gespeicherte Regel-Kennung geht mit: Gibt es den Satz nicht mehr, meldet der Plan das (`vorgaben.meldungen`).
@@ -745,7 +760,7 @@ export function rechneVerlegeplan(
   const f = { punkte: flaeche.polygon, aussparungen: flaeche.aussparungen };
   if (plan.art === "platten" && plan.verfahren === "system") {
     const vorgaben = systemVorgaben(plan, material, zusatz);
-    const verlegung = berechneSystemVerlegung(f, vorgaben.parameter, vorgaben.grenzen, { schnell: zusatz.schnell, drehung_grad: plan.drehung_grad ?? 0 });
+    const verlegung = berechneSystemVerlegung(f, vorgaben.parameter, vorgaben.grenzen, { schnell: zusatz.schnell, drehung_grad: plan.drehung_grad ?? 0, ersteReihe: gespeicherteErsteReihe(plan) });
     return {
       art: "system",
       einstellungen: plan.einstellungen,
