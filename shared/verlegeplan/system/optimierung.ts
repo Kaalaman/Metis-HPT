@@ -43,15 +43,30 @@ export function optimiere(
   if (gemerkt) return build(gemerkt);
   if (schnell) return init;
   const mains = rows.map((reihe) => hauptAbschnitt(reihe.segs));
-  const score = (st: readonly ReihenLage[]): number => {
-    let v = 0;
-    for (let i = 0; i < n; i++) v += versatzVerstoesse(st[i]!, st[i - 1], minOff) * 1000 + st[i]!.short * 100;
-    return v + cost(st.map((r) => r.pieces));
+  // Versatzverstöße je Reihe (zur Vorreihe) und Regelteil der Bewertung werden mitgeführt:
+  // Ändert sich Reihe i, ändern sich nur die Verstöße von Reihe i und i + 1. Alle Teile sind
+  // ganze Zahlen, die Summe ist deshalb genau die vollständig neu gerechnete.
+  const off: number[] = new Array<number>(n).fill(0);
+  let regel = 0;
+  const score = (st: readonly ReihenLage[]): number => regel + cost(st.map((r) => r.pieces));
+  // Reihen je Phase merken: dieselbe Phase einer Reihe ergibt immer dieselben Stücke.
+  const gelegt: Map<number, ReihenLage>[] = rows.map(() => new Map());
+  const lege = (i: number, ph: number): ReihenLage => {
+    let r = gelegt[i]!.get(ph);
+    if (!r) {
+      r = reiheMitPhase(rows[i]!, ph, L, P, minPiece);
+      gelegt[i]!.set(ph, r);
+    }
+    return r;
   };
   // Linearer Kongruenzgenerator mit festem Startwert.
   let seed = 987654321;
   const rnd = (): number => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const cur = build(init.map((r) => r.phase));
+  for (let i = 0; i < n; i++) {
+    off[i] = versatzVerstoesse(cur[i]!, cur[i - 1], minOff);
+    regel += off[i]! * 1000 + cur[i]!.short * 100;
+  }
   const s0 = score(cur);
   const IT = Math.min(12000, 1500 * n);
   let cs = s0;
@@ -75,8 +90,17 @@ export function optimiere(
       } else continue;
     } else if (u < 0.75) ph = m[0] - Math.floor(rnd() * P);
     else ph = old.phase + Math.round((rnd() - 0.5) * 120);
-    const r = reiheMitPhase(rows[i]!, ph, L, P, minPiece);
+    const r = lege(i, ph);
     cur[i] = r;
+    const regelAlt = regel;
+    const offI = off[i]!;
+    const offN = i + 1 < n ? off[i + 1]! : 0;
+    off[i] = versatzVerstoesse(r, cur[i - 1], minOff);
+    regel += (off[i]! - offI) * 1000 + (r.short - old.short) * 100;
+    if (i + 1 < n) {
+      off[i + 1] = versatzVerstoesse(cur[i + 1]!, r, minOff);
+      regel += (off[i + 1]! - offN) * 1000;
+    }
     const c2 = score(cur);
     const T = 0.8 * (1 - it / IT);
     if (c2 <= cs || rnd() < Math.exp((cs - c2) / Math.max(T, 0.02))) {
@@ -85,7 +109,12 @@ export function optimiere(
         bs = c2;
         best = cur.map((q) => q.phase);
       }
-    } else cur[i] = old;
+    } else {
+      cur[i] = old;
+      regel = regelAlt;
+      off[i] = offI;
+      if (i + 1 < n) off[i + 1] = offN;
+    }
   }
   const ph = bs < s0 ? best : init.map((r) => r.phase);
   if (merk.size > 80) merk.delete(merk.keys().next().value!);

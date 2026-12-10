@@ -159,8 +159,17 @@ export function platziereEcht(echt: EchteReihe, phase: number, L: number, P: num
 
 /** Anzahl der Stöße, die näher als minOff an einem Stoß der Vorreihe liegen. Original: offCount */
 export function versatzVerstoesse(r: Pick<ReihenLage, "joints">, prev: Pick<ReihenLage, "joints"> | null | undefined, minOff: number): number {
+  if (!prev) return 0;
+  // Schleifen statt some() mit Funktion: wird in der Optimierung sehr oft aufgerufen. Gleiches Ergebnis.
+  const q = prev.joints;
+  const t = minOff - EPS;
   let n = 0;
-  if (prev && prev.joints.length) for (const j of r.joints) if (prev.joints.some((q) => Math.abs(q - j) < minOff - EPS)) n++;
+  for (const j of r.joints)
+    for (let k = 0; k < q.length; k++)
+      if (Math.abs(q[k]! - j) < t) {
+        n++;
+        break;
+      }
   return n;
 }
 

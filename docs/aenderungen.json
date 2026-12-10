@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.23.1",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Verlegeplan: Optimierung rechnet schneller",
+        "beschreibung": "Die Optimierung der Stoßlage rechnet bei gleichem Ergebnis deutlich schneller: Versatzverstöße werden nur für die geänderte Reihe und ihre Folgereihe neu gezählt, gelegte Reihen und Paarlängen schräg geschnittener Stücke werden je Phase gemerkt, und die Suche nach einem passenden Reststück ist bei geraden Stücken eine binäre Suche. Gemessen an 16 Fällen (4 Räume × 4 Varianten, Platte 1200 × 600 mm) etwa 1,9-mal so schnell, in einer Halle 12 × 9 m bis zu viermal (stumpfe Kante knapp doppelt); jedes Ergebnis ist bitgleich, die Vergleichstests mit dem Original bleiben unverändert grün.",
+        "art": "geaendert",
+        "link": null
+      }
+    ]
+  },
+  {
     "version": "0.23.0",
     "datum": "2026-12-10",
     "eintraege": [

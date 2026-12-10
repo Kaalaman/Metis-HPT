@@ -441,47 +441,108 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
   // Stückzahl einer Menge von Stücken (wie gruppierePlatten, nur gezählt) – Zielgröße der Optimierung.
   // Hinweis: Beidseitig geschnittene Stücke zählen hier je als eigene Platte, gruppierePlatten legt sie
   // dagegen in passende Reste (Verhalten des Originals).
-  const cnt = (ps: readonly ReihenStueck[]): number => {
-    if (!reuse) return ps.length;
+  // Die Optimierung ruft das tausendfach mit meist denselben Reihen auf (gleiche Phase → dasselbe
+  // Stück-Array, siehe optimierung.ts). Deshalb wird je Reihe gemerkt, was nur von ihr abhängt;
+  // Reihenfolge und Rechenweg bleiben wie oben beschrieben, das Ergebnis ist dasselbe.
+  type Aufteilung = { ganz: number; st: ReihenStueck[]; en: ReihenStueck[] };
+  const aufteilung = new WeakMap<readonly ReihenStueck[], Aufteilung>();
+  const teileAuf = (ps: readonly ReihenStueck[]): Aufteilung => {
+    let a = aufteilung.get(ps);
+    if (!a) {
+      a = { ganz: 0, st: [], en: [] };
+      for (const q of ps) {
+        if (q.cs === q.ce) a.ganz++;
+        else if (q.cs) a.st.push(q);
+        else a.en.push(q);
+      }
+      aufteilung.set(ps, a);
+    }
+    return a;
+  };
+  // Plattenlänge eines Paares je (Endstück, Anfangsstück) gemerkt – paarLaenge ist teuer.
+  const paarMerk = new WeakMap<ReihenStueck, Map<ReihenStueck, number>>();
+  const paarRM = (e: ReihenStueck, x: ReihenStueck): number => {
+    if (!e.geo || !x.geo) return e.len + x.len;
+    let m = paarMerk.get(e);
+    if (!m) paarMerk.set(e, (m = new Map()));
+    let v = m.get(x);
+    if (v === undefined) m.set(x, (v = paarR(e, x)));
+    return v;
+  };
+  // Stückzahl der Stücke mehrerer Reihen zusammen (in Reihenfolge der Reihen).
+  const cntReihen = (reihen: readonly (readonly ReihenStueck[])[]): number => {
     let n = 0;
+    for (const ps of reihen) n += reuse ? teileAuf(ps).ganz : ps.length;
+    if (!reuse) return n;
     const st: ReihenStueck[] = [];
     const en: ReihenStueck[] = [];
-    for (const q of ps) {
-      if (q.cs === q.ce) n++;
-      else if (q.cs) st.push(q);
-      else en.push(q);
+    for (const ps of reihen) {
+      const a = teileAuf(ps);
+      for (const q of a.st) st.push(q);
+      for (const q of a.en) en.push(q);
     }
     st.sort((x, y) => y.len - x.len);
     en.sort((x, y) => y.len - x.len);
+    let enGeo = 0;
+    for (const e of en) if (e.geo) enGeo++;
     for (const x of st) {
-      const i = en.findIndex((e) => paarR(e, x) + kerf <= L + EPS);
-      if (i >= 0) en.splice(i, 1);
+      let i = -1;
+      if (!x.geo || enGeo === 0) {
+        // Ohne echte Form ist die Paarlänge die Summe der Längen; sie wächst mit der Länge des
+        // Endstücks, und en ist absteigend sortiert: Die passenden bilden das Ende der Liste,
+        // das erste passende findet eine binäre Suche (dasselbe wie die Suche von vorn).
+        let lo = 0;
+        let hi = en.length;
+        while (lo < hi) {
+          const m = (lo + hi) >>> 1;
+          if (en[m]!.len + x.len + kerf <= L + EPS) hi = m;
+          else lo = m + 1;
+        }
+        if (lo < en.length) i = lo;
+      } else
+        for (let k = 0; k < en.length; k++)
+          if (paarRM(en[k]!, x) + kerf <= L + EPS) {
+            i = k;
+            break;
+          }
+      if (i >= 0) {
+        if (en[i]!.geo) enGeo--;
+        en.splice(i, 1);
+      }
       n++;
     }
     return n + en.length;
   };
+  const cnt = (ps: readonly ReihenStueck[]): number => cntReihen([ps]);
+  // Stumpfe Kante: Stück mit Länge und Höhe, je Reihe gemerkt.
+  const stumpfMerk = new WeakMap<readonly ReihenStueck[], { len: number; h: number }[]>();
   const cost = (rp: ReihenStueck[][]): number => {
     if (butt) {
       const all: { len: number; h: number }[] = [];
       rp.forEach((ps, i) => {
-        const h = pbs[i]!.v1 - pbs[i]!.v0;
-        for (const q of ps) all.push({ len: q.len, h: q.geo ? q.geo.v1 - q.geo.v0 : h });
+        let l = stumpfMerk.get(ps);
+        if (!l) {
+          const h = pbs[i]!.v1 - pbs[i]!.v0;
+          l = ps.map((q) => ({ len: q.len, h: q.geo ? q.geo.v1 - q.geo.v0 : h }));
+          stumpfMerk.set(ps, l);
+        }
+        for (const q of l) all.push(q);
       });
       return packeStumpf(all, L, W, kerf, reuse).length;
     }
-    const main: ReihenStueck[] = [];
+    const main: ReihenStueck[][] = [];
     let c = 0;
     let cf = 0;
     let cl = 0;
     rp.forEach((ps, i) => {
       const b = pbs[i]!;
-      if (!b.getrennt) main.push(...ps);
+      if (!b.getrennt) main.push(ps);
       else if (paired(b)) {
         if (b === fB) cf = cnt(ps);
         else cl = cnt(ps);
       } else c += cnt(ps);
     });
-    return c + cnt(main) + Math.max(cf, cl);
+    return c + cntReihen(main) + Math.max(cf, cl);
   };
   const rundeSegs = (rows: readonly Band[]): number[][][] => rows.map((b) => b.abschnitte.map((q) => [Math.round(q[0] * 10), Math.round(q[1] * 10)]));
 
