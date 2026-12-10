@@ -1,5 +1,35 @@
 [
   {
+    "version": "0.10.3",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Verlegeplan: Herkunft der Werte neu benannt",
+        "beschreibung": "Die Vermerke „aus planer.html“ sind aus der Oberfläche entfernt. Voreinstellungen heißen „… – eigene Voreinstellung“, die zehn Arbeitsvorgaben (Sägeschnitt usw.) „Standard der App“. Belegte Herstellerwerte gehen der Voreinstellung vor; liegt der eigene Wert im Bereich des Herstellers, bleibt er („Eigene Voreinstellung, innerhalb der Herstellerangabe 5 bis 12 mm (Beleg 2)“). Richtwert der Leisten und Prüfgrenzen kommen aus der Verlegeregel.",
+        "art": "geaendert",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "STEICOfloor: Randabstand als Bereich",
+        "beschreibung": "Die Verlegeregel führt den Randabstand und den Wandabstand der Leisten als Bereich 5 bis 12 mm (Beleg 2) statt als Einzelwert 5. Ohne Voreinstellung bleiben beide Felder leer, der Bereich steht am Feld.",
+        "art": "geaendert",
+        "link": "#/bibliothek"
+      },
+      {
+        "titel": "Gespeicherte Pläne rechnen nicht mehr still um",
+        "beschreibung": "Zeigt ein Verlegeplan auf eine Voreinstellung oder Verlegeregel, die es nicht mehr gibt, steht das als Meldung im Plan.",
+        "art": "behoben",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Leisten in der Materialübersicht",
+        "beschreibung": "Leisten aus dem Verlegeplan stehen als Zubehör-Zeile (Stück und Meter) statt als Schicht; sie wurden bei manchen Verlegearten fälschlich über die Fläche in m² gerechnet.",
+        "art": "behoben",
+        "link": "#/p/{projekt}/s/{stand}/material"
+      }
+    ]
+  },
+  {
     "version": "0.10.2",
     "datum": "2026-12-10",
     "eintraege": [

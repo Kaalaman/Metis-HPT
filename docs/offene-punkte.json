@@ -270,12 +270,12 @@
   },
   {
     "id": "verlegeplan-voreinstellungen-planer",
-    "titel": "Entscheidung offen: Welche Voreinstellungen „aus planer.html“ bleiben?",
+    "titel": "Eigene Voreinstellungen im Verlegeplan: Werte ohne Herstellerbeleg",
     "art": "offen",
     "bereich": "Verlegeplan",
-    "beschreibung": "Die Voreinstellungen im Verfahren „Reihen mit Versatz“ stammen 1:1 aus docs/referenz/planer.html. Es sind eigene Einstellungen aus dem früheren Planer, keine geprüften Herstellerangaben; ihre Quellenvermerke gelten nicht als Beleg.",
+    "beschreibung": "Entscheidung offen, welche eigenen Werte bleiben. Ohne anderen Beleg als die eigene Voreinstellung (STEICOfloor 40/60): Leisten-Stoßfuge 3 mm (Hersteller-Bereich 1 bis 5 ohne Beleg), Mindestlänge Plattenstück 250, Mindestlänge Leiste 500, erste Reihe halbe Plattenbreite, Reihenrichtung, Randreihen gleich breit. Im Hersteller-Bereich 5 bis 12 mm: Randabstand 10 und Wandabstand der Leiste 10. STEICObase 40 mm und GUTEX Thermosafe-nf 40 mm hängen vollständig an der eigenen Voreinstellung (keine Verlegeregel, kein Material). Ebenfalls offen: die Datei docs/referenz/planer.html (enthält echte Raummaße), die Vergleichstests dagegen und die internen Kommentare zur Herkunft. Festlegungen zur Bestätigung: Vorrang gilt nur für belegte Regelwerte; liegt ein eigener Wert außerhalb eines belegten Bereichs, wird mit der nächstliegenden Grenze des Herstellers gerechnet.",
     "link": "#/p/{projekt}/s/{stand}/raum",
-    "seit_version": "0.9.0"
+    "seit_version": "0.10.3"
   },
   {
     "id": "verlegeplan-gemeinsamer-bedarf",
@@ -501,5 +501,14 @@
     "link": "#/p/{projekt}/s/{stand}/raum",
     "seit_version": "0.10.2",
     "beschreibung": "Im Browser gesehen: Aussparung, die eine Reihe teilweise trifft, wird als Ausklinkung gezeichnet und gerechnet (3 Stücke mit Ausklinkung). Noch nicht im Browser geprüft: Raum mit schräger Wand, Aussparung über die volle Reihenhöhe, schräg endende Leisten, Lesbarkeit der Spalte „Form“ in Stück- und Schnittliste. Grenzen: Ein Gegenstück für schräge Abschnitte wird nur zwischen Anfangs- und Endstück derselben Reihenhöhe gesucht, nur verschoben, nicht gedreht; bei stumpfen Platten gar nicht. Leisten werden an Hindernissen immer unterbrochen, nie ausgeklinkt. Versatz wird nur gegen die Vorreihe gleicher Art geprüft. Von 110 Vergleichsfällen gegen den früheren Planer bleiben 34 bitgleich vergleichbar (rechtwinklig, voll sperrende Hindernisse)."
+  },
+  {
+    "id": "verlegeplan-herkunft-pruefen",
+    "titel": "Verlegeplan: neue Herkunftsangaben ansehen",
+    "art": "pruefen",
+    "bereich": "Verlegeplan",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.10.3",
+    "beschreibung": "Im Browser gesehen (STEICOfloor 40 mm): ohne Voreinstellung Randabstand leer mit Hersteller-Bereich, Sägeschnitt „Standard der App“, mit Voreinstellung Randabstand „Eigene Voreinstellung, innerhalb der Herstellerangabe 5 bis 12 mm (Beleg 2)“, „Richtwert Hersteller (Beleg 6)“ mit abweichender Angabe aus Beleg 7. Noch nicht geprüft: eigener Wert außerhalb des Bereichs, Meldung bei unbekannter Voreinstellung oder gelöschter Regel, Leisten-Zeile in der Materialübersicht, Bereichseingabe für Randabstand im Regel-Formular. Solange der Randabstand leer ist, erscheint der Bereich doppelt (Vorgaben-Hinweis und Prüfhinweis)."
   }
 ]
