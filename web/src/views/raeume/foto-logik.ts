@@ -31,6 +31,11 @@ export function fotosDerFlaeche(elemente: Iterable<{ id: string; type: string; d
   });
 }
 
+/** Sichtbare, fertig ausgerichtete Fotos einer Fläche (für Flächenansicht, Raumübersicht und 3D). */
+export function gezeigteFotos(elemente: Iterable<{ id: string; type: string; data: unknown }>, f: FlaecheBezug): FotoEl[] {
+  return fotosDerFlaeche(elemente, f).filter((x) => x.data.sichtbar && x.data.passpunkte != null && passpunkteFehler(x.data.passpunkte) == null);
+}
+
 /** Achsparalleles Rechteck um den Umriss. */
 export function bereichVon(polygon: readonly Pkt[]): { x0: number; y0: number; x1: number; y1: number } {
   if (polygon.length === 0) return { x0: 0, y0: 0, x1: 1, y1: 1 };

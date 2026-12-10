@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { raumIdAusSchluessel } from "../../shared/sketch/rooms.ts";
 import { test } from "node:test";
+import { bildNetz } from "../src/drei/netz.ts";
 import type { Flaeche3, V3 } from "../src/drei/typen.ts";
 import { berechneRaeume, type RaumInfo } from "../src/modell/raumdaten.ts";
 import { baueGeschossSzene, baueRaumSzene } from "../src/views/raeume/drei.ts";
@@ -348,4 +349,39 @@ test("Raum ohne Höhe, eine Wand mit eigener Höhe: Boden und diese Wand", () =>
   // Keine Decke, auch nicht als Umriss.
   assert.equal(baueRaumSzene(raum, { deckeAusblenden: true }).linien.length, 0);
   assert.equal(baueGeschossSzene([raum]).flaechen.length, 2);
+});
+
+test("Fotos: entzerrtes Bild liegt auf seiner Wand, oben im Bild = oben an der Wand", () => {
+  const r = raumAus(viereckraum(RECHTECK));
+  assert.equal(baueRaumSzene(r).bilder, undefined, "ohne Fotos keine Bilder");
+  const w1 = r.flaechen.find((f) => f.flaecheKey === "wand:w1")!;
+  // Bild über die ganze Wand in Flächenkoordinaten (Breite 400, Höhe 250).
+  const xs = w1.polygon.map((p) => p.x);
+  const ys = w1.polygon.map((p) => p.y);
+  const t = { url: "blob:test", x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys), deckkraft: 0.6 };
+  const sz = baueRaumSzene(r, { fotos: new Map([["wand:w1", [t]]]) });
+  assert.equal(sz.bilder?.length, 1);
+  const b = sz.bilder![0]!;
+  assert.equal(b.url, "blob:test");
+  assert.equal(b.deckkraft, 0.6);
+  // Wand w1 liegt bei y = 0 von x = 0 bis 400, Höhe 250: Achse U waagrecht (400 cm), Achse V nach unten (−250 cm in z).
+  nah(Math.hypot(b.achseU.x, b.achseU.y), 400);
+  nah(b.achseU.z, 0);
+  nah(b.ursprung.z, 250);
+  nah(b.achseV.z, -250);
+  nah(Math.hypot(b.achseV.x, b.achseV.y), 0);
+  for (const p of [b.ursprung]) nah(p.y, 0);
+  // Bildkoordinaten im Netz: Ecken oben haben t = 0, unten t = 1; s läuft von 0 bis 1.
+  const nb = bildNetz(b)!;
+  for (let i = 0; i < nb.orte.length / 3; i++) {
+    const z = nb.orte[i * 3 + 2]!;
+    const s = nb.uv[i * 2]!;
+    const tt = nb.uv[i * 2 + 1]!;
+    nah(tt, 1 - z / 250);
+    assert.ok(s > -1e-9 && s < 1 + 1e-9);
+  }
+  // Ausgeblendete Decke bekommt kein Bild, die gewählte schon.
+  const decke = new Map([["decke:0", [t]]]);
+  assert.equal(baueRaumSzene(r, { fotos: decke, deckeAusblenden: true }).bilder, undefined);
+  assert.equal(baueRaumSzene(r, { fotos: decke, deckeAusblenden: true, gewaehlteFlaeche: "decke:0" }).bilder?.length, 1);
 });

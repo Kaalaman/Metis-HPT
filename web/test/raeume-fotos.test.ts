@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FOTO } from "../../shared/fotos.ts";
-import { bereichVon, flaechenPunkte, fotosDerFlaeche, imFoto, neuesFoto, passpunkteFehler, passpunktMit, punktSchluessel, standardPasspunkte } from "../src/views/raeume/foto-logik.ts";
+import { bereichVon, flaechenPunkte, fotosDerFlaeche, gezeigteFotos, imFoto, neuesFoto, passpunkteFehler, passpunktMit, punktSchluessel, standardPasspunkte } from "../src/views/raeume/foto-logik.ts";
 
 // Nur künstliche Testwerte: Wand 400 × 250 cm mit Tür, Foto 1600 × 1200 px.
 
@@ -71,4 +71,16 @@ test("Wählbare Punkte: Umriss- und Türecken mit Lage, Schlüssel zu einer Stel
 test("Bildpunkt bleibt im Foto", () => {
   assert.deepEqual(imFoto({ x: -5, y: 1300.26 }, 1600, 1200), { x: 0, y: 1200 });
   assert.deepEqual(imFoto({ x: 10.3, y: 20.8 }, 1600, 1200), { x: 10.5, y: 21 });
+});
+
+test("Gezeigte Fotos: nur sichtbare und fertig ausgerichtete", () => {
+  const offen = neuesFoto(bezug, datei);
+  const fertig = { ...neuesFoto(bezug, datei), passpunkte: standardPasspunkte(wand, 1600, 1200) };
+  const versteckt = { ...fertig, sichtbar: false };
+  const els = [
+    { id: "a", type: FOTO, data: offen },
+    { id: "b", type: FOTO, data: fertig },
+    { id: "c", type: FOTO, data: versteckt },
+  ];
+  assert.deepEqual(gezeigteFotos(els, bezug).map((x) => x.id), ["b"]);
 });

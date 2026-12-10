@@ -20,6 +20,10 @@
  *
  * Koordinaten wie im Vertrag (drei/typen.ts): cm, x/y wie im Grundriss, z nach oben.
  *
+ * FOTOS: Entzerrte Fotos einer Fläche (`RaumSzeneOpt.fotos`) liegen als Rechteck in
+ * Flächenkoordinaten vor; dessen Ecken gehen mit derselben Abbildung in den Raum und spannen das
+ * Bild (`Bild3`) auf, beschnitten auf den Umriss der Fläche ohne Löcher.
+ *
  * KENNUNGEN
  *  - Raumszene: Flächen-id = `flaecheKey` ("boden", "decke:<n>", "wand:<wandId>") → `waehleFlaeche(id)`.
  *  - Geschossszene: alle Flächen eines Raums tragen dessen `raumKey` → `waehleRaum(id)`.
@@ -28,7 +32,7 @@
  */
 import { flaecheZuPlan } from "../../../../shared/raum/flaechen.ts";
 import { hoeheAnPunkt } from "../../../../shared/raum/profil.ts";
-import type { Flaeche3, Linie3, Marke3, Szene, V3 } from "../../drei/typen.ts";
+import type { Bild3, Flaeche3, Linie3, Marke3, Szene, V3 } from "../../drei/typen.ts";
 import type { FlaecheInfo, RaumInfo } from "../../modell/raumdaten.ts";
 import { lochStuecke } from "./zeichenlogik.ts";
 
@@ -92,7 +96,7 @@ function ebenenHoehe(punkte: readonly V3[]): (p: Pkt) => number {
  * Punkt i des Umrisses gehört zu Punkt i von `f.polygon`. null, wenn die Fläche nicht
  * dargestellt werden kann (Wand ohne Kante).
  */
-export function flaecheImRaum(raum: RaumInfo, f: FlaecheInfo): { punkte: V3[]; loecher: V3[][] } | null {
+export function flaecheImRaum(raum: RaumInfo, f: FlaecheInfo): { punkte: V3[]; loecher: V3[][]; zu: (p: Pkt) => V3 } | null {
   const d = f.detail;
   let zu: (p: Pkt) => V3;
   let punkte: V3[];
@@ -124,7 +128,37 @@ export function flaecheImRaum(raum: RaumInfo, f: FlaecheInfo): { punkte: V3[]; l
   // Aussparungen dürfen über die Fläche hinausragen und sich überlappen: für das Bild auf die Fläche
   // beschneiden und entflechten (sonst unverändert), siehe `lochStuecke`.
   const loecher = lochStuecke(f.polygon, f.aussparungenInfo.map((a) => a.punkte)).map((l) => l.map(zu));
-  return { punkte, loecher };
+  return { punkte, loecher, zu };
+}
+
+/** Entzerrtes Foto einer Fläche: Bildadresse und Rechteck in Flächenkoordinaten (cm, y nach unten). */
+export interface FotoTextur {
+  url: string;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  /** 0…1 */
+  deckkraft: number;
+}
+
+/** Fotos einer Fläche als Bilder im Raum (Abbildung `zu` aus `flaecheImRaum`). */
+export function fotoBilder(g: { punkte: V3[]; loecher: V3[][]; zu: (p: Pkt) => V3 }, fotos: readonly FotoTextur[]): Bild3[] {
+  return fotos.map((t) => {
+    const o = g.zu({ x: t.x0, y: t.y0 });
+    const u = g.zu({ x: t.x1, y: t.y0 });
+    const v = g.zu({ x: t.x0, y: t.y1 });
+    const b: Bild3 = {
+      url: t.url,
+      punkte: g.punkte,
+      ursprung: o,
+      achseU: { x: u.x - o.x, y: u.y - o.y, z: u.z - o.z },
+      achseV: { x: v.x - o.x, y: v.y - o.y, z: v.z - o.z },
+      deckkraft: t.deckkraft,
+    };
+    if (g.loecher.length > 0) b.loecher = g.loecher;
+    return b;
+  });
 }
 
 function schwerpunkt(p: readonly Pkt[]): Pkt {
@@ -153,6 +187,8 @@ export interface RaumSzeneOpt {
   gewaehlteFlaeche?: string | null;
   /** true = Deckenflächen weglassen (nur ihr Umriss bleibt als Linie). Vorgabe false. */
   deckeAusblenden?: boolean;
+  /** Entzerrte Fotos je `flaecheKey`; sie liegen auf ihrer Fläche (nicht auf ausgeblendeten Decken). */
+  fotos?: ReadonlyMap<string, readonly FotoTextur[]>;
 }
 
 /**
@@ -162,6 +198,7 @@ export interface RaumSzeneOpt {
 export function baueRaumSzene(raum: RaumInfo, opt: RaumSzeneOpt = {}): Szene {
   const flaechen: Flaeche3[] = [];
   const linien: Linie3[] = [];
+  const bilder: Bild3[] = [];
   const mitHoehe = hatHoehe(raum);
   for (const f of raum.flaechen) {
     if (f.art === "decke" && !mitHoehe) continue;
@@ -182,8 +219,10 @@ export function baueRaumSzene(raum: RaumInfo, opt: RaumSzeneOpt = {}): Szene {
     };
     if (g.loecher.length > 0) fl.loecher = g.loecher;
     flaechen.push(fl);
+    const fotos = opt.fotos?.get(f.flaecheKey);
+    if (fotos?.length) bilder.push(...fotoBilder(g, fotos));
   }
-  return { flaechen, linien, marken: [] };
+  return bilder.length > 0 ? { flaechen, linien, marken: [], bilder } : { flaechen, linien, marken: [] };
 }
 
 /**

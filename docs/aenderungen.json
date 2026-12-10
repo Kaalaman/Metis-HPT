@@ -1,5 +1,28 @@
 [
   {
+    "version": "0.29.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Räume: Fotos in der 3D-Ansicht",
+        "beschreibung": "Sichtbare, ausgerichtete Fotos liegen in der 3D-Ansicht eines Raums entzerrt auf ihrer Wand, ihrem Boden oder ihrer Decke, mit der eingestellten Deckkraft und ohne die Öffnungen und Aussparungen. Die Bilder sind dieselben wie in der Flächenansicht und werden beim ersten Öffnen kurz gerechnet. Nur mit WebGL; die Ansicht aller Räume eines Geschosses zeigt keine Fotos.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Räume: Fotos in der Raumübersicht",
+        "beschreibung": "Die Abwicklung eines Raums (Boden, Decke und Wände nebeneinander) zeigt die sichtbaren Fotos jeder Fläche, auf den Umriss beschnitten. Der Haken am Foto heißt jetzt „Zeigen (Fläche, Raumübersicht, 3D)“.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Foto ausrichten auch in der 3D-Ansicht",
+        "beschreibung": "War die Raumansicht auf 3D gestellt, blieb der Knopf „Ausrichten“ ohne sichtbare Wirkung. Das Ausrichten öffnet sich jetzt in 2D wie in 3D.",
+        "art": "behoben"
+      }
+    ]
+  },
+  {
     "version": "0.28.0",
     "datum": "2026-12-10",
     "eintraege": [

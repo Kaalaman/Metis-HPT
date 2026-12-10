@@ -31,7 +31,7 @@ import { baueGeschossSzene, baueRaumSzene, hatHoehe } from "./drei.ts";
 import { pfadStufen, type PfadEingabe } from "./pfad.ts";
 import { abwicklung, gebundeneLinien, hilfslinienAus, HL, kantenWinkel, linienAus, linienNachEckenAenderung, naechsteLinie, pfadText, punkteText, UMRISS, verwaistText, z } from "./logik.ts";
 import { SystemBild } from "./system.tsx";
-import { FotoAusrichtenKarte, FotoEbene } from "./fotos.tsx";
+import { FotoAusrichtenKarte, FotoEbene, useFotoTexturen } from "./fotos.tsx";
 import { fotoAusrichten } from "./foto-daten.ts";
 import { anzeigePunkte, AussparungEbene, aussparungHinweise, MassLinien, trefferVon, ZeichenLeiste } from "./aussparung-ebene.tsx";
 import { Zeichenflaeche, type ZeigerInfo as ZfZeiger } from "../grundriss/Zeichenflaeche.tsx";
@@ -171,6 +171,7 @@ function Raumuebersicht(p: { r: RaumInfo }) {
                 >
                   <title>{`${f.name}: ${z(f.netto_m2, 2, "m²")} netto`}</title>
                 </polygon>
+                <FotoEbene f={f} />
                 {f.aussparungen.map((a, i) => (
                   <polygon key={i} class="rm-aus" points={punkteText(a)} />
                 ))}
@@ -186,7 +187,7 @@ function Raumuebersicht(p: { r: RaumInfo }) {
         </svg>
       </div>
       <Sec>
-        <Klein>Abwicklung: oben Boden und Decke, darunter die Wände von innen gesehen. Eine Fläche anklicken, um Aufbau und Verlegeplan festzulegen.</Klein>
+        <Klein>Abwicklung: oben Boden und Decke, darunter die Wände von innen gesehen, mit den sichtbaren Fotos der Flächen. Eine Fläche anklicken, um Aufbau und Verlegeplan festzulegen.</Klein>
       </Sec>
     </Karte>
   );
@@ -661,7 +662,8 @@ function Raum3D(p: { r: RaumInfo; f: FlaecheInfo | null }) {
   const s = schicht.value;
   const ohneDecke = deckeAusblenden.value;
   const key = f?.flaecheKey ?? null;
-  const szene = useMemo(() => baueRaumSzene(r, { gewaehlteFlaeche: key, deckeAusblenden: ohneDecke }), [r, key, ohneDecke]);
+  const fotos = useFotoTexturen(r);
+  const szene = useMemo(() => baueRaumSzene(r, { gewaehlteFlaeche: key, deckeAusblenden: ohneDecke, fotos }), [r, key, ohneDecke, fotos]);
   const auswahl = useMemo(() => (key ? [key] : []), [key]);
   const mitHoehe = hatHoehe(r);
   const pfad = pfadTeile(r, f);
@@ -692,7 +694,7 @@ function Raum3D(p: { r: RaumInfo; f: FlaecheInfo | null }) {
       <Sec>
         <Klein>
           {mitHoehe
-            ? "Raum als Körper: Wände halb durchsichtig, Öffnungen und Aussparungen als Löcher. Eine Fläche anklicken, um sie zu wählen; Aufbau und Maße stehen rechts."
+            ? "Raum als Körper: Wände halb durchsichtig, Öffnungen und Aussparungen als Löcher, sichtbare Fotos auf ihren Flächen. Eine Fläche anklicken, um sie zu wählen; Aufbau und Maße stehen rechts."
             : "Ohne Raumhöhe werden nur der Boden und Wände mit eigener Wandhöhe gezeigt."}
           {mitHoehe && ohneDecke ? " Gestrichelt: Umriss der ausgeblendeten Decke; eine gewählte Deckenfläche wird trotzdem gezeigt." : ""}
           {s ? " Der Verlegeplan wird nur in 2D gezeichnet." : ""}
@@ -707,6 +709,8 @@ export function Mitte() {
   const r = raum.value;
   const f = flaeche.value;
   const drei = ist3D(MERK);
+  // Ausrichten eines Fotos geht vor, auch in 3D (sonst bliebe der Knopf „Ausrichten“ ohne Wirkung).
+  if (g && r && f && fotoAusrichten.value && !schicht.value) return <FotoAusrichtenKarte f={f} foto={fotoAusrichten.value} pfad={pfadTeile(r, f)} />;
   if (g && r && drei) return raumGewaehlt.value ? <Raum3D r={r} f={f} /> : <Geschoss3D />;
   if (!g || !r) {
     return (
@@ -721,6 +725,5 @@ export function Mitte() {
     );
   }
   if (geschossEbene.value) return <Raumliste />;
-  if (f && fotoAusrichten.value && !schicht.value) return <FotoAusrichtenKarte f={f} foto={fotoAusrichten.value} pfad={pfadTeile(r, f)} />;
   return f ? <Flaechenansicht r={r} f={f} /> : <Raumuebersicht r={r} />;
 }

@@ -55,10 +55,30 @@ export interface Marke3 {
   stumm?: boolean;
 }
 
+/**
+ * Bild auf einer ebenen Fläche (z. B. ein entzerrtes Foto auf einer Wand). Nur Ansicht: nicht
+ * anklickbar, verdeckt nichts. Das Bild spannt das Parallelogramm `ursprung` + s·`achseU` +
+ * t·`achseV` (s, t von 0 bis 1; s nach rechts, t nach unten im Bild) auf; gezeigt wird es nur
+ * innerhalb von `punkte` ohne `loecher` (dieselbe Ebene). Nur WebGL; der Rückfall ohne WebGL
+ * zeigt keine Bilder.
+ */
+export interface Bild3 {
+  /** Adresse des Bildes (auch `blob:`). */
+  url: string;
+  punkte: V3[];
+  loecher?: V3[][];
+  ursprung: V3;
+  achseU: V3;
+  achseV: V3;
+  /** 0…1, Vorgabe 1. */
+  deckkraft?: number;
+}
+
 export interface Szene {
   flaechen: Flaeche3[];
   linien: Linie3[];
   marken: Marke3[];
+  bilder?: Bild3[];
 }
 
 export const LEERE_SZENE: Szene = { flaechen: [], linien: [], marken: [] };
@@ -69,5 +89,6 @@ export function vereine(...szenen: readonly Szene[]): Szene {
     flaechen: szenen.flatMap((s) => s.flaechen),
     linien: szenen.flatMap((s) => s.linien),
     marken: szenen.flatMap((s) => s.marken),
+    bilder: szenen.flatMap((s) => s.bilder ?? []),
   };
 }

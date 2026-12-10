@@ -4,7 +4,7 @@ import { wahlId, waehle } from "../src/drei/auswahl.ts";
 import { ebene, quader, wandflaeche } from "../src/drei/bau.ts";
 import { passeEin } from "../src/drei/kamera.ts";
 import type { Kamera3 } from "../src/drei/kamera.ts";
-import { baueNetz, strahlDreieck, strahlTreffer, verdeckt } from "../src/drei/netz.ts";
+import { baueNetz, bildNetz, strahlDreieck, strahlTreffer, verdeckt } from "../src/drei/netz.ts";
 import { projiziere, sehstrahl, sichtVon } from "../src/drei/projektion.ts";
 import { LEERE_SZENE } from "../src/drei/typen.ts";
 import type { Szene, V3 } from "../src/drei/typen.ts";
@@ -170,4 +170,30 @@ test("Auswahl: Der Sehstrahl beginnt an der Nahebene; Flächen hinter der Kamera
   const { ursprung, richtung } = sehstrahl(sicht, { x: G.b / 2, y: G.h / 2 });
   const t = 500;
   assert.ok(Math.abs(ursprung.x + richtung.x * t) < 1e-6 && Math.abs(ursprung.y + richtung.y * t) < 1e-6 && Math.abs(ursprung.z + richtung.z * t - 100) < 1e-6);
+});
+
+test("Bild auf einer Fläche: Bildkoordinaten aus schiefen Achsen, Löcher ausgespart, entartete Achsen verworfen", () => {
+  // Parallelogramm-Achsen in der Ebene z = 0: U = (200, 0), V = (50, 100). Punkt (125, 50) = O + 0,5·U + 0,5·V.
+  const b = { url: "x", punkte: [{ x: 0, y: 0, z: 0 }, { x: 250, y: 0, z: 0 }, { x: 250, y: 100, z: 0 }, { x: 0, y: 100, z: 0 }], ursprung: { x: 0, y: 0, z: 0 }, achseU: { x: 200, y: 0, z: 0 }, achseV: { x: 50, y: 100, z: 0 } };
+  const nb = bildNetz(b)!;
+  for (let i = 0; i < nb.orte.length / 3; i++) {
+    const x = nb.orte[i * 3]!;
+    const y = nb.orte[i * 3 + 1]!;
+    // Rückwärts: x = 200 s + 50 t, y = 100 t
+    const t = y / 100;
+    const s = (x - 50 * t) / 200;
+    assert.ok(Math.abs(nb.uv[i * 2]! - s) < 1e-9 && Math.abs(nb.uv[i * 2 + 1]! - t) < 1e-9);
+  }
+  assert.equal(nb.deckkraft, 1);
+  const mitLoch = bildNetz({ ...b, loecher: [[{ x: 100, y: 20, z: 0 }, { x: 150, y: 20, z: 0 }, { x: 150, y: 80, z: 0 }, { x: 100, y: 80, z: 0 }]] })!;
+  let inhalt = 0;
+  for (let i = 0; i < mitLoch.orte.length; i += 9) {
+    const o = mitLoch.orte;
+    inhalt += Math.abs((o[i + 3]! - o[i]!) * (o[i + 7]! - o[i + 1]!) - (o[i + 6]! - o[i]!) * (o[i + 4]! - o[i + 1]!)) / 2;
+  }
+  assert.ok(Math.abs(inhalt - (250 * 100 - 50 * 60)) < 1e-6, `Fläche ohne Loch: ${inhalt}`);
+  assert.equal(bildNetz({ ...b, achseV: { x: 400, y: 0, z: 0 } }), null, "Achsen parallel");
+  const sz = baueNetz(szene({ bilder: [b] }));
+  assert.equal(sz.bilder.length, 1);
+  assert.equal(sz.leer, true, "Bilder allein machen die Szene nicht voll (sie sind nur Belag)");
 });

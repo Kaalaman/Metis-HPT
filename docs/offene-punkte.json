@@ -798,6 +798,15 @@
     "seit_version": "0.27.0"
   },
   {
+    "id": "fotos-3d-darstellung",
+    "titel": "Fotos in 3D: Darstellung vereinfacht",
+    "art": "einschraenkung",
+    "bereich": "Räume",
+    "beschreibung": "Fotos werden in 3D über den halbdurchsichtigen Wänden gezeichnet: ein Foto an einer hinteren Wand erscheint daher nicht abgedunkelt, auch wenn eine vordere Wand davor liegt, und von außen sieht man es spiegelverkehrt durch die Wand. Ohne WebGL (Rückfall Canvas 2D) und in der Ansicht aller Räume eines Geschosses gibt es keine Fotos. Geprüft nur in Chromium mit dem künstlichen Testbild (Wand, Tür als Loch).",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.29.0"
+  },
+  {
     "id": "technik-fachliche-freigabe",
     "titel": "Technik: alle Ergebnisse sind Überschlag – fachliche Freigabe nötig",
     "art": "einschraenkung",

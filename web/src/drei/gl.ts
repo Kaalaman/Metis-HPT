@@ -8,7 +8,9 @@
  *  3. Kanten der deckenden Flächen.
  *  4. Durchscheinende Flächen (Deckkraft < 1): von hinten nach vorn sortiert (nach der Mitte
  *     der Fläche – eine Näherung), mit Mischen, ohne Tiefenschreiben; dann ihre Kanten.
- *  5. Linien der Szene (und Lote der Marken).
+ *  5. Bilder auf Flächen (Szene.bilder, z. B. entzerrte Fotos): mit Tiefentest gegen die deckenden
+ *     Flächen, ohne Tiefenschreiben, etwas nach vorn gerückt; über den durchscheinenden Flächen.
+ *  6. Linien der Szene (und Lote der Marken).
  * Kanten und Linien sind Bänder in Bildschirmbreite (je Strecke ein Viereck, im Vertex-Shader
  * aufgezogen), mit Tiefentest gegen die deckenden Flächen und kleinem Tiefenversatz.
  * Marken und Beschriftungen zeichnet Ansicht3D als Überlagerung.
@@ -17,7 +19,7 @@
  */
 import { rasterWeite } from "./bild.ts";
 import type { Farben, RGBA } from "./farben.ts";
-import type { Netz, NetzFlaeche } from "./netz.ts";
+import type { Netz, NetzBild, NetzFlaeche } from "./netz.ts";
 import { LICHT } from "./projektion.ts";
 import type { Sicht } from "./projektion.ts";
 import type { V3 } from "./typen.ts";
@@ -119,6 +121,41 @@ void main() {
   gl_FragColor = vec4(v_farbe.rgb, a);
 }`;
 
+const VS_BILD = `
+attribute vec3 a_ort;
+attribute vec2 a_uv;
+attribute float a_deck;
+uniform mat4 u_mvp;
+varying vec2 v_uv;
+varying float v_deck;
+void main() {
+  gl_Position = u_mvp * vec4(a_ort, 1.0);
+  v_uv = a_uv;
+  v_deck = a_deck;
+}`;
+
+const FS_BILD = `
+precision mediump float;
+uniform sampler2D u_bild;
+varying vec2 v_uv;
+varying float v_deck;
+void main() {
+  if (v_uv.x < 0.0 || v_uv.x > 1.0 || v_uv.y < 0.0 || v_uv.y > 1.0) discard;
+  vec4 c = texture2D(u_bild, v_uv);
+  float a = c.a * v_deck;
+  if (a < 0.004) discard;
+  gl_FragColor = vec4(c.rgb, a);
+}`;
+
+/** Bild für eine Textur: geladen (oder fehlgeschlagen) und auf die Grenze der Grafikkarte verkleinert. */
+interface Textur {
+  tex: WebGLTexture | null;
+  bereit: boolean;
+}
+
+/** Zahlen je Ecke eines Bildes: Ort 3, Bildkoordinaten 2, Deckkraft 1. */
+const BI = 6;
+
 /** Zahlen je Ecke: Fläche = Ort 3, Normale 3, Farbe 4; Linie = a 3, b 3, Ecke 2, Farbe 4, Art 4. */
 const FL = 10;
 const LI = 16;
@@ -140,6 +177,13 @@ export class GlBild {
   private gl: WebGLRenderingContext;
   private flaeche!: Programm;
   private linie!: Programm;
+  private bildProg!: Programm;
+  private biPuffer: WebGLBuffer | null = null;
+  /** Bereiche der Bilder im Bildpuffer (Ecken) mit ihrer Adresse. */
+  private bildTeile: { url: string; ab: number; anzahl: number }[] = [];
+  private texturen = new Map<string, Textur>();
+  /** Wird gerufen, wenn ein Bild fertig geladen ist (dann neu zeichnen). */
+  private readonly beiBild: () => void;
   private flPuffer: WebGLBuffer | null = null;
   private liPuffer: WebGLBuffer | null = null;
   private ixPuffer: WebGLBuffer | null = null;
@@ -157,8 +201,9 @@ export class GlBild {
   private linien: Bereich = { ab: 0, anzahl: 0 };
 
   /** Wirft, wenn der Browser keinen WebGL-Kontext liefert. */
-  constructor(leinwand: HTMLCanvasElement) {
+  constructor(leinwand: HTMLCanvasElement, beiBild: () => void = () => undefined) {
     this.leinwand = leinwand;
+    this.beiBild = beiBild;
     const opt: WebGLContextAttributes = { alpha: true, antialias: true, depth: true, premultipliedAlpha: true, stencil: false };
     const gl = (leinwand.getContext("webgl", opt) ?? leinwand.getContext("experimental-webgl", opt)) as WebGLRenderingContext | null;
     if (!gl) throw new Error("WebGL ist nicht verfügbar");
@@ -175,6 +220,11 @@ export class GlBild {
     this.flPuffer = gl.createBuffer();
     this.liPuffer = gl.createBuffer();
     this.ixPuffer = gl.createBuffer();
+    this.bildProg = this.programm(VS_BILD, FS_BILD, ["a_ort", "a_uv", "a_deck"], ["u_mvp", "u_bild"]);
+    this.biPuffer = gl.createBuffer();
+    this.bildTeile = [];
+    // Texturen gehören zum alten Kontext; sie werden beim nächsten setzeSzene neu geladen.
+    this.texturen = new Map();
     this.lang32 = gl.getExtension("OES_element_index_uint") != null;
     this.nDeckend = 0;
     this.durch = [];
@@ -329,6 +379,80 @@ export class GlBild {
     });
     gl.bindBuffer(gl.ARRAY_BUFFER, this.liPuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(li), gl.STATIC_DRAW);
+    this.setzeBilder(netz.bilder);
+  }
+
+  /** Bildpuffer füllen, fehlende Texturen laden, nicht mehr gebrauchte freigeben. */
+  private setzeBilder(bilder: readonly NetzBild[]): void {
+    const gl = this.gl;
+    const M = this.mitte;
+    let n = 0;
+    for (const b of bilder) n += b.orte.length / 3;
+    const bi = new Float32Array(n * BI);
+    this.bildTeile = [];
+    let z = 0;
+    for (const b of bilder) {
+      const ecken = b.orte.length / 3;
+      this.bildTeile.push({ url: b.b.url, ab: z, anzahl: ecken });
+      for (let i = 0; i < ecken; i++, z++) {
+        const k = z * BI;
+        bi[k] = b.orte[i * 3]! - M.x;
+        bi[k + 1] = b.orte[i * 3 + 1]! - M.y;
+        bi[k + 2] = b.orte[i * 3 + 2]! - M.z;
+        bi[k + 3] = b.uv[i * 2]!;
+        bi[k + 4] = b.uv[i * 2 + 1]!;
+        bi[k + 5] = b.deckkraft;
+      }
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.biPuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, bi, gl.STATIC_DRAW);
+    const gebraucht = new Set(bilder.map((b) => b.b.url));
+    for (const [url, t] of this.texturen) {
+      if (gebraucht.has(url)) continue;
+      if (t.tex) gl.deleteTexture(t.tex);
+      this.texturen.delete(url);
+    }
+    for (const url of gebraucht) if (!this.texturen.has(url)) this.ladeTextur(url);
+  }
+
+  private ladeTextur(url: string): void {
+    const t: Textur = { tex: null, bereit: false };
+    this.texturen.set(url, t);
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => {
+      const gl = this.gl;
+      // Inzwischen nicht mehr gebraucht oder Kontext neu eingerichtet: verwerfen.
+      if (this.texturen.get(url) !== t || gl.isContextLost()) return;
+      const max = (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) || 2048;
+      let quelle: TexImageSource = img;
+      if (img.naturalWidth > max || img.naturalHeight > max) {
+        const f = max / Math.max(img.naturalWidth, img.naturalHeight);
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.floor(img.naturalWidth * f));
+        c.height = Math.max(1, Math.floor(img.naturalHeight * f));
+        c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
+        quelle = c;
+      }
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, quelle);
+      // Beliebige Bildgröße (WebGL 1): ohne Mipmaps, Rand festhalten.
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      t.tex = tex;
+      t.bereit = true;
+      this.beiBild();
+    };
+    img.onerror = () => {
+      // Bild fehlt (z. B. freigegeben): die Fläche bleibt ohne Bild.
+      t.bereit = true;
+    };
+    img.src = url;
   }
 
   /** Ein Bild zeichnen. `bp`/`hp` = Größe der Zeichenfläche in Gerätepixeln. */
@@ -447,7 +571,27 @@ export class GlBild {
     gl.disable(gl.POLYGON_OFFSET_FILL);
     linien(this.kantenDurch);
 
-    // 5. Linien der Szene
+    // 5. Bilder auf Flächen
+    if (this.bildTeile.some((b) => this.texturen.get(b.url)?.tex)) {
+      const p = this.bildProg;
+      gl.useProgram(p.p);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.biPuffer);
+      this.zeiger(p, [["a_ort", 3], ["a_uv", 2], ["a_deck", 1]], BI);
+      gl.uniformMatrix4fv(p.uniform.u_mvp!, false, mvp);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1i(p.uniform.u_bild!, 0);
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(-1, -2);
+      for (const b of this.bildTeile) {
+        const t = this.texturen.get(b.url);
+        if (!t?.tex) continue;
+        gl.bindTexture(gl.TEXTURE_2D, t.tex);
+        gl.drawArrays(gl.TRIANGLES, b.ab, b.anzahl);
+      }
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+    }
+
+    // 6. Linien der Szene
     linien(this.linien);
     gl.depthMask(true);
   }

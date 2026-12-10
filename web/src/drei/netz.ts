@@ -5,7 +5,7 @@
 import { box3Aus } from "./kamera.ts";
 import type { Box3 } from "./kamera.ts";
 import { normaleVon, trianguliere } from "./dreiecke.ts";
-import type { Flaeche3, Linie3, Marke3, Szene, V3 } from "./typen.ts";
+import type { Bild3, Flaeche3, Linie3, Marke3, Szene, V3 } from "./typen.ts";
 
 export interface NetzFlaeche {
   /** Laufende Nummer im Netz. */
@@ -53,8 +53,20 @@ export interface NetzMarke {
   m: Marke3;
 }
 
+/** Bild auf einer Fläche, in Dreiecke zerlegt, mit Bildkoordinaten je Ecke. */
+export interface NetzBild {
+  b: Bild3;
+  /** Weltpunkte x, y, z fortlaufend, neun Zahlen je Dreieck. */
+  orte: Float64Array;
+  /** Bildkoordinaten s, t je Ecke (0…1 im Bild), sechs Zahlen je Dreieck. */
+  uv: Float64Array;
+  deckkraft: number;
+}
+
 export interface Netz {
   flaechen: NetzFlaeche[];
+  /** Bilder auf Flächen (nur Darstellung: kein Treffer, keine Verdeckung). */
+  bilder: NetzBild[];
   /** Dreiecke aller Flächen: Weltpunkte x, y, z fortlaufend, neun Zahlen je Dreieck. */
   orte: Float64Array;
   strecken: NetzStrecke[];
@@ -149,7 +161,44 @@ export function baueNetz(szene: Szene): Netz {
     alle.push(m.ort);
   }
 
-  return { flaechen, orte, strecken, marken, box: box3Aus(alle), leer: flaechen.length + strecken.length + marken.length === 0 };
+  const bilder: NetzBild[] = [];
+  for (const b of szene.bilder ?? []) {
+    const nb = bildNetz(b);
+    if (nb) bilder.push(nb);
+  }
+
+  return { flaechen, bilder, orte, strecken, marken, box: box3Aus(alle), leer: flaechen.length + strecken.length + marken.length === 0 };
+}
+
+/**
+ * Bild in Dreiecke zerlegen und je Ecke die Bildkoordinaten bestimmen: Punkt − Ursprung in den
+ * (nicht unbedingt rechtwinkligen) Achsen ausdrücken (2×2-System über die Gram-Matrix).
+ * null bei entarteten Achsen oder Umriss.
+ */
+export function bildNetz(b: Bild3): NetzBild | null {
+  const punkte = b.punkte.filter(endlich);
+  if (punkte.length < 3 || ![b.ursprung, b.achseU, b.achseV].every(endlich)) return null;
+  const U = b.achseU;
+  const V = b.achseV;
+  const uu = U.x * U.x + U.y * U.y + U.z * U.z;
+  const vv = V.x * V.x + V.y * V.y + V.z * V.z;
+  const uv = U.x * V.x + U.y * V.y + U.z * V.z;
+  const det = uu * vv - uv * uv;
+  if (!(det > 1e-9 * uu * vv)) return null;
+  const loecher = (b.loecher ?? []).map((l) => l.filter(endlich)).filter((l) => l.length >= 3);
+  const orte = trianguliere(punkte, loecher);
+  if (orte.length === 0) return null;
+  const st = new Float64Array((orte.length / 3) * 2);
+  for (let i = 0, k = 0; i < orte.length; i += 3, k += 2) {
+    const dx = orte[i]! - b.ursprung.x;
+    const dy = orte[i + 1]! - b.ursprung.y;
+    const dz = orte[i + 2]! - b.ursprung.z;
+    const pu = dx * U.x + dy * U.y + dz * U.z;
+    const pv = dx * V.x + dy * V.y + dz * V.z;
+    st[k] = (pu * vv - pv * uv) / det;
+    st[k + 1] = (pv * uu - pu * uv) / det;
+  }
+  return { b, orte, uv: st, deckkraft: Math.min(1, Math.max(0, b.deckkraft ?? 1)) };
 }
 
 // ---------------------------------------------------------------- Sehstrahl

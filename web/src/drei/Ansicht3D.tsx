@@ -571,7 +571,7 @@ export function Ansicht3D(props: {
     st().farben = new Farben(probe.current);
 
     try {
-      st().gl = new GlBild(c);
+      st().gl = new GlBild(c, () => werk.fordere());
     } catch (fehler) {
       console.warn("3D-Ansicht: kein WebGL, weiter mit Canvas 2D.", fehler);
       st().gl = null;

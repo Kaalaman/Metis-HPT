@@ -97,7 +97,8 @@ Nach den ersten Tests ergänzt:
   Räume und Installation folgen.
 - Fotos (`shared/fotos.ts`, Ablage in `<DATA_DIR>/fotos`, Routen in `server/src/routes/fotos.ts`): an einer Fläche in
   „Räume“ hinzufügen, mit vier Passpunkten ausrichten und perspektivisch entzerrt, maßstäblich und halbdurchsichtig in
-  der Flächenansicht zeigen – zur Dokumentation, wo Leitungen liegen (Rechnung in `shared/entzerrung.ts`, ohne
+  der Flächenansicht, in der Raumübersicht und auf der Fläche in der 3D-Ansicht des Raums zeigen (Bild als Textur im
+  WebGL-Renderer, `Szene.bilder`) – zur Dokumentation, wo Leitungen liegen (Rechnung in `shared/entzerrung.ts`, ohne
   Objektivverzeichnung). Dazu Fotos an Material, Aufbau und Einrichtung in der Bibliothek. Bilder werden im Browser
   verkleinert, sind nicht im Export und werden nach einem Tag ohne Verwendung beim Serverstart entfernt.
 - Reiter „Technik“ (`shared/auslegung/`, `web/src/views/technik/`) zwischen „Räume“ und „Material“, in Teilbereichen:

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { Passpunkt, Pkt } from "../../../../shared/fotos.ts";
 import { fotoUrl } from "../../api.ts";
 import { entzerrtesBild, type Entzerrt } from "../../fotos.ts";
-import type { FlaecheInfo } from "../../modell/raumdaten.ts";
+import { FOTO } from "../../../../shared/fotos.ts";
+import type { FlaecheInfo, RaumInfo } from "../../modell/raumdaten.ts";
+import * as sync from "../../sync.ts";
 import { F, Hinweis, Karte, Klein, Knopf, Reihe, Sel, ZahlFeld, type PfadTeil } from "../../ui/index.ts";
 import { fmtDatum } from "../../ui/zahl.ts";
 import {
@@ -18,7 +20,8 @@ import {
   starteAusrichten,
   waehleFoto,
 } from "./foto-daten.ts";
-import { bereichVon, flaechenPunkte, imFoto, passpunkteFehler, passpunktMit, punktSchluessel, standardPasspunkte, type FotoEl } from "./foto-logik.ts";
+import { bereichVon, flaechenPunkte, gezeigteFotos, imFoto, passpunkteFehler, passpunktMit, punktSchluessel, standardPasspunkte, type FotoEl } from "./foto-logik.ts";
+import type { FotoTextur } from "./drei.ts";
 import { punkteText } from "./logik.ts";
 
 /**
@@ -79,9 +82,12 @@ function EntzerrtesBild(p: { foto: FotoEl; bereich: { x0: number; y0: number; x1
   );
 }
 
-/** Schicht in der Flächenansicht: alle sichtbaren, ausgerichteten Fotos, auf den Umriss beschnitten. */
+/**
+ * Schicht mit allen sichtbaren, ausgerichteten Fotos einer Fläche, auf den Umriss beschnitten
+ * (Flächenansicht und Raumübersicht; Koordinaten der Fläche).
+ */
 export function FotoEbene(p: { f: FlaecheInfo }) {
-  const liste = fotos.value.filter((x) => x.data.sichtbar && x.data.passpunkte && !passpunkteFehler(x.data.passpunkte));
+  const liste = gezeigteFotos(sync.byType(FOTO).value, p.f);
   if (liste.length === 0) return null;
   const bereich = bereichVon(p.f.polygon);
   const clip = `rm-foto-clip-${p.f.id.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
@@ -97,6 +103,47 @@ export function FotoEbene(p: { f: FlaecheInfo }) {
       ))}
     </g>
   );
+}
+
+/**
+ * Entzerrte Fotos aller Flächen eines Raums für die 3D-Ansicht, je `flaecheKey`. Rechnet im
+ * Hintergrund (dieselben Bilder wie in der Flächenansicht, aus dem Zwischenspeicher) und liefert
+ * bis dahin die schon fertigen; ein Foto, das sich nicht entzerren lässt, fehlt einfach.
+ */
+export function useFotoTexturen(r: RaumInfo): ReadonlyMap<string, FotoTextur[]> {
+  const elemente = sync.byType(FOTO).value;
+  const auftraege = r.flaechen.flatMap((f) => {
+    const bereich = bereichVon(f.polygon);
+    return gezeigteFotos(elemente, f).map((foto) => ({ key: f.flaecheKey, foto, bereich }));
+  });
+  const schluessel = JSON.stringify(auftraege.map((a) => [a.key, a.foto.id, a.foto.data.datei, a.foto.data.passpunkte, a.foto.data.deckkraft, a.bereich]));
+  const [karte, setKarte] = useState<ReadonlyMap<string, FotoTextur[]>>(new Map());
+  useEffect(() => {
+    if (auftraege.length === 0) {
+      setKarte(new Map());
+      return;
+    }
+    let aus = false;
+    const uhr = setTimeout(() => {
+      void Promise.allSettled(auftraege.map((a) => entzerrtesBild(a.foto.data.datei, a.foto.data.passpunkte!, a.bereich))).then((ergebnisse) => {
+        if (aus) return;
+        const neu = new Map<string, FotoTextur[]>();
+        ergebnisse.forEach((e, i) => {
+          if (e.status !== "fulfilled") return;
+          const a = auftraege[i]!;
+          const r = e.value.raster;
+          const t: FotoTextur = { url: e.value.url, x0: r.x0, y0: r.y0, x1: r.x0 + r.breite / r.pxProCm, y1: r.y0 + r.hoehe / r.pxProCm, deckkraft: a.foto.data.deckkraft };
+          neu.set(a.key, [...(neu.get(a.key) ?? []), t]);
+        });
+        setKarte(neu);
+      });
+    }, 0);
+    return () => {
+      aus = true;
+      clearTimeout(uhr);
+    };
+  }, [schluessel]);
+  return karte;
 }
 
 // ---------------------------------------------------------------- Ausrichten (Mitte)
@@ -392,7 +439,7 @@ export function FotoAbschnitt(p: { f: FlaecheInfo }) {
           {foto.data.aufgenommen_am ? <Klein>{`Aufgenommen (Dateidatum): ${fmtDatum(foto.data.aufgenommen_am)}`}</Klein> : null}
           <label class="rm-haken">
             <input type="checkbox" checked={foto.data.sichtbar} onChange={(e) => setzeFoto(foto.id, { sichtbar: e.currentTarget.checked })} />
-            <span>In der Flächenansicht zeigen</span>
+            <span>Zeigen (Fläche, Raumübersicht, 3D)</span>
           </label>
           <label class="rm-deckkraft">
             <span>Deckkraft</span>
