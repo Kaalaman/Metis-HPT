@@ -5,7 +5,7 @@ import { VERBAENDE, VERBAND_NAME, type Verband } from "../../../../shared/verleg
 import { berechneBahn, berechneSchuettung } from "../../../../shared/verlegeplan/schuettung.ts";
 import { HOEHE_HERKUNFT_NAME, type FlaecheInfo, type RaumInfo, type VerlegeRechnung } from "../../modell/raumdaten.ts";
 import { F, Hinweis, Klein, Knopf, Kv, P, Reihe, Segment, Sel, ZahlFeld, toast } from "../../ui/index.ts";
-import { AufbauAuswahl, bibliothekStand, materialVon, zeigeAufbau, zeigeMaterial } from "../bibliothek/index.tsx";
+import { AufbauAuswahl, BauphysikKurz, bibliothekStand, materialVon, zeigeAufbau, zeigeMaterial } from "../bibliothek/index.tsx";
 import { fehlVermerk, kennzahlenAnzeige } from "../bibliothek/logik.ts";
 import {
   aendereEinstellungen,
@@ -305,17 +305,16 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
             <>
               <Kv name="Gesamtdicke">{z(kz.dicke_mm, 1, "mm")}</Kv>
               <Kv name="Flächengewicht">{z(kz.flaechengewicht.wert, 1, "kg/m²")}</Kv>
-              <Kv name="R (ohne Übergänge)">{z(kz.r.wert, 3, "m²K/W")}</Kv>
               <Kv name="sd">{kz.sd.min == null ? "–" : kz.sd.min === kz.sd.max ? z(kz.sd.min, 2, "m") : `${z(kz.sd.min, 2)} – ${z(kz.sd.max, 2, "m")}`}</Kv>
               {[
                 fehlVermerk(kz.flaechengewicht.fehlend, kz.schichten, "Rohdichte"),
-                fehlVermerk(kz.r.fehlend, kz.schichten, "λ"),
                 fehlVermerk(kz.sd.fehlend, kz.schichten, "Diffusionswert"),
               ]
                 .filter(Boolean)
                 .map((t, i) => (
                   <Klein key={i}>{t}</Klein>
                 ))}
+              {geladen ? <BauphysikKurz a={a} /> : null}
             </>
           ) : null}
         </>

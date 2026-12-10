@@ -10,7 +10,7 @@ import { Rechts } from "./rechts.tsx";
  *
  * Für andere Ansichten:
  *   import { materialien, aufbauten, materialVon, aufbauVon, ladeBibliothek,
- *            zeigeMaterial, zeigeAufbau, MaterialAuswahl, AufbauAuswahl } from "./bibliothek/index.tsx";
+ *            zeigeMaterial, zeigeAufbau, MaterialAuswahl, AufbauAuswahl, BauphysikKurz } from "./bibliothek/index.tsx";
  */
 export const bibliothekAnsicht: Ansicht = { id: "bibliothek", titel: "Bibliothek", Links, Mitte, Rechts };
 
@@ -26,4 +26,5 @@ export {
   zeigeAufbau,
   zeigeMaterial,
 } from "./daten.ts";
+export { BauphysikKurz } from "./bauphysik.tsx";
 export { AufbauAuswahl, MaterialAuswahl, type AufbauAuswahlProps, type MaterialAuswahlProps } from "./auswahl.tsx";

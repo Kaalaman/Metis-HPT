@@ -43,6 +43,7 @@ import {
   zusatzwerte,
   type Zusatzwert,
 } from "./logik.ts";
+import { BauphysikKarte } from "./bauphysik.tsx";
 import { RegelMitte, VerlegungAmMaterial } from "./verlegung.tsx";
 
 /** Mittlere Spalte der Bibliothek: ein Material oder ein Aufbau zum Lesen. */
@@ -392,10 +393,12 @@ function AufbauMitte(p: { a: AufbauRecord }) {
           {n === 0 ? <Klein>Noch keine Schicht. Schichten fügst du rechts hinzu.</Klein> : null}
         </div>
         <p class="cap bib-norm">
-          Kein Nachweis nach Norm. Summen ohne Wärmeübergangswiderstände und ohne Anteil von Profilen, Latten oder Befestigungen. Schichten ohne
-          Kennwert sind nicht mitgerechnet – es wird nichts geschätzt.
+          Kein Nachweis nach Norm. Die Summen oben und R je Schicht hier sind ohne Wärmeübergangswiderstände und ohne zweites Material gerechnet;
+          Schichten ohne Kennwert sind nicht mitgerechnet – es wird nichts geschätzt. U-Wert, Gefach und Rechenweg stehen im Abschnitt „Bauphysik“.
         </p>
       </div>
+
+      <BauphysikKarte a={a} />
     </>
   );
 }

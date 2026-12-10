@@ -176,9 +176,40 @@ export type MaterialRecord = Material & Verwaltung;
 export const FLAECHENARTEN = ["boden", "wand", "decke"] as const;
 export type Flaechenart = (typeof FLAECHENARTEN)[number];
 
+/** Richtung des Wärmestroms durch ein Bauteil (für die Wärmeübergangswiderstände). */
+export const WAERMESTROMRICHTUNGEN = ["aufwaerts", "horizontal", "abwaerts"] as const;
+export type Waermestromrichtung = (typeof WAERMESTROMRICHTUNGEN)[number];
+
+/**
+ * Zweites Material einer inhomogenen Schicht (Gefach), z. B. die Holzrippe neben der Dämmung.
+ * Der Flächenanteil des zweiten Materials steht entweder als Breite/Achsabstand oder als Prozent
+ * da. Sind beide Angaben vorhanden, gilt Breite/Achsabstand.
+ */
+export interface SchichtZweitmaterial {
+  materialId: string;
+  /** Flächenanteil des zweiten Materials in Prozent (größer 0, kleiner 100). */
+  anteil_prozent?: number;
+  /** Breite des zweiten Materials (z. B. der Rippe) in mm. */
+  breite_mm?: number;
+  /** Achsabstand in mm; Anteil = Breite / Achsabstand. */
+  achsabstand_mm?: number;
+  /** Vom Nutzer gewähltes λ, wenn das zweite Material λ nur als Bereich führt. */
+  lambda_w_mk?: number;
+}
+
+/**
+ * Eine Schicht. Die Angaben nach `dicke_mm` sind optional und dienen nur der Bauphysik
+ * (shared/bauphysik); fehlen sie, steht das Feld gar nicht im Satz.
+ */
 export interface Schicht {
   materialId: string;
   dicke_mm: number;
+  /** Vom Nutzer gewähltes λ in W/(m·K), wenn das Material λ nur als Bereich führt. */
+  lambda_w_mk?: number;
+  /** Ausdrücklich gesetzt: Die Schicht (Bahn, Folie) zählt ohne Wärmewiderstand (R = 0). */
+  ohne_waermewiderstand?: boolean;
+  /** Inhomogene Schicht: zweites Material mit Flächenanteil. */
+  zweites?: SchichtZweitmaterial;
 }
 
 /** Wand-, Boden- oder Deckenaufbau als Schichtfolge, von außen bzw. unten nach innen bzw. oben. */
@@ -188,6 +219,12 @@ export interface Aufbau {
   flaechenart: Flaechenart;
   schichten: Schicht[];
   hinweis: string | null;
+  /** Bauphysik: Richtung des Wärmestroms; fehlt sie, gilt die Vorbelegung aus der Flächenart. */
+  waermestrom?: Waermestromrichtung;
+  /** Bauphysik: eigener innerer Wärmeübergangswiderstand in m²K/W statt der Vorgabe. */
+  rsi_m2k_w?: number;
+  /** Bauphysik: eigener äußerer Wärmeübergangswiderstand in m²K/W statt der Vorgabe. */
+  rse_m2k_w?: number;
 }
 
 export type AufbauRecord = Aufbau & Verwaltung;

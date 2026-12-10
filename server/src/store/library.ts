@@ -4,6 +4,7 @@ import {
   FLAECHENARTEN,
   MATERIAL_HAUPTFELDER,
   VERLEGEARTEN,
+  WAERMESTROMRICHTUNGEN,
   ZUSATZFELDER,
   type Aufbau,
   type AufbauRecord,
@@ -15,8 +16,10 @@ import {
   type MaterialRecord,
   type MaterialVerarbeitung,
   type Schicht,
+  type SchichtZweitmaterial,
   type Verlegeart,
   type Verwaltung,
+  type Waermestromrichtung,
 } from "../../../shared/library.ts";
 import { badRequest, conflict, HttpError, notFound } from "../context.ts";
 import { now, type Db } from "../db.ts";
@@ -287,6 +290,9 @@ export function parseMaterial(input: unknown, opts?: ParseOptions): Material {
 /**
  * Prüft einen Aufbau. Schichten dürfen auf Materialien zeigen, die es (noch) nicht
  * gibt – das wird hier nicht abgelehnt.
+ * Die Angaben zur Bauphysik (waermestrom, rsi_m2k_w, rse_m2k_w; je Schicht lambda_w_mk,
+ * ohne_waermewiderstand, zweites) sind optional: Fehlen sie oder sind sie leer (null),
+ * stehen sie nicht im Ergebnis.
  */
 export function parseAufbau(input: unknown, opts?: ParseOptions): Aufbau {
   if (!isObj(input)) throw badRequest("Aufbau muss ein Objekt sein.");
@@ -308,16 +314,71 @@ export function parseAufbau(input: unknown, opts?: ParseOptions): Aufbau {
     if (typeof d !== "number" || !Number.isFinite(d) || d <= 0) {
       throw badRequest(`Feld "${feld}.dicke_mm" muss eine Zahl größer 0 sein.`);
     }
-    return { materialId, dicke_mm: d };
+    const schicht: Schicht = { materialId, dicke_mm: d };
+    // Angaben zur Bauphysik: nur übernehmen, wenn vorhanden – ein Satz ohne sie bleibt
+    // Zeichen für Zeichen wie bisher (wichtig für die Prüfsummen der Seed-Dateien).
+    const lambda = positiv(s["lambda_w_mk"], `${feld}.lambda_w_mk`);
+    if (lambda !== null) schicht.lambda_w_mk = lambda;
+    const ohne = s["ohne_waermewiderstand"];
+    if (!fehlt(ohne)) {
+      if (typeof ohne !== "boolean") {
+        throw badRequest(`Feld "${feld}.ohne_waermewiderstand" muss ja/nein (true/false) oder leer sein.`);
+      }
+      if (ohne) schicht.ohne_waermewiderstand = true;
+    }
+    const zweites = parseZweites(s["zweites"], `${feld}.zweites`);
+    if (zweites) schicht.zweites = zweites;
+    return schicht;
   });
 
-  return {
+  const aufbau: Aufbau = {
     id,
     name,
     flaechenart: fa as Flaechenart,
     schichten,
     hinweis: text(input["hinweis"], "hinweis", MAX_TEXT),
   };
+  const ws = input["waermestrom"];
+  if (!fehlt(ws)) {
+    if (typeof ws !== "string" || !(WAERMESTROMRICHTUNGEN as readonly string[]).includes(ws)) {
+      throw badRequest(`Feld "waermestrom" muss einer von ${WAERMESTROMRICHTUNGEN.join(", ")} oder leer sein.`);
+    }
+    aufbau.waermestrom = ws as Waermestromrichtung;
+  }
+  const rsi = zahl(input["rsi_m2k_w"], "rsi_m2k_w");
+  if (rsi !== null) aufbau.rsi_m2k_w = rsi;
+  const rse = zahl(input["rse_m2k_w"], "rse_m2k_w");
+  if (rse !== null) aufbau.rse_m2k_w = rse;
+  return aufbau;
+}
+
+/** Zahl größer 0 oder null. */
+function positiv(value: unknown, feld: string): number | null {
+  const z = zahl(value, feld);
+  if (z !== null && !(z > 0)) throw badRequest(`Feld "${feld}" muss größer 0 oder leer sein.`);
+  return z;
+}
+
+/** Zweites Material einer inhomogenen Schicht; null, wenn keines angegeben ist. */
+function parseZweites(value: unknown, feld: string): SchichtZweitmaterial | null {
+  const o = objekt(value, feld);
+  if (!o) return null;
+  const zweites: SchichtZweitmaterial = { materialId: kennung(o["materialId"], `${feld}.materialId`) };
+  const anteil = positiv(o["anteil_prozent"], `${feld}.anteil_prozent`);
+  if (anteil !== null) {
+    if (!(anteil < 100)) throw badRequest(`Feld "${feld}.anteil_prozent" muss kleiner als 100 sein.`);
+    zweites.anteil_prozent = anteil;
+  }
+  const breite = positiv(o["breite_mm"], `${feld}.breite_mm`);
+  if (breite !== null) zweites.breite_mm = breite;
+  const achse = positiv(o["achsabstand_mm"], `${feld}.achsabstand_mm`);
+  if (achse !== null) zweites.achsabstand_mm = achse;
+  if (breite !== null && achse !== null && !(breite < achse)) {
+    throw badRequest(`Feld "${feld}.breite_mm" muss kleiner sein als "${feld}.achsabstand_mm".`);
+  }
+  const lambda = positiv(o["lambda_w_mk"], `${feld}.lambda_w_mk`);
+  if (lambda !== null) zweites.lambda_w_mk = lambda;
+  return zweites;
 }
 
 // ---------------------------------------------------------------------------

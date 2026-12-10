@@ -335,6 +335,101 @@ test("parseAufbau: prüft Flächenart und Schichten, lässt unbekannte Materiali
   );
 });
 
+test("parseAufbau: Angaben zur Bauphysik sind optional und bleiben erhalten", () => {
+  const basis = { id: "auf-1", name: "Testaufbau", flaechenart: "wand", hinweis: null };
+  const voll = {
+    ...basis,
+    waermestrom: "aufwaerts",
+    rsi_m2k_w: 0.5,
+    rse_m2k_w: 0,
+    schichten: [
+      { materialId: "a", dicke_mm: 10, lambda_w_mk: 0.5 },
+      { materialId: "b", dicke_mm: 1, ohne_waermewiderstand: true },
+      { materialId: "c", dicke_mm: 100, zweites: { materialId: "d", breite_mm: 50, achsabstand_mm: 500, lambda_w_mk: 0.25 } },
+      { materialId: "c", dicke_mm: 100, zweites: { materialId: "d", anteil_prozent: 12.5 } },
+    ],
+  };
+  // Vollständig und unverändert zurück – auch nach einem zweiten Durchlauf (Export → Import).
+  assert.deepEqual(parseAufbau(voll), voll);
+  assert.deepEqual(parseAufbau(JSON.parse(JSON.stringify(parseAufbau(voll)))), voll);
+
+  // Leere Angaben (null, false) stehen nicht im Ergebnis: ein Aufbau ohne Bauphysik-Angaben
+  // bleibt Zeichen für Zeichen wie bisher (Prüfsummen der Seed-Dateien).
+  const leer = parseAufbau({
+    ...basis,
+    waermestrom: null,
+    rsi_m2k_w: null,
+    rse_m2k_w: null,
+    schichten: [{ materialId: "a", dicke_mm: 10, lambda_w_mk: null, ohne_waermewiderstand: false, zweites: null }],
+  });
+  assert.deepEqual(leer, { ...basis, schichten: [{ materialId: "a", dicke_mm: 10 }] });
+  assert.equal(
+    JSON.stringify(leer),
+    JSON.stringify(parseAufbau({ ...basis, schichten: [{ materialId: "a", dicke_mm: 10 }] })),
+  );
+
+  const mit = (schicht: Record<string, unknown>, aufbau: Record<string, unknown> = {}) => ({
+    ...basis,
+    ...aufbau,
+    schichten: [{ materialId: "a", dicke_mm: 10, ...schicht }],
+  });
+  assert.throws(() => parseAufbau(mit({}, { waermestrom: "schraeg" })), fehler(400, /waermestrom/));
+  assert.throws(() => parseAufbau(mit({}, { rsi_m2k_w: -1 })), fehler(400, /rsi_m2k_w/));
+  assert.throws(() => parseAufbau(mit({}, { rse_m2k_w: "0,04" })), fehler(400, /rse_m2k_w/));
+  assert.throws(() => parseAufbau(mit({ lambda_w_mk: 0 })), fehler(400, /schichten\[0\]\.lambda_w_mk/));
+  assert.throws(() => parseAufbau(mit({ ohne_waermewiderstand: "ja" })), fehler(400, /ohne_waermewiderstand/));
+  assert.throws(() => parseAufbau(mit({ zweites: "d" })), fehler(400, /schichten\[0\]\.zweites/));
+  assert.throws(() => parseAufbau(mit({ zweites: { anteil_prozent: 10 } })), fehler(400, /zweites\.materialId/));
+  assert.throws(() => parseAufbau(mit({ zweites: { materialId: "d", anteil_prozent: 100 } })), fehler(400, /anteil_prozent/));
+  assert.throws(() => parseAufbau(mit({ zweites: { materialId: "d", anteil_prozent: 0 } })), fehler(400, /anteil_prozent/));
+  assert.throws(
+    () => parseAufbau(mit({ zweites: { materialId: "d", breite_mm: 600, achsabstand_mm: 600 } })),
+    fehler(400, /breite_mm/),
+  );
+  // Ein zweites Material ohne Anteil ist erlaubt (Eingabe in Arbeit); die Berechnung meldet es.
+  assert.deepEqual(parseAufbau(mit({ zweites: { materialId: "d" } })).schichten[0], {
+    materialId: "a",
+    dicke_mm: 10,
+    zweites: { materialId: "d" },
+  });
+});
+
+test("Aufbau mit Bauphysik-Angaben: speichern, duplizieren, exportieren, importieren", (t) => {
+  const { db } = setup(t);
+  const aufbau = {
+    id: "auf-bp",
+    name: "Testaufbau Bauphysik",
+    flaechenart: "decke",
+    hinweis: null,
+    waermestrom: "horizontal",
+    rsi_m2k_w: 0.25,
+    schichten: [
+      { materialId: "a", dicke_mm: 10, lambda_w_mk: 0.5 },
+      { materialId: "b", dicke_mm: 100, ohne_waermewiderstand: true, zweites: { materialId: "c", anteil_prozent: 10 } },
+    ],
+  };
+  assert.deepEqual(ohneVerw({ ...createAufbau(db, aufbau, "Anna") }), aufbau);
+  assert.deepEqual(ohneVerw({ ...getAufbau(db, "auf-bp") }), aufbau);
+  const kopie = duplicateAufbau(db, "auf-bp", "Anna");
+  assert.deepEqual(kopie.schichten, aufbau.schichten);
+  assert.equal(kopie.waermestrom, "horizontal");
+  assert.equal(kopie.rsi_m2k_w, 0.25);
+  // Zurücksetzen: Angaben weglassen entfernt sie.
+  const ohne = updateAufbau(db, "auf-bp", { ...aufbau, waermestrom: null, rsi_m2k_w: null }, "Anna");
+  assert.equal("waermestrom" in ohne, false);
+  assert.equal("rsi_m2k_w" in ohne, false);
+  updateAufbau(db, "auf-bp", aufbau, "Anna");
+
+  const datei = exportLibrary(db);
+  assert.deepEqual(
+    datei.aufbauten.find((a) => a.id === "auf-bp"),
+    aufbau,
+  );
+  const ziel = setup(t);
+  importLibrary(ziel.db, JSON.parse(JSON.stringify(datei)), "neu", "Cem");
+  assert.deepEqual(ohneVerw({ ...getAufbau(ziel.db, "auf-bp") }), aufbau);
+});
+
 // ---------------------------------------------------------------------------
 // Anlegen, Lesen, Ändern, Duplizieren, Löschen
 // ---------------------------------------------------------------------------

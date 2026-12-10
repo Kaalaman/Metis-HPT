@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { UEBERGANG_KENNZEICHNUNG, UEBERGANGSWIDERSTAENDE, vorgabeWaermestrom, WAERMESTROM_NAME } from "../../../../shared/bauphysik/index.ts";
 import {
   FLAECHENARTEN,
   VERLEGEARTEN,
   VERLEGEART_NAME,
+  WAERMESTROMRICHTUNGEN,
   type Aufbau,
   type AufbauRecord,
   type Flaechenart,
@@ -12,9 +14,11 @@ import {
   type MaterialRecord,
   type MaterialVerarbeitung,
   type Schicht,
+  type SchichtZweitmaterial,
   type Verlegeart,
+  type Waermestromrichtung,
 } from "../../../../shared/library.ts";
-import { F, Hinweis, Klein, Knopf, P, Reihe, Sel, toast, ZahlEingabe, ZahlFeld, type Option } from "../../ui/index.ts";
+import { F, Hinweis, Klein, Knopf, P, Reihe, Segment, Sel, toast, ZahlEingabe, ZahlFeld, type Option } from "../../ui/index.ts";
 import { MaterialAuswahl } from "./auswahl.tsx";
 import {
   aufbauAendern,
@@ -436,9 +440,150 @@ function SchichtNeu(p: { onNeu: (s: Schicht) => void; onZu: () => void }) {
   );
 }
 
+/** Kopie mit gesetztem Feld; leer (null/undefined/false) = das Feld steht gar nicht im Satz. */
+function mitFeld<T extends object>(o: T, feld: keyof T & string, wert: unknown): T {
+  const kopie: Record<string, unknown> = { ...(o as Record<string, unknown>) };
+  if (wert == null || wert === false) delete kopie[feld];
+  else kopie[feld] = wert;
+  return kopie as T;
+}
+
+/**
+ * λ am Aufbau wählen, wenn das Material nur einen Bereich führt. Kein Vorschlag, kein Mittelwert:
+ * Solange nichts gewählt ist, gibt es für den Aufbau keinen U-Wert.
+ */
+function LambdaWahl(p: { m: MaterialRecord | undefined; wert: number | undefined; setze: (wert: number | null) => void }) {
+  if (!p.m) return null;
+  const h = hauptwert(p.m, "lambda_w_mk");
+  const eigenerR = typeof p.m["r_m2k_w"] === "number";
+  if (!h.nurBereich || eigenerR) {
+    if (p.wert == null) return null;
+    return (
+      <>
+        <Klein>Das hier gewählte λ ({fmtWert(p.wert)} W/(m·K)) wird nicht verwendet – das Material hat inzwischen einen eigenen Rechenwert.</Klein>
+        <Knopf klein onClick={() => p.setze(null)}>
+          Gewähltes λ entfernen
+        </Knopf>
+      </>
+    );
+  }
+  return (
+    <>
+      <ZahlFeld label="λ gewählt" wert={p.wert ?? null} einheit="W/(m·K)" leerErlaubt min={0.000001} nachkomma={6} onCommit={p.setze} />
+      <Klein>
+        λ liegt am Material nur als Bereich vor ({fmtSpanne(h.min, h.max)} W/(m·K)). Für den U-Wert wählst du hier einen Wert; er gilt nur für diese
+        Schicht. Leer = kein U-Wert.
+      </Klein>
+      <Reihe>
+        {h.min != null ? (
+          <Knopf klein onClick={() => p.setze(h.min!)} title={`${fmtWert(h.min)} W/(m·K) wählen`}>
+            Unteren Wert wählen
+          </Knopf>
+        ) : null}
+        {h.max != null && h.max !== h.min ? (
+          <Knopf klein onClick={() => p.setze(h.max!)} title={`${fmtWert(h.max)} W/(m·K) wählen`}>
+            Oberen Wert wählen
+          </Knopf>
+        ) : null}
+      </Reihe>
+    </>
+  );
+}
+
+/** Zweites Material einer inhomogenen Schicht (Gefach): Anteil als Breite/Achsabstand oder als Prozent. */
+function ZweitesEditor(p: { z: SchichtZweitmaterial; setze: (z: SchichtZweitmaterial | null) => void }) {
+  const z = p.z;
+  const m = materialVon(z.materialId);
+  const [art, setArt] = useState<"breite" | "prozent">(z.breite_mm != null || z.achsabstand_mm != null ? "breite" : "prozent");
+  const wechsle = (neu: "breite" | "prozent") => {
+    setArt(neu);
+    // Es gilt immer nur eine Art der Angabe; die andere wird entfernt.
+    const rest = neu === "breite" ? mitFeld(z, "anteil_prozent", null) : mitFeld(mitFeld(z, "breite_mm", null), "achsabstand_mm", null);
+    if (Object.keys(rest).length !== Object.keys(z).length) p.setze(rest);
+  };
+  const anteil = art === "breite" && z.breite_mm != null && z.achsabstand_mm != null ? (z.breite_mm / z.achsabstand_mm) * 100 : null;
+  return (
+    <div class="bp-zweitblock">
+      <span class="cap">Zweites Material (Gefach)</span>
+      {m ? (
+        <button type="button" class="bib-link bib-schichtname" title="Material anzeigen" onClick={() => waehleMaterial(m.id)}>
+          {m.name}
+        </button>
+      ) : (
+        <span class="bib-schichtname">
+          Unbekanntes Material <code class="bib-feld">{z.materialId}</code>
+        </span>
+      )}
+      <Segment
+        label="Angabe des Flächenanteils"
+        optionen={[
+          ["breite", "Breite / Achsabstand"],
+          ["prozent", "Prozent"],
+        ]}
+        wert={art}
+        onChange={wechsle}
+      />
+      {art === "breite" ? (
+        <>
+          <ZahlFeld
+            label="Breite"
+            wert={z.breite_mm ?? null}
+            einheit="mm"
+            leerErlaubt
+            min={0.0001}
+            max={z.achsabstand_mm != null ? z.achsabstand_mm * 0.999999 : undefined}
+            nachkomma={4}
+            onCommit={(w) => p.setze(mitFeld(z, "breite_mm", w))}
+          />
+          <ZahlFeld
+            label="Achsabstand"
+            wert={z.achsabstand_mm ?? null}
+            einheit="mm"
+            leerErlaubt
+            min={z.breite_mm != null ? z.breite_mm * 1.000001 : 0.0001}
+            nachkomma={4}
+            onCommit={(w) => p.setze(mitFeld(z, "achsabstand_mm", w))}
+          />
+          <Klein>
+            Flächenanteil des zweiten Materials = Breite / Achsabstand{anteil != null ? ` = ${fmtWert(anteil, 2)} %` : " – beide Werte eintragen"}. Die Breite
+            muss kleiner sein als der Achsabstand.
+          </Klein>
+        </>
+      ) : (
+        <>
+          <ZahlFeld
+            label="Flächenanteil"
+            wert={z.anteil_prozent ?? null}
+            einheit="%"
+            leerErlaubt
+            min={0.0001}
+            max={99.9999}
+            nachkomma={4}
+            onCommit={(w) => p.setze(mitFeld(z, "anteil_prozent", w))}
+          />
+          <Klein>Anteil des zweiten Materials an der Fläche der Schicht, größer 0 und kleiner 100 %.</Klein>
+        </>
+      )}
+      <LambdaWahl m={m} wert={z.lambda_w_mk} setze={(w) => p.setze(mitFeld(z, "lambda_w_mk", w))} />
+      <Knopf klein onClick={() => p.setze(null)}>
+        Zweites Material entfernen
+      </Knopf>
+    </div>
+  );
+}
+
 function AufbauRechts(p: { a: AufbauRecord }) {
   const a = p.a;
   const [neu, setNeu] = useState(false);
+  /** Stelle der Schicht, für die gerade ein zweites Material gesucht wird. */
+  const [zweitWahl, setZweitWahl] = useState<number | null>(null);
+  const schichtAendern = (i: number, f: (alt: Schicht) => Schicht) => schichten((alt) => alt.map((x, j) => (j === i ? f(x) : x)));
+  const vorgabeRichtung = vorgabeWaermestrom(a.flaechenart);
+  const uebergang = UEBERGANGSWIDERSTAENDE[a.waermestrom ?? vorgabeRichtung];
+  const richtungOpt: readonly Option[] = [
+    ["", `Vorbelegung: ${WAERMESTROM_NAME[vorgabeRichtung]}`],
+    ...WAERMESTROMRICHTUNGEN.map((r) => [r, WAERMESTROM_NAME[r]] as const),
+  ];
   const aendere = (f: (alt: Aufbau) => Aufbau) => void aufbauAendern(a.id, f);
   const schichten = (f: (alt: Schicht[]) => Schicht[]) => aendere((alt) => ({ ...alt, schichten: f(alt.schichten) }));
   const tausche = (i: number, j: number) =>
@@ -490,6 +635,21 @@ function AufbauRechts(p: { a: AufbauRecord }) {
       />
       <Mehrzeilig label="Hinweis" value={a.hinweis ?? ""} maxLength={4000} onCommit={(t) => aendere((alt) => ({ ...alt, hinweis: textOderNull(t) }))} />
 
+      <Titel>Bauphysik</Titel>
+      <Sel
+        label="Wärmestrom"
+        optionen={richtungOpt}
+        wert={a.waermestrom ?? ""}
+        onChange={(w) => aendere((alt) => mitFeld(alt, "waermestrom", w === "" ? null : (w as Waermestromrichtung)))}
+      />
+      <Klein>Vorbelegung aus der Flächenart: Wand horizontal, Decke aufwärts, Boden abwärts. Hier überschreibbar.</Klein>
+      <Nz label="Rsi eigen" wert={a.rsi_m2k_w} einheit="m²K/W" onCommit={(w) => aendere((alt) => mitFeld(alt, "rsi_m2k_w", w))} />
+      <Nz label="Rse eigen" wert={a.rse_m2k_w} einheit="m²K/W" onCommit={(w) => aendere((alt) => mitFeld(alt, "rse_m2k_w", w))} />
+      <Klein>
+        Leer = Vorgabe für Wärmestrom {WAERMESTROM_NAME[a.waermestrom ?? vorgabeRichtung]}: Rsi {fmtWert(uebergang.rsi)} und Rse {fmtWert(uebergang.rse)}{" "}
+        m²K/W ({UEBERGANG_KENNZEICHNUNG}; Quellen stehen im Abschnitt „Bauphysik“).
+      </Klein>
+
       <Titel>Schichten</Titel>
       <Klein>Reihenfolge {schichtRichtung(a.flaechenart)}.</Klein>
       {a.schichten.map((s, i) => {
@@ -524,6 +684,40 @@ function AufbauRechts(p: { a: AufbauRecord }) {
               aktuell={s.dicke_mm}
               onWahl={(d) => schichten((alt) => alt.map((x, j) => (j === i ? { ...x, dicke_mm: d } : x)))}
             />
+            <LambdaWahl m={m} wert={s.lambda_w_mk} setze={(w) => schichtAendern(i, (x) => mitFeld(x, "lambda_w_mk", w))} />
+            <label class="bib-haken" title="Nur für Bahnen und Folien ohne λ: Die Schicht zählt dann mit R = 0. Wird nie von selbst gesetzt.">
+              <input
+                type="checkbox"
+                checked={s.ohne_waermewiderstand === true}
+                onChange={(e) => {
+                  const an = e.currentTarget.checked;
+                  schichtAendern(i, (x) => mitFeld(x, "ohne_waermewiderstand", an));
+                }}
+              />
+              <span>ohne Wärmewiderstand rechnen (Bahn, Folie)</span>
+            </label>
+            {s.zweites ? (
+              <ZweitesEditor key={s.zweites.materialId} z={s.zweites} setze={(z) => schichtAendern(i, (x) => mitFeld(x, "zweites", z))} />
+            ) : zweitWahl === i ? (
+              <div class="bp-zweitblock">
+                <span class="cap">Zweites Material für diese Schicht wählen (z. B. Holzrippe neben der Dämmung)</span>
+                <MaterialAuswahl
+                  autoFocus
+                  maxTreffer={12}
+                  onWahl={(x) => {
+                    schichtAendern(i, (alt) => ({ ...alt, zweites: { materialId: x.id } }));
+                    setZweitWahl(null);
+                  }}
+                />
+                <Knopf klein onClick={() => setZweitWahl(null)}>
+                  Abbrechen
+                </Knopf>
+              </div>
+            ) : (
+              <Knopf klein onClick={() => setZweitWahl(i)} title="Inhomogene Schicht: zweites Material mit Flächenanteil, z. B. Holz neben Dämmung">
+                Zweites Material (Gefach) hinzufügen
+              </Knopf>
+            )}
             <Reihe>
               <Knopf klein disabled={i === 0} label={`Schicht ${i + 1} nach vorn (Richtung außen/unten)`} title="Richtung außen bzw. unten" onClick={() => tausche(i, i - 1)}>
                 ↑

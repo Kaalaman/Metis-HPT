@@ -109,3 +109,53 @@ a.bib-qtitel:hover{color:var(--accent-strong)}
 .bib-wahl-liste{max-height:260px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px}
 .bib-wahl-liste:empty{display:none}
 .bib-unter{display:block}
+
+/* Bauphysik am Aufbau (bauphysik.tsx) */
+.bp-pflicht{margin:10px 14px;padding:8px 10px;border:1px solid var(--g-el);border-left-width:4px;border-radius:8px;background:color-mix(in srgb,var(--g-el) 10%,var(--surface));font-weight:500;line-height:1.45;max-width:90ch}
+.note.bp-pflicht-kurz{border-style:solid;border-color:var(--g-el);color:var(--ink)}
+.bp-meldungen{display:flex;flex-direction:column;gap:8px;padding:10px 14px 0;max-width:100ch}
+.note.bp-fehler{border-style:solid;border-color:var(--g-fb);border-left-width:4px;color:var(--ink);background:color-mix(in srgb,var(--g-fb) 8%,var(--surface))}
+.note.bp-hinweis{border-color:var(--g-el);color:var(--ink)}
+.bp-fehler b,.bp-hinweis b{font-weight:600}
+.bp-fehler ul,.bp-hinweis ul,.bp-fehlt-liste{margin:3px 0;padding-left:18px;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.bp-fehlt-liste{color:var(--muted);font-size:calc(13px*var(--fs))}
+.bp-rollen{overflow-x:auto;padding:8px 2px 0}
+.bp-tab{font-size:calc(13px*var(--fs))}
+.bp-tab th,.bp-tab td{padding:4px 10px;vertical-align:top}
+.bp-tab th{white-space:normal}
+.bp-tab tbody tr{cursor:default}
+.bp-tab tbody tr:hover{background:none}
+.bp-tab td.r{white-space:nowrap}
+.bp-tab td.cap{white-space:normal}
+.bp-tab tr.bp-zweit td{color:var(--muted)}
+.bp-tab tr.bp-fehlt td{background:color-mix(in srgb,var(--g-fb) 8%,transparent)}
+.bp-tab tfoot td{border-top:1px solid var(--line);border-bottom:0;font-weight:500}
+.bp-tab tfoot td.cap{font-weight:400}
+.sec.bp-uebergang{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);margin-top:8px}
+.bp-uebergang .kv{max-width:420px}
+.bp-uebergang p.cap{max-width:100ch;line-height:1.45}
+.bp-uebergang p.cap b{font-weight:600;color:var(--ink)}
+.bp-details{border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.bp-details > summary{cursor:pointer;font-weight:500}
+.bp-details[open] > summary{margin-bottom:6px}
+.bp-schritte{margin:0 0 6px;padding-left:26px;display:flex;flex-direction:column;gap:3px;font-size:calc(13px*var(--fs))}
+.bp-schritte li{overflow-wrap:anywhere}
+.bp-schritte li b{font-weight:600;white-space:nowrap}
+.bp-schritte li.bp-haupt{border-top:1px solid var(--line);padding-top:3px}
+.bp-sname{font-weight:500}
+.bp-formel{color:var(--muted);margin:0 6px}
+.sec.bp-temp-sec{display:flex;flex-direction:column;gap:6px}
+.bp-eingabe{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,340px));gap:6px 16px}
+.bp-fig{margin:6px 0 0;display:flex;flex-direction:column;gap:4px}
+.bp-fig figcaption{font-weight:500;overflow-wrap:anywhere}
+.bp-svg{width:100%;max-width:760px;height:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.bp-s0{fill:var(--faint)}
+.bp-s1{fill:color-mix(in srgb,var(--muted) 14%,var(--surface))}
+.bp-grenze{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.bp-linie{fill:none;stroke:var(--g-fb);stroke-width:2.5;stroke-linejoin:round}
+.bp-punkt{fill:var(--surface);stroke:var(--g-fb);stroke-width:2}
+.bp-temp,.bp-nr,.bp-seite{font-size:11px;fill:var(--ink)}
+.bp-temp{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
+.bp-nr,.bp-seite{fill:var(--muted)}
+.bp-kurz{display:flex;flex-direction:column;gap:5px}
+.bp-zweitblock{display:flex;flex-direction:column;gap:5px;border-top:1px dashed var(--line);padding-top:5px}
