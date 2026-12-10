@@ -146,6 +146,19 @@ test("Auswertung: Gruppierung nach Art, Ausführung, Dimension und Material", ()
   assert.deepEqual([...new Set(z.map((x) => x.gewerk))], ["el", "wa", "fb"]);
 });
 
+test("Auswertung: Heizkreis als Schnecke", () => {
+  // Rechteck 400×300, Abstand 15, Rand 10 → 75,3 m (nachgerechnet in rechnen.test.ts).
+  const z = auswerten([heizkreis("Testkreis S", { muster: "schnecke" }), heizkreis("Testkreis L", { muster: "schnecke", flaeche: [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 200 }, { x: 200, y: 200 }, { x: 200, y: 400 }, { x: 0, y: 400 }] })]);
+  const s = zeile(z, "Testkreis S");
+  assert.equal(s.menge, 75.3);
+  assert.match(s.details, /Rohr im Feld 75,30 m, .*Schnecke mit 9 Umläufen, .*Überschlag Fläche\/Abstand 80,00 m/);
+  // Einspringende Ecke: nicht gerechnet, Meldung und Überschlag in den Details.
+  const l = zeile(z, "Testkreis L");
+  assert.equal(l.menge, null);
+  assert.match(l.details, /einspringende Ecken.*Überschlag Fläche\/Abstand 80,00 m/);
+  assert.equal(zeile(z, "Summe Heizkreise").menge, 75.3);
+});
+
 test("Auswertung: Filter nach Geschoss und Gewerk", () => {
   const g2 = auswerten(ELEMENTE, { geschossId: "g2" });
   assert.equal(g2.length, 1);

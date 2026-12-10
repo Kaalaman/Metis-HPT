@@ -207,7 +207,10 @@ function HeizkreisEigenschaften(p: { el: HeizkreisEl }) {
       <ZahlFeld label="Verlegeabstand" wert={d.verlegeabstand_cm} einheit="cm" leerErlaubt min={0.1} onCommit={(n) => setze({ verlegeabstand_cm: n })} />
       <ZahlFeld label="Randabstand" wert={d.randabstand_cm} einheit="cm" leerErlaubt min={0} onCommit={(n) => setze({ randabstand_cm: n })} />
       <Sel label="Muster" optionen={MUSTER} wert={d.muster} onChange={(muster) => setze({ muster })} />
-      <ZahlFeld label="Winkel" wert={d.winkel_grad} einheit="°" nachkomma={1} onCommit={(n) => n != null && setze({ winkel_grad: normWinkel(n) })} />
+      {/* Der Winkel richtet nur die Bahnen des Mäanders aus; bei der Schnecke hat er keine Wirkung. */}
+      {d.muster === "schnecke" ? null : (
+        <ZahlFeld label="Winkel" wert={d.winkel_grad} einheit="°" nachkomma={1} onCommit={(n) => n != null && setze({ winkel_grad: normWinkel(n) })} />
+      )}
       <Kv name="Anschluss">{d.anschluss ? "gesetzt" : LEER}</Kv>
       <Reihe>
         <Knopf klein art={setztAnschluss ? "pri" : undefined} onClick={() => setzeWerkzeug(setztAnschluss ? { art: "auswahl" } : { art: "anschluss", id: el.id })}>
@@ -239,7 +242,7 @@ function HeizkreisEigenschaften(p: { el: HeizkreisEl }) {
         {e.ok ? (
           <>
             <Kv name="Fläche">{fmtZahl(e.flaeche_m2)} m²</Kv>
-            <Kv name="Bahnen">{e.bahnen}</Kv>
+            <Kv name={e.muster === "schnecke" ? "Umläufe" : "Bahnen"}>{e.bahnen}</Kv>
             <Kv name="Rohr im Feld">{fmtZahl(e.rohr_m)} m</Kv>
             <Kv name="Zuleitung">{fmtZahl(e.zuleitung_m)} m</Kv>
             <Kv name="Gesamt">

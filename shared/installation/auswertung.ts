@@ -144,7 +144,7 @@ export function auswerten(elemente: readonly InstElement[], filter: AuswertungsF
         kreise.push({
           ...basis,
           menge: runde(e.gesamt_m, 2),
-          details: `Rohr im Feld ${zahl(e.rohr_m)} m, Zuleitung ${zahl(e.zuleitung_m)} m, Fläche ${zahl(e.flaeche_m2)} m², ${e.bahnen} Bahnen, Verlegeabstand ${zahl(el.data.verlegeabstand_cm ?? 0, 1)} cm; Überschlag Fläche/Abstand ${zahl(e.ueberschlag_m)} m`,
+          details: `Rohr im Feld ${zahl(e.rohr_m)} m, Zuleitung ${zahl(e.zuleitung_m)} m, Fläche ${zahl(e.flaeche_m2)} m², ${e.muster === "schnecke" ? `Schnecke mit ${e.bahnen} Umläufen` : `${e.bahnen} Bahnen`}, Verlegeabstand ${zahl(el.data.verlegeabstand_cm ?? 0, 1)} cm; Überschlag Fläche/Abstand ${zahl(e.ueberschlag_m)} m`,
         });
       } else {
         const u = heizkreisUeberschlagM(el.data.flaeche, el.data.verlegeabstand_cm);

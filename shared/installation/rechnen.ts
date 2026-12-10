@@ -20,12 +20,38 @@
  *   Hinweis gemeldet – dann ist die Länge eine Untergrenze. Abhilfe: Winkel ändern
  *   oder die Fläche in mehrere Heizkreise teilen.
  * - Vieleck muss einfach sein (keine Überschneidungen), Löcher gibt es nicht.
- * - Schnecke: noch nicht unterstützt, es wird nichts gerechnet.
+ *
+ * Schnecke (bifilare Spirale) – Verfahren und Grenzen:
+ * - Grundlage sind Ringe: die Fläche wird um Randabstand + m · Verlegeabstand nach
+ *   innen versetzt (m = 0, 1, 2, …). Ring 0 hält genau den Randabstand; ein Rest wird
+ *   NICHT verteilt, er bleibt in der Mitte.
+ * - Gelegt werden so viele Ringe M, wie die Fläche hergibt, ohne dass gegenüber
+ *   liegende Rohre desselben Rings näher als der Verlegeabstand a liegen:
+ *   M = ⌊(ρ + a/2) / a⌋, mit ρ = Inkreisradius der um den Randabstand verkleinerten
+ *   Fläche (beim Rechteck die halbe kurze Seite).
+ * - Der Vorlauf läuft auf den Ringen 0, 2, 4, … nach innen, der Rücklauf liegt auf den
+ *   Ringen 1, 3, 5, … dazwischen. Ein Umlauf beginnt auf einer Startkante, folgt dem
+ *   Ring und endet kurz vor dem Schließen dort, wo die Startkante des übernächsten
+ *   Rings beginnt (Abstand 2a zur eigenen Startkante); so geht er ohne Sprung in den
+ *   nächsten Umlauf über.
+ * - Umkehr in der Mitte: Die beiden innersten Umläufe enden auf derselben Geraden
+ *   (Startkante im Abstand M · a) und werden dort GERADE verbunden. Das ist eine
+ *   Näherung: kein Bogen, kein Biegeradius.
+ * - Ecken sind scharfe Knicke (kein Biegeradius).
+ * - In der Mitte kann ein Streifen frei bleiben: die innersten Rohre liegen zwischen
+ *   a und knapp 3a auseinander. Das wird ab 2a als Hinweis gemeldet.
+ * - Startkante: mit Anschluss die Kante, deren Anfangsecke dem Anschluss am nächsten
+ *   liegt; sonst die Kante, die im innersten Ring am längsten ist. `winkel_grad` hat
+ *   keine Wirkung.
+ * - Nur für Flächen ohne einspringende Ecken (konvex, z. B. Rechteck, Trapez). Für
+ *   andere Flächen wird nichts gerechnet und das gemeldet.
+ * - Mindestens zwei Ringe (einer für den Vorlauf, einer für den Rücklauf); sonst wird
+ *   nichts gerechnet.
  */
 
 import type { Punkt } from "./geo.ts";
 import { abstand, abstandZumRand, drehe, flaeche, linienzugLaenge, punktInVieleck, runde } from "./geo.ts";
-import type { InstHeizkreisData, InstLeitungData, RaumFlaeche } from "./model.ts";
+import type { HeizkreisMuster, InstHeizkreisData, InstLeitungData, RaumFlaeche } from "./model.ts";
 
 /* ---------- Leitungen ---------- */
 
@@ -267,6 +293,229 @@ export function maeander(vieleck: readonly Punkt[], verlegeabstand_cm: number, r
   };
 }
 
+/* ---------- Schnecke ---------- */
+
+/** Kante eines konvexen Vielecks als Gerade: Abstand nach innen = n·p − c. */
+interface Kante {
+  nx: number;
+  ny: number;
+  c: number;
+}
+
+/** Ecke eines Rings; `kante` = Nummer der Kante, die an dieser Ecke beginnt. */
+interface RingEcke {
+  p: Punkt;
+  kante: number;
+}
+
+/**
+ * Bereinigt ein Vieleck (doppelte Punkte und Punkte auf gerader Linie entfallen) und
+ * prüft, ob es konvex ist. null = nicht konvex oder entartet.
+ */
+function konvexesVieleck(vieleck: readonly Punkt[]): { poly: Punkt[]; kanten: Kante[] } | null {
+  let poly: Punkt[] = [];
+  for (const p of vieleck) {
+    const v = poly[poly.length - 1];
+    if (!v || abstand(v, p) > 1e-7) poly.push({ x: p.x, y: p.y });
+  }
+  if (poly.length > 1 && abstand(poly[0]!, poly[poly.length - 1]!) <= 1e-7) poly.pop();
+  // Punkte auf gerader Linie entfernen (wiederholt, bis nichts mehr entfällt).
+  for (let geaendert = true; geaendert && poly.length >= 3; ) {
+    geaendert = false;
+    const neu: Punkt[] = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[(i + poly.length - 1) % poly.length]!;
+      const b = poly[i]!;
+      const c = poly[(i + 1) % poly.length]!;
+      const kreuz = ((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)) / (abstand(a, b) * abstand(b, c));
+      const zurueck = (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) < 0;
+      if (Math.abs(kreuz) < 1e-9 && !zurueck) geaendert = true;
+      else neu.push(b);
+    }
+    poly = neu;
+  }
+  if (poly.length < 3) return null;
+  let s2 = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i]!;
+    const b = poly[(i + 1) % poly.length]!;
+    s2 += a.x * b.y - b.x * a.y;
+  }
+  if (Math.abs(s2) < 1e-9) return null;
+  const sinn = s2 > 0 ? 1 : -1;
+  const kanten: Kante[] = [];
+  let drehung = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i]!;
+    const b = poly[(i + 1) % poly.length]!;
+    const c = poly[(i + 2) % poly.length]!;
+    const l = abstand(a, b);
+    const tx = (b.x - a.x) / l;
+    const ty = (b.y - a.y) / l;
+    const l2 = abstand(b, c);
+    const ux = (c.x - b.x) / l2;
+    const uy = (c.y - b.y) / l2;
+    const kreuz = (tx * uy - ty * ux) * sinn;
+    // Jede Ecke muss zur selben Seite abbiegen; in Summe genau eine volle Drehung
+    // (schließt Sternfiguren mit Überschneidungen aus).
+    if (kreuz <= 0) return null;
+    drehung += Math.atan2(kreuz, tx * ux + ty * uy);
+    const nx = -ty * sinn;
+    const ny = tx * sinn;
+    kanten.push({ nx, ny, c: nx * a.x + ny * a.y });
+  }
+  if (Math.abs(drehung - 2 * Math.PI) > 1e-6) return null;
+  return { poly, kanten };
+}
+
+/**
+ * Ring = Vieleck, um d nach innen versetzt (Schnitt der verschobenen Halbebenen).
+ * Jede Ecke trägt die Nummer der Kante, die dort beginnt; Kanten, die beim Versetzen
+ * verschwinden, fehlen. Leere Liste = der Ring existiert nicht mehr.
+ */
+function ringVersetzt(poly: readonly Punkt[], kanten: readonly Kante[], d: number): RingEcke[] {
+  let ring: RingEcke[] = poly.map((p, i) => ({ p, kante: i }));
+  for (let i = 0; i < kanten.length && ring.length; i++) {
+    const k = kanten[i]!;
+    const f = (p: Punkt): number => k.nx * p.x + k.ny * p.y - k.c - d;
+    const neu: RingEcke[] = [];
+    for (let j = 0; j < ring.length; j++) {
+      const a = ring[j]!;
+      const b = ring[(j + 1) % ring.length]!;
+      const fa = f(a.p);
+      const fb = f(b.p);
+      const aIn = fa >= -1e-9;
+      const bIn = fb >= -1e-9;
+      if (aIn) neu.push(a);
+      if (aIn !== bIn) {
+        const t = fa / (fa - fb);
+        const x = { x: a.p.x + (b.p.x - a.p.x) * t, y: a.p.y + (b.p.y - a.p.y) * t };
+        // Beim Verlassen beginnt am Schnittpunkt die neue Kante i, beim Eintreten geht die alte weiter.
+        neu.push({ p: x, kante: aIn ? i : a.kante });
+      }
+    }
+    ring = neu;
+  }
+  // Kanten ohne Länge entfernen.
+  ring = ring.filter((e, j) => abstand(e.p, ring[(j + 1) % ring.length]!.p) > 1e-7);
+  return ring.length >= 3 ? ring : [];
+}
+
+export type SchneckeGrund = "nicht_konvex" | "zu_klein";
+
+export interface SchneckeOk {
+  ok: true;
+  /** Rohrverlauf als EIN Linienzug: Vorlauf von außen nach innen, Umkehr, Rücklauf nach außen (cm). */
+  linie: Punkt[];
+  /** Anzahl der Punkte, die zum Vorlauf gehören (der Rest ist Rücklauf). */
+  vorlaufPunkte: number;
+  /** Anzahl der Ringe M (Vorlauf und Rücklauf zusammen). */
+  umlaeufe: number;
+  /** Länge des Linienzugs in cm, einschließlich der geraden Umkehr. */
+  laenge_cm: number;
+  /** Abstand der innersten gegenüber liegenden Rohre in cm (zwischen a und knapp 3a). */
+  mitte_cm: number;
+}
+
+export type SchneckeErgebnis = SchneckeOk | { ok: false; grund: SchneckeGrund };
+
+/**
+ * Erzeugt den Rohrverlauf als Schnecke (bifilare Spirale) über ein konvexes Vieleck.
+ * Verfahren, Näherungen und Grenzen siehe Kopf der Datei.
+ * `start`: bevorzugte Lage des Rohranfangs (z. B. der Anschluss am Verteiler).
+ */
+export function schnecke(vieleck: readonly Punkt[], verlegeabstand_cm: number, randabstand_cm: number, start?: Punkt | null): SchneckeErgebnis {
+  const a = verlegeabstand_cm;
+  const zuKlein: SchneckeErgebnis = { ok: false, grund: "zu_klein" };
+  if (!(a > 0) || !(randabstand_cm >= 0)) return zuKlein;
+  const k = konvexesVieleck(vieleck);
+  if (!k) return { ok: false, grund: "nicht_konvex" };
+  const { poly, kanten } = k;
+  const ring = (d: number): RingEcke[] => ringVersetzt(poly, kanten, d);
+
+  // Inkreisradius der um den Randabstand verkleinerten Fläche: größter Versatz, bei dem
+  // noch ein Ring übrig ist (Intervallhalbierung).
+  if (!ring(randabstand_cm).length) return zuKlein;
+  let lo = randabstand_cm;
+  let hi = randabstand_cm + Math.max(...poly.map((p) => p.x)) - Math.min(...poly.map((p) => p.x)) + Math.max(...poly.map((p) => p.y)) - Math.min(...poly.map((p) => p.y));
+  for (let i = 0; i < 80; i++) {
+    const m = (lo + hi) / 2;
+    if (ring(m).length) lo = m;
+    else hi = m;
+  }
+  const rho = lo - randabstand_cm;
+  // Ring m ist nutzbar, wenn seine gegenüber liegenden Rohre mindestens a auseinander
+  // liegen: 2·(ρ − m·a) ≥ a  ⇔  m ≤ (ρ − a/2)/a. Anzahl M = ⌊(ρ + a/2)/a⌋.
+  const anzahl = Math.floor((rho + a / 2) / a + 1e-6);
+  if (anzahl < 2) return zuKlein;
+
+  const ringe: RingEcke[][] = [];
+  for (let m = 0; m < anzahl; m++) ringe.push(ring(randabstand_cm + m * a));
+  const innen = ringe[anzahl - 1]!;
+  if (!innen.length) return zuKlein;
+
+  // Startkante: muss im innersten Ring noch vorhanden sein (dann auch in allen äußeren).
+  let s = -1;
+  let guete = Infinity;
+  for (let j = 0; j < innen.length; j++) {
+    const e = innen[j]!;
+    let g: number;
+    if (start) {
+      const aussen = ringe[0]!.find((r) => r.kante === e.kante);
+      g = aussen ? abstand(start, aussen.p) : Infinity;
+    } else g = -abstand(e.p, innen[(j + 1) % innen.length]!.p);
+    if (g < guete - 1e-7 || (Math.abs(g - guete) <= 1e-7 && e.kante < s)) {
+      guete = g;
+      s = e.kante;
+    }
+  }
+  const ks = kanten[s];
+  if (!ks) return zuKlein;
+
+  // Eine Spirale über die Ringe erster, erster + 2, …
+  const spirale = (erster: number): Punkt[] | null => {
+    const pfad: Punkt[] = [];
+    for (let m = erster; m < anzahl; m += 2) {
+      const r = ringe[m]!;
+      const j = r.findIndex((e) => e.kante === s);
+      if (j < 0) return null;
+      // Am Anfang die Anfangsecke der Startkante; später schließt der Umlauf an den Schnittpunkt davor an.
+      if (!pfad.length) pfad.push(r[j]!.p);
+      const umlauf: Punkt[] = [];
+      for (let i = 1; i <= r.length; i++) umlauf.push(r[(j + i) % r.length]!.p);
+      // Kurz vor dem Schließen abschneiden: dort, wo der Umlauf zuletzt den Abstand `grenze`
+      // zur eigenen Startkante hat. Übernächster Ring vorhanden: 2a; sonst bis zur
+      // gemeinsamen Umkehrgeraden im Abstand M·a (a oder 2a).
+      const versatz = randabstand_cm + m * a;
+      const grenze = m + 2 < anzahl ? 2 * a : (anzahl - m) * a;
+      const dist = (p: Punkt): number => ks.nx * p.x + ks.ny * p.y - ks.c - versatz;
+      let i = umlauf.length - 1;
+      while (i >= 0 && dist(umlauf[i]!) < grenze - 1e-7) i--;
+      if (i < 0 || i === umlauf.length - 1) return null;
+      const p = umlauf[i]!;
+      const q = umlauf[i + 1]!;
+      const t = Math.min(1, Math.max(0, (dist(p) - grenze) / (dist(p) - dist(q))));
+      pfad.push(...umlauf.slice(0, i + 1), { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
+    }
+    return pfad;
+  };
+  const vor = spirale(0);
+  const rueck = spirale(1);
+  if (!vor || !rueck) return zuKlein;
+
+  const ohneDoppelte = (punkte: readonly Punkt[]): Punkt[] => punkte.filter((p, i) => i === 0 || abstand(p, punkte[i - 1]!) > 1e-7);
+  const v = ohneDoppelte(vor);
+  const linie = ohneDoppelte([...v, ...rueck.reverse()]);
+  return {
+    ok: true,
+    linie: linie.map((p) => ({ x: runde(p.x), y: runde(p.y) })),
+    vorlaufPunkte: v.length,
+    umlaeufe: anzahl,
+    laenge_cm: linienzugLaenge(linie),
+    mitte_cm: 2 * (rho - (anzahl - 1) * a),
+  };
+}
+
 /* ---------- Heizkreis ---------- */
 
 /**
@@ -278,17 +527,19 @@ export function heizkreisUeberschlagM(vieleck: readonly Punkt[], verlegeabstand_
   return flaeche(vieleck) / verlegeabstand_cm / 100;
 }
 
-export type HeizkreisGrund = "kein_verlegeabstand" | "schnecke_nicht_unterstuetzt" | "flaeche_ungueltig" | "keine_bahn";
+export type HeizkreisGrund = "kein_verlegeabstand" | "schnecke_nicht_konvex" | "flaeche_ungueltig" | "keine_bahn";
 
 export interface HeizkreisOk {
   ok: true;
+  /** Muster, nach dem gerechnet wurde. */
+  muster: HeizkreisMuster;
   /** Rohrverlauf im Feld als Linienzüge (cm); in der Regel genau einer. */
   teile: Punkt[][];
-  /** Anzahl der geraden Bahnen. */
+  /** Mäander: Anzahl der geraden Bahnen. Schnecke: Anzahl der Umläufe (Vorlauf und Rücklauf zusammen). */
   bahnen: number;
   /** Fläche des Vielecks (belegte Fläche) in m². */
   flaeche_m2: number;
-  /** Rohr im Feld: Bahnen + Wenden + Verbindungen zwischen Teilstücken. */
+  /** Rohr im Feld. Mäander: Bahnen + Wenden + Verbindungen zwischen Teilstücken. Schnecke: Umläufe + gerade Umkehr. */
   rohr_m: number;
   /** Darin enthaltene Luftlinien zwischen Teilstücken; 0 im Normalfall. */
   verbindungen_m: number;
@@ -331,7 +582,6 @@ export function heizkreisRechnen(k: HeizkreisEingabe): HeizkreisErgebnis {
   const a = k.verlegeabstand_cm;
   if (a == null || !(a > 0)) return { ok: false, grund: "kein_verlegeabstand", meldung: "Kein Verlegeabstand eingetragen – es wird nichts gerechnet." };
   if (k.flaeche.length < 3 || flaeche(k.flaeche) < 1e-6) return { ok: false, grund: "flaeche_ungueltig", meldung: "Die Fläche des Heizkreises ist kein gültiges Vieleck." };
-  if (k.muster !== "maeander") return { ok: false, grund: "schnecke_nicht_unterstuetzt", meldung: "Das Muster Schnecke wird noch nicht unterstützt – es wird nichts gerechnet." };
 
   const hinweise: string[] = [];
   let rand = k.randabstand_cm;
@@ -339,16 +589,48 @@ export function heizkreisRechnen(k: HeizkreisEingabe): HeizkreisErgebnis {
     rand = 0;
     hinweise.push("Kein Randabstand eingetragen – gerechnet ohne Randabstand.");
   }
-  const m = maeander(k.flaeche, a, rand, k.winkel_grad);
+  let m: MaeanderErgebnis;
+  if (k.muster === "schnecke") {
+    const s = schnecke(k.flaeche, a, rand, k.anschluss);
+    if (!s.ok) {
+      return s.grund === "nicht_konvex"
+        ? {
+            ok: false,
+            grund: "schnecke_nicht_konvex",
+            meldung:
+              "Das Muster Schnecke wird nur für Flächen ohne einspringende Ecken gerechnet (z. B. Rechteck) – es wird nichts gerechnet. Abhilfe: Fläche in mehrere Heizkreise teilen oder Mäander wählen.",
+          }
+        : {
+            ok: false,
+            grund: "keine_bahn",
+            meldung: "Die Fläche ist mit diesem Verlege- und Randabstand zu klein für eine Schnecke (es passen keine zwei Umläufe hinein).",
+          };
+    }
+    m = { teile: [s.linie], bahnen: s.umlaeufe, laenge_cm: s.laenge_cm, verbindungen_cm: 0 };
+    hinweise.push("Schnecke: Ecken sind als scharfe Knicke gerechnet, ohne Biegeradius.");
+    hinweise.push("Schnecke: Die Umkehr in der Mitte ist als gerades Stück gerechnet, nicht als Bogen.");
+    if (s.mitte_cm >= 2 * a - 1e-6) {
+      hinweise.push(
+        `Schnecke: In der Mitte liegen die innersten Rohre etwa ${String(runde(s.mitte_cm, 1)).replace(".", ",")} cm auseinander (mindestens der doppelte Verlegeabstand). Dort ist kein Rohr gerechnet.`,
+      );
+    }
+    hinweise.push(
+      k.anschluss
+        ? "Schnecke: Der Rohranfang liegt an der Ecke, die dem Anschluss am nächsten ist."
+        : "Schnecke: Ohne Anschluss beginnt das Rohr an der längsten Kante; mit Anschluss an der Ecke, die ihm am nächsten liegt.",
+    );
+  } else {
+    m = maeander(k.flaeche, a, rand, k.winkel_grad);
+    if (m.teile.length > 1) {
+      hinweise.push(
+        `Der Rohrverlauf zerfällt in ${m.teile.length} Teilstücke. Ihre Verbindung ist als Luftlinie gerechnet, die Rohrlänge ist daher eine Untergrenze. Abhilfe: Winkel ändern oder die Fläche teilen.`,
+      );
+    }
+    if (m.teile.length) hinweise.push("Wenden sind als gerade Strecken gerechnet, nicht als Bögen.");
+  }
   const erstes = m.teile[0];
   const letztes = m.teile[m.teile.length - 1];
   if (!erstes || !letztes) return { ok: false, grund: "keine_bahn", meldung: "In die Fläche passt mit diesem Randabstand keine Bahn." };
-  if (m.teile.length > 1) {
-    hinweise.push(
-      `Der Rohrverlauf zerfällt in ${m.teile.length} Teilstücke. Ihre Verbindung ist als Luftlinie gerechnet, die Rohrlänge ist daher eine Untergrenze. Abhilfe: Winkel ändern oder die Fläche teilen.`,
-    );
-  }
-  hinweise.push("Wenden sind als gerade Strecken gerechnet, nicht als Bögen.");
 
   let vorlauf = 0;
   let ruecklauf = 0;
@@ -365,6 +647,7 @@ export function heizkreisRechnen(k: HeizkreisEingabe): HeizkreisErgebnis {
   const zuleitung = (vorlauf + ruecklauf) / 100;
   return {
     ok: true,
+    muster: k.muster === "schnecke" ? "schnecke" : "maeander",
     teile: m.teile,
     bahnen: m.bahnen,
     flaeche_m2: flaeche(k.flaeche) / 1e4,
