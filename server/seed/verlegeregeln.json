@@ -184,9 +184,7 @@
     "felder": [
      "zubehoer[0].hinweis (Leistenversatz 500 mm)",
      "zubehoer[0].mindestversatz_mm",
-     "zubehoer[1].mindestversatz_mm",
-     "zubehoer[0].stossfuge_mm (Zitat nennt nur den Versatz)",
-     "zubehoer[1].stossfuge_mm (Zitat nennt nur den Versatz)"
+     "zubehoer[1].mindestversatz_mm"
     ],
     "url": "https://www.steico.com/fileadmin/user_upload/importer/downloads/verarbeitungsanleitungen_steico_unterdeckplatten_und_dammstoffe/STEICO_handling-instruction_floor_DEU_de_i.pdf",
     "titel": "STEICO Verarbeitungsanleitung STEICOfloor (Version 2, Stand laut Dokument 2026-10-08)",
@@ -495,7 +493,7 @@
    },
    {
     "felder": [
-     "zubehoer[2].achsabstand_mm"
+     "zubehoer.achsabstand_mm"
     ],
     "url": "https://www.baulinks.de/bkd_file/fermacell/fermacell_Bodensysteme_Planung_und_Verarbeitung_04072022.pdf",
     "titel": "fermacell Bodensysteme – Planung und Verarbeitung (Stand 05/2022, Kopie baulinks.de)",
@@ -1387,7 +1385,7 @@
    {
     "felder": [
      "deckmass",
-     "zubehoer[0].achsabstand_mm"
+     "zubehoer.achsabstand_mm"
     ],
     "url": "https://www.waelderhaus.at/media/2103/download/Trockenbauleitfaden.pdf",
     "titel": "ClayTec Trockenbauleitfaden (Stand ca. 10/2024, Händlerkopie waelderhaus.at)",

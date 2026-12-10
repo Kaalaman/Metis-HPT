@@ -412,6 +412,7 @@ export function BauphysikKarte(p: { a: BpAufbau }) {
             {e.sd.min != null ? <small> m</small> : null}
           </b>
           {e.sd.fehlend > 0 ? <p class="cap bib-vermerk">{e.sd.fehlend} Schicht(en) ohne μ bzw. sd nicht mitgerechnet</p> : null}
+          {e.abschnitte.length > 1 ? <p class="cap bib-vermerk">Bei Gefach gilt sd nur für das erste Material der Schicht.</p> : null}
         </div>
         <div>
           <h3>Flächenbezogene Masse</h3>

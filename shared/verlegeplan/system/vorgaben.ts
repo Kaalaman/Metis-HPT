@@ -411,7 +411,7 @@ export function vorgabenAusRegel(regel: RegelEingang | null | undefined, wahl?: 
 export function bereichHerkunftText(v: Pick<SystemVorgaben, "bereiche">, k: keyof SystemParameter): string | null {
   const b = v.bereiche[k];
   if (!b) return null;
-  return `Hersteller: ${bereichMm(b)} (${b.beleg ? `Beleg ${b.beleg.nr}` : "ohne Beleg"})`;
+  return `Hersteller: ${bereichMm(b)} (${b.beleg ? `Beleg ${b.beleg.nr}` : "ohne Beleg – bitte in der Verarbeitungsanleitung prüfen"})`;
 }
 
 /**

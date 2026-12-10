@@ -140,7 +140,7 @@ test("Stoßfuge: einzelne Zahl wird vorbelegt, ein Bereich nicht (leer + Bereich
   liste.zubehoer[1]!.stossfuge_mm = [1, 4];
   const ohneBeleg = vorgabenAusRegel(liste, null, { dicke_mm: 30 });
   assert.ok(ohneBeleg.leer.includes("leistenStossfuge_mm"));
-  assert.equal(bereichHerkunftText(ohneBeleg, "leistenStossfuge_mm"), "Hersteller: 1 bis 4 mm (ohne Beleg)");
+  assert.equal(bereichHerkunftText(ohneBeleg, "leistenStossfuge_mm"), "Hersteller: 1 bis 4 mm (ohne Beleg – bitte in der Verarbeitungsanleitung prüfen)");
 });
 
 test("Zubehör: dieselbe Leiste wie der Plan; die andere nennt ihre Plattendicke als Grund", () => {

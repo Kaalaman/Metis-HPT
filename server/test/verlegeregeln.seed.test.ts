@@ -54,7 +54,8 @@ test("Seed STEICOfloor: Leisten mit fuer_dicke_mm, Mindestversatz und Stoßfuge 
   // Die neuen Felder sind belegt, je Leiste.
   for (const i of [0, 1]) {
     assert.equal(belegeFuerFeld(r, `zubehoer[${i}].mindestversatz_mm`).length, 1);
-    assert.equal(belegeFuerFeld(r, `zubehoer[${i}].stossfuge_mm`).length, 1);
+    // Die Stoßfuge 1 bis 5 mm trägt kein Zitat: bewusst ohne Beleg.
+    assert.equal(belegeFuerFeld(r, `zubehoer[${i}].stossfuge_mm`).length, 0);
     assert.ok(belegeFuerFeld(r, `zubehoer[${i}].querschnitt_mm`).length >= 1);
   }
   // Der Beleg der Leistenmaße gilt nicht mehr für den Randstreifen: Der hat nur seinen eigenen Beleg (mit Nummer).
@@ -75,7 +76,7 @@ test("Seed STEICOfloor: Leisten mit fuer_dicke_mm, Mindestversatz und Stoßfuge 
   // Stoßfuge: Bereich → nicht vorbelegt, Bereich mit Beleg am Feld.
   assert.ok(v40.leer.includes("leistenStossfuge_mm"));
   assert.equal(v40.herkunft.leistenStossfuge_mm, "ohne Vorgabe");
-  assert.match(bereichHerkunftText(v40, "leistenStossfuge_mm") ?? "", /^Hersteller: 1 bis 5 mm \(Beleg \d+\)$/);
+  assert.match(bereichHerkunftText(v40, "leistenStossfuge_mm") ?? "", /^Hersteller: 1 bis 5 mm \(ohne Beleg – bitte in der Verarbeitungsanleitung prüfen\)$/);
   assert.ok(!v40.hinweise.some((h) => /gehört zur Schichtdicke/.test(h)));
 
   const v60 = vorgabenAusRegel(r, null, { dicke_mm: 60 });
