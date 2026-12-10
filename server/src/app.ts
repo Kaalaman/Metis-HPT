@@ -10,9 +10,12 @@ import { openDb } from "./db.ts";
 import { libraryRoutes } from "./routes/library.ts";
 import { projectRoutes } from "./routes/projects.ts";
 import { prueflisteRoutes } from "./routes/pruefliste.ts";
+import { todoRoutes } from "./routes/todo.ts";
+import { einrichtungRoutes } from "./routes/einrichtung.ts";
 import { verlegeregelnRoutes } from "./routes/verlegeregeln.ts";
 import { wsRoutes } from "./routes/ws.ts";
 import { importSeed } from "./seed.ts";
+import { EINRICHTUNG_DATEI, importEinrichtungSeed } from "./store/einrichtung.ts";
 import { importVerlegeregelnSeed, VERLEGEREGELN_DATEI } from "./store/verlegeregeln.ts";
 import { createSyncHub } from "./sync/hub.ts";
 
@@ -90,6 +93,10 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     ) {
       app.log.info(regeln, "Verlegeregeln eingelesen");
     }
+    const einrichtung = importEinrichtungSeed(db, resolve(seedDir, EINRICHTUNG_DATEI));
+    if (einrichtung.neu > 0 || einrichtung.aktualisiert > 0 || einrichtung.entfallen.length > 0 || einrichtung.fehler.length > 0) {
+      app.log.info(einrichtung, "Einrichtung eingelesen");
+    }
   }
 
   app.get("/api/health", async (): Promise<HealthDto> => ({
@@ -103,6 +110,8 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     await projectRoutes(scope, ctx);
     await libraryRoutes(scope, ctx);
     await verlegeregelnRoutes(scope, ctx);
+    await einrichtungRoutes(scope, ctx);
+    await todoRoutes(scope, ctx);
     await prueflisteRoutes(scope, ctx, { docsDir: options.docsDir ?? resolve(ROOT_DIR, "docs"), version: pkg.version });
     await wsRoutes(scope, ctx);
   });

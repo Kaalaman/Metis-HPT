@@ -41,6 +41,7 @@ import {
   type MassArt,
   type MassData,
   type ObjektArt,
+  type ObjektData,
   type OeffnungArt,
   type OeffnungData,
   type OeffnungGeometrie,
@@ -96,7 +97,21 @@ export interface Vorgaben {
   };
   tuer: { breite_cm: number; hoehe_cm: number };
   fenster: { breite_cm: number; hoehe_cm: number; bruestung_cm: number };
-  objekt: Record<ObjektArt, { name: string; breite_cm: number; tiefe_cm: number }>;
+  objekt: Record<ObjektArt, ObjektVorgabe>;
+}
+
+/**
+ * Startwerte für ein Objekt. Beim Möbel kommen sie meist aus einem Eintrag der Bibliothek
+ * („Einrichtung“): dann stehen dessen Kennung, Symbol und Höhe mit dabei und werden beim
+ * Setzen ins Objekt kopiert.
+ */
+export interface ObjektVorgabe {
+  name: string;
+  breite_cm: number;
+  tiefe_cm: number;
+  vorlageId?: string | null;
+  symbol?: string | null;
+  hoehe_cm?: number | null;
 }
 
 /** Startwerte für neue Bauteile. Reine Eingabe-Vorgaben, links beim Werkzeug änderbar. */
@@ -283,6 +298,16 @@ function oeffnungBei(s: Sketch, art: OeffnungArt, cursor: Vec, alt: boolean, nur
     aufschlag: art === "tuer" ? ort.seite : 0,
   };
   return { wandId: ort.wandId, daten, geometrie: oeffnungGeometrie(e.a, e.b, linie.data.wand, { ...daten, geschossId: s.geschossId }) };
+}
+
+/** Felder aus der Bibliothek, die ein neues Möbel mitbekommt (nur Art "moebel", nur gesetzte Werte). */
+export function objektVorlageDaten(art: ObjektArt, v: ObjektVorgabe): Pick<ObjektData, "vorlageId" | "symbol" | "hoehe_cm"> {
+  if (art !== "moebel") return {};
+  const d: Pick<ObjektData, "vorlageId" | "symbol" | "hoehe_cm"> = {};
+  if (v.vorlageId) d.vorlageId = v.vorlageId;
+  if (v.symbol) d.symbol = v.symbol;
+  if (v.hoehe_cm != null && v.hoehe_cm > 0) d.hoehe_cm = v.hoehe_cm;
+  return d;
 }
 
 /** Wo ein Objekt abgesetzt würde. */
@@ -649,7 +674,7 @@ async function setzeObjekt(art: ObjektArt): Promise<void> {
   const ziel = objektZiel.peek();
   if (!ziel) return;
   const v = vorgaben.peek().objekt[art];
-  const r = objektSetzen(skizze.peek(), { art, name: v.name, x: ziel.x, y: ziel.y, breite_cm: v.breite_cm, tiefe_cm: v.tiefe_cm, winkel_grad: 0 });
+  const r = objektSetzen(skizze.peek(), { art, name: v.name, x: ziel.x, y: ziel.y, breite_cm: v.breite_cm, tiefe_cm: v.tiefe_cm, winkel_grad: 0, ...objektVorlageDaten(art, v) });
   if (await fuehreAus(`${v.name || "Objekt"} setzen`, r.ops, { loesen: false })) waehle([r.id]);
 }
 

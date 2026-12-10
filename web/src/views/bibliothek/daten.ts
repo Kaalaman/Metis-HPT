@@ -3,6 +3,7 @@ import type { LibraryImportResult } from "../../../../shared/api.ts";
 import type { Aufbau, AufbauRecord, Flaechenart, Material, MaterialRecord } from "../../../../shared/library.ts";
 import * as api from "../../api.ts";
 import { abgleicher, hinweisGelesen } from "../../modell/bib-sync.ts";
+import { einrichtungGespeichert, ladeEinrichtung } from "../../modell/einrichtung.ts";
 import { ladeVerlegeregeln, verlegeregelnGespeichert } from "../../modell/verlegeregeln.ts";
 import { geheZu } from "../../state.ts";
 import { bestaetige, toast, toastFehler } from "../../ui/index.ts";
@@ -65,7 +66,7 @@ export function ladeBibliothek(neu = false): Promise<void> {
       // Meldungen anderer, die während des Ladens eintreffen, werden danach noch einmal eingespielt.
       materialAbgleich.ladenBeginnt();
       aufbauAbgleich.ladenBeginnt();
-      const [m, a] = await Promise.all([api.listMaterials(), api.listAssemblies(), ladeVerlegeregeln(true)]);
+      const [m, a] = await Promise.all([api.listMaterials(), api.listAssemblies(), ladeVerlegeregeln(true), ladeEinrichtung(true)]);
       materialAbgleich.ladenFertig(m);
       aufbauAbgleich.ladenFertig(a);
       bibliothekStand.value = "ja";
@@ -298,6 +299,7 @@ export async function bibliothekExportieren(): Promise<void> {
   try {
     await kette;
     await verlegeregelnGespeichert();
+    await einrichtungGespeichert();
     await api.bibliothekHerunterladen();
   } catch (e) {
     toastFehler(e);
@@ -317,6 +319,7 @@ export async function bibliothekImportieren(modus: "neu" | "alle"): Promise<void
     }
     await kette;
     await verlegeregelnGespeichert();
+    await einrichtungGespeichert();
     const ergebnis = await api.bibliothekAusDateiImportieren(modus);
     if (!ergebnis) return;
     importErgebnis.value = ergebnis;
@@ -329,8 +332,8 @@ export async function bibliothekImportieren(modus: "neu" | "alle"): Promise<void
 
 // ---------- Auswahl der Ansicht ----------
 
-/** "vr" = Verlegeregeln (alle Regelsätze, auch die ohne Material). */
-export type BibReiter = "mat" | "auf" | "vr";
+/** "vr" = Verlegeregeln (alle Regelsätze, auch die ohne Material), "ein" = Einrichtung (Möbel). */
+export type BibReiter = "mat" | "auf" | "vr" | "ein";
 
 const MERK = "metis.bibliothek";
 
@@ -345,7 +348,7 @@ function gemerkt(): Gemerkt {
     const roh = typeof sessionStorage === "undefined" ? null : sessionStorage.getItem(MERK);
     const g = roh ? (JSON.parse(roh) as Partial<Gemerkt>) : {};
     return {
-      reiter: g.reiter === "auf" || g.reiter === "vr" ? g.reiter : "mat",
+      reiter: g.reiter === "auf" || g.reiter === "vr" || g.reiter === "ein" ? g.reiter : "mat",
       mat: typeof g.mat === "string" ? g.mat : null,
       auf: typeof g.auf === "string" ? g.auf : null,
     };

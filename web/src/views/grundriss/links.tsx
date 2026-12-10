@@ -23,7 +23,8 @@ import {
 } from "./editor.ts";
 import { MERK_3D } from "./mitte.tsx";
 import { andereGeschosseZeigen } from "./szene.ts";
-import { laengeText } from "../../ui/einheit.ts";
+import { laengeKurz, laengeText } from "../../ui/einheit.ts";
+import { MoebelWahl } from "./moebelwahl.tsx";
 
 const BEZUG: readonly (readonly [WandBezug, string])[] = [
   ["innen", "Innenkante"],
@@ -96,6 +97,7 @@ function WerkzeugVorgaben() {
     const setze = (teil: Partial<typeof o>) => setzeVorgaben({ objekt: { ...v.objekt, [w]: { ...o, ...teil } } });
     felder = (
       <>
+        {w === "moebel" ? <MoebelWahl /> : null}
         <F label="Name" value={o.name} maxLength={60} onCommit={(t) => setze({ name: t.trim() })} />
         <ZahlFeld label="Breite" wert={o.breite_cm} groesse="laenge" min={1} max={5000} onCommit={(n) => n != null && setze({ breite_cm: n })} />
         <ZahlFeld label="Tiefe" wert={o.tiefe_cm} groesse="laenge" min={1} max={5000} onCommit={(n) => n != null && setze({ tiefe_cm: n })} />
@@ -189,7 +191,7 @@ export function Links() {
             <Sec titel="Objekte">
               <Liste>
                 {objekte.map((o) => (
-                  <Li key={o.id} titel={o.data.name || OBJEKT_NAME[o.data.art]} n={OBJEKT_NAME[o.data.art]} an={auswahl.value.includes(o.id)} onClick={() => waehle([o.id])} />
+                  <Li key={o.id} titel={o.data.name || OBJEKT_NAME[o.data.art]} n={`${laengeKurz(o.data.breite_cm)} × ${laengeKurz(o.data.tiefe_cm)}`} an={auswahl.value.includes(o.id)} onClick={() => waehle([o.id])} />
                 ))}
               </Liste>
             </Sec>

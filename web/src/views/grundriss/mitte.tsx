@@ -187,7 +187,7 @@ function Vorschau() {
     const ziel = objektZiel.value;
     const v = vorgaben.value.objekt[w];
     if (!ziel) return null;
-    return <ObjektBild art={w} x={ziel.x} y={ziel.y} breite={v.breite_cm} tiefe={v.tiefe_cm} winkel={0} zoom={z} klasse="gr-vorschau gr-vorschau-objekt" />;
+    return <ObjektBild art={w} x={ziel.x} y={ziel.y} breite={v.breite_cm} tiefe={v.tiefe_cm} winkel={0} zoom={z} symbol={v.symbol ?? undefined} klasse="gr-vorschau gr-vorschau-objekt" />;
   }
 
   if (w === "mass") {

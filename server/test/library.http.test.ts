@@ -267,6 +267,10 @@ test("Export als Download und Import in beiden Modi", async (t) => {
     verlegeregelnNeu: 0,
     verlegeregelnErsetzt: 0,
     verlegeregelnUebersprungen: 0,
+    // Ebenso die Liste der Einrichtung (Möbel), seit 0.24.0.
+    einrichtungNeu: 0,
+    einrichtungErsetzt: 0,
+    einrichtungUebersprungen: 0,
   });
 
   const geaendert: LibraryExport = {
@@ -289,6 +293,10 @@ test("Export als Download und Import in beiden Modi", async (t) => {
     verlegeregelnNeu: 0,
     verlegeregelnErsetzt: 0,
     verlegeregelnUebersprungen: 0,
+    // Ebenso die Liste der Einrichtung (Möbel), seit 0.24.0.
+    einrichtungNeu: 0,
+    einrichtungErsetzt: 0,
+    einrichtungUebersprungen: 0,
   });
   stand = (await ziel.inject({ method: "GET", url: "/api/materials" })).json() as MaterialRecord[];
   assert.equal(stand[0]!.name, "Testmaterial A aus Datei");

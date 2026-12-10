@@ -1,5 +1,35 @@
 [
   {
+    "version": "0.25.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Bibliothek: Einrichtung (Möbel und Einrichtungsgegenstände)",
+        "beschreibung": "Neuer Reiter „Einrichtung“ in der Bibliothek: Bett, Sofa, Sessel, Tisch, Stuhl, Schrank, Küchenzeile, Herd, Spüle, Kühlschrank, WC, Waschtisch, Dusche, Badewanne, Waschmaschine u. a. mit Name, Kategorie, Breite, Tiefe, Höhe und Zeichen für die Draufsicht. Ansehen mit maßstäblicher Draufsicht, bearbeiten, duplizieren, löschen und eigene Einträge anlegen; gilt für alle Projekte, gleicht sich live ab und ist Teil von Export und Import der Bibliothek. Die mitgelieferten Maße sind typische Richtwerte, keine Herstellerangaben, und als solche gekennzeichnet.",
+        "art": "neu",
+        "link": "#/bibliothek"
+      },
+      {
+        "titel": "Grundriss: Möbel aus der Bibliothek setzen",
+        "beschreibung": "Beim Werkzeug „Möbel“ (Taste M) steht links die Einrichtung der Bibliothek zur Wahl (mit Suche). Ein Klick übernimmt Name, Maße, Zeichen und Höhe; ein Klick in den Plan setzt das Möbel mit seinem Zeichen in der Draufsicht. Verschieben, Drehen am Griff oder als Zahl wie bisher; rechts lassen sich Zeichen und Höhe ändern, die 3D-Ansicht nimmt die Höhe des Möbels. Gesetzte Möbel sind Kopien: Spätere Änderungen in der Bibliothek ändern sie nicht.",
+        "art": "neu",
+        "link": null
+      }
+    ]
+  },
+  {
+    "version": "0.24.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Startseite: To-do",
+        "beschreibung": "Neuer Bereich „To-do“ ganz oben auf der Startseite: kleine Punkte notieren (Enter), abhaken, Text ändern, löschen. Erledigte lassen sich einblenden und gesammelt löschen. Die Liste ist für alle gleich und liegt auf dem Server (mit in der Datensicherung); bei jedem Punkt steht, wer ihn notiert und wer ihn erledigt hat.",
+        "art": "neu",
+        "link": null
+      }
+    ]
+  },
+  {
     "version": "0.23.1",
     "datum": "2026-12-10",
     "eintraege": [

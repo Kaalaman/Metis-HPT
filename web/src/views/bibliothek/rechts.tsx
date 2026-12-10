@@ -1,3 +1,4 @@
+import { EinrichtungRechts } from "./einrichtung.tsx";
 import { waehrung } from "../../state.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { UEBERGANG_KENNZEICHNUNG, UEBERGANGSWIDERSTAENDE, vorgabeWaermestrom, WAERMESTROM_NAME } from "../../../../shared/bauphysik/index.ts";
@@ -766,6 +767,8 @@ export function Rechts() {
       );
   } else if (reiter.value === "vr") {
     return <RegelRechts />;
+  } else if (reiter.value === "ein") {
+    return <EinrichtungRechts />;
   } else {
     const a = aufbauVon(gewaehlterAufbau.value);
     if (a)

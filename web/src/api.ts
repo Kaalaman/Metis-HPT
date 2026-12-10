@@ -8,8 +8,10 @@ import type {
   UserDto,
 } from "../../shared/api.ts";
 import type { Aufbau, AufbauRecord, LibraryExport, Material, MaterialRecord } from "../../shared/library.ts";
+import type { Einrichtung, EinrichtungRecord } from "../../shared/einrichtung.ts";
 import type { Verlegeregel, VerlegeregelRecord } from "../../shared/verlegeregeln.ts";
 import type { AenderungenDto, PrueflisteDto, PruefStatus, PruefStatusEingabe } from "../../shared/pruefliste.ts";
+import type { TodoAenderung, TodoDto } from "../../shared/todo.ts";
 import { nutzerName } from "./state.ts";
 
 /**
@@ -150,6 +152,14 @@ export const updateVerlegeregel = (id: string, r: Verlegeregel) =>
   ruf<VerlegeregelRecord>("PUT", `/api/verlegeregeln/${e(id)}`, r);
 export const deleteVerlegeregel = (id: string) => ruf<void>("DELETE", `/api/verlegeregeln/${e(id)}`);
 
+// ---------- Einrichtung (Möbel) ----------
+
+export const listEinrichtung = () => ruf<EinrichtungRecord[]>("GET", "/api/einrichtung");
+export const createEinrichtung = (r: Omit<Einrichtung, "id"> & { id?: string }) => ruf<EinrichtungRecord>("POST", "/api/einrichtung", r);
+export const updateEinrichtung = (id: string, r: Einrichtung) => ruf<EinrichtungRecord>("PUT", `/api/einrichtung/${e(id)}`, r);
+export const deleteEinrichtung = (id: string) => ruf<void>("DELETE", `/api/einrichtung/${e(id)}`);
+export const duplicateEinrichtung = (id: string) => ruf<EinrichtungRecord>("POST", `/api/einrichtung/${e(id)}/duplicate`);
+
 export const health = () => ruf<HealthDto>("GET", "/api/health");
 
 // ---------- Startseite: Prüfliste und Änderungsprotokoll ----------
@@ -268,3 +278,11 @@ export async function bibliothekAusDateiImportieren(modus: "neu" | "alle" = "neu
   pruefeArt(daten, "bibliothek");
   return importLibrary(daten as LibraryExport, modus);
 }
+
+// ---------- To-do der Startseite ----------
+
+export const listTodos = () => ruf<TodoDto[]>("GET", "/api/todo");
+export const createTodo = (text: string) => ruf<TodoDto>("POST", "/api/todo", { text });
+export const updateTodo = (id: string, aenderung: TodoAenderung) => ruf<TodoDto>("PUT", `/api/todo/${e(id)}`, aenderung);
+export const deleteTodo = (id: string) => ruf<void>("DELETE", `/api/todo/${e(id)}`);
+export const deleteErledigteTodos = () => ruf<{ geloescht: number }>("DELETE", "/api/todo/erledigte");

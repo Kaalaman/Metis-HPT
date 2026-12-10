@@ -374,7 +374,9 @@ export function baueGrundrissSzene(eingang: GrundrissEingang, opt?: GrundrissSze
   // ---------- Objekte
   for (const o of s.objekte.values()) {
     const ort = { x: o.data.x, y: o.data.y };
-    let hoehe = OBJEKT_DARSTELLHOEHE_CM[o.data.art] ?? null;
+    // Eigene Höhe (Möbel aus der Bibliothek) vor der Darstellungshöhe der Art.
+    const eigene = o.data.hoehe_cm;
+    let hoehe = typeof eigene === "number" && eigene > 0 ? eigene : (OBJEKT_DARSTELLHOEHE_CM[o.data.art] ?? null);
     if (hoehe == null) {
       const raum = raumHoehen.find((r) => (r.hoehe_cm != null || r.daten?.data.deckenprofil) && punktInPolygon(ort, r.polygon));
       const imRaum = raum ? hoeheAnPunkt(raum.daten?.data.deckenprofil ?? null, raum.hoehe_cm ?? 0, ort, raum.polygon) : 0;

@@ -166,3 +166,9 @@ a.bib-qtitel:hover{color:var(--accent-strong)}
 .bib-anwesend{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
 .bib-anwesend-rand{margin:0;padding:8px 12px;border-bottom:1px solid var(--line)}
 .bib-geaendert{font-size:calc(12px*var(--fs));color:var(--muted)}
+
+/* Einrichtung (Möbel): Draufsicht */
+.bib-einr-bild{display:block;color:var(--ink);flex:none}
+.sec.bib-einr-gross{display:flex;flex-direction:column;align-items:center;gap:8px}
+.sec.bib-einr-gross .bib-einr-bild{max-width:100%;height:auto}
+.bib-einr-hinweis{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;max-width:90ch}

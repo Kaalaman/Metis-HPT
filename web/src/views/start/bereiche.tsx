@@ -38,12 +38,14 @@ import {
   prueflisteStand,
   setzeFilter,
   setzeStatus,
+  todoOffen,
   waehleZiel,
   zaehler,
   zeilen,
   type LinkWahl,
 } from "./daten.ts";
 import "./start.css";
+import { TodoInhalt, TodoZaehler } from "./todo.tsx";
 
 /**
  * Die beiden einklappbaren Bereiche der Startseite. Zugeklappt steht nur die Überschrift mit
@@ -368,6 +370,9 @@ export function StartBereiche(p: BereicheProps) {
 
   return (
     <div class="card st-bereiche">
+      <Bereich id="st-todo" titel="To-do" offen={todoOffen.value} onKlappe={() => klappe("todo")} zaehler={<TodoZaehler />}>
+        <TodoInhalt />
+      </Bereich>
       <Bereich id="st-neu" titel="Neu seit dem letzten Update" offen={aenderungenOffen.value} onKlappe={() => klappe("neu")} zaehler={<AenderungenZaehler />}>
         <AenderungenInhalt {...p} />
       </Bereich>

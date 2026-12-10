@@ -27,4 +27,6 @@ export {
   zeigeMaterial,
 } from "./daten.ts";
 export { BauphysikKurz } from "./bauphysik.tsx";
+export { EinrichtungBild, waehleEinrichtung, zeigeEinrichtung } from "./einrichtung.tsx";
+export { Suchfeld } from "./auswahl.tsx";
 export { AufbauAuswahl, MaterialAuswahl, type AufbauAuswahlProps, type MaterialAuswahlProps } from "./auswahl.tsx";

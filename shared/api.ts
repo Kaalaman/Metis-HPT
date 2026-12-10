@@ -1,5 +1,6 @@
 import type { ElementExport } from "./element.ts";
 import type { Aufbau, LibraryExport, Material } from "./library.ts";
+import type { Einrichtung } from "./einrichtung.ts";
 import type { Verlegeregel } from "./verlegeregeln.ts";
 
 /**
@@ -43,8 +44,9 @@ import type { Verlegeregel } from "./verlegeregeln.ts";
  *   POST   /api/library/import?modus=neu|alle  LibraryExport(MitVerlegeregeln) → LibraryImportResult
  *            neu  = nur Einträge mit unbekannter id anlegen (Standard)
  *            alle = zusätzlich vorhandene Einträge mit gleicher id überschreiben
- *            Gilt ebenso für die Verlegeregeln der Datei; ältere Dateien ohne die Liste
- *            "verlegeregeln" werden weiterhin gelesen (die Verlegeregeln bleiben dann unberührt).
+ *            Gilt ebenso für die Verlegeregeln und die Einrichtung der Datei; ältere Dateien ohne
+ *            die Liste "verlegeregeln" bzw. "einrichtung" werden weiterhin gelesen (der Teil
+ *            bleibt dann unberührt).
  *
  * Verlegeregeln (shared/verlegeregeln.ts; gemeinsam für alle Projekte)
  *   GET    /api/verlegeregeln                  → VerlegeregelRecord[]
@@ -52,6 +54,13 @@ import type { Verlegeregel } from "./verlegeregeln.ts";
  *   PUT    /api/verlegeregeln/:id              Verlegeregel → VerlegeregelRecord
  *   DELETE /api/verlegeregeln/:id              → 204
  *   POST   /api/verlegeregeln/:id/duplicate    → VerlegeregelRecord (neue Kennung, Produkt + " (Kopie)")
+ *
+ * Einrichtung: Möbel und Einrichtungsgegenstände (shared/einrichtung.ts; gemeinsam für alle Projekte)
+ *   GET    /api/einrichtung                    → EinrichtungRecord[]
+ *   POST   /api/einrichtung                    Einrichtung ohne id (oder mit) → EinrichtungRecord
+ *   PUT    /api/einrichtung/:id                Einrichtung → EinrichtungRecord
+ *   DELETE /api/einrichtung/:id                → 204 (gesetzte Möbel im Grundriss bleiben, sie sind Kopien)
+ *   POST   /api/einrichtung/:id/duplicate      → EinrichtungRecord (neue Kennung, Name + " (Kopie)")
  *
  * Startseite: Prüfliste und Änderungsprotokoll (Typen in shared/pruefliste.ts)
  *   GET    /api/pruefliste                     → PrueflisteDto (docs/offene-punkte.json + Stand "geprüft" aller Punkte)
@@ -130,6 +139,10 @@ export interface LibraryImportResult {
   verlegeregelnNeu?: number;
   verlegeregelnErsetzt?: number;
   verlegeregelnUebersprungen?: number;
+  /** Die drei Zähler der Einrichtung gibt es nur, wenn die Datei die Liste "einrichtung" enthält. */
+  einrichtungNeu?: number;
+  einrichtungErsetzt?: number;
+  einrichtungUebersprungen?: number;
 }
 
 /**
@@ -138,6 +151,8 @@ export interface LibraryImportResult {
  */
 export interface LibraryExportMitVerlegeregeln extends LibraryExport {
   verlegeregeln?: Verlegeregel[];
+  /** Möbel und Einrichtungsgegenstände (shared/einrichtung.ts); freiwillig wie die Verlegeregeln. */
+  einrichtung?: Einrichtung[];
 }
 
 export interface ApiError {

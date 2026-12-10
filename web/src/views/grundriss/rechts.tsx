@@ -1,3 +1,6 @@
+import { EINRICHTUNG_SYMBOLE, istSymbol, SYMBOL_NAME } from "../../../../shared/einrichtung.ts";
+import { einrichtungVon } from "../../modell/einrichtung.ts";
+import { zeigeEinrichtung } from "../bibliothek/index.tsx";
 import type { ComponentChildren } from "preact";
 import type { ElementOp } from "../../../../shared/element.ts";
 import {
@@ -321,6 +324,44 @@ function OeffnungPanel(p: { s: Sketch; o: OeffnungElement }) {
 
 // ---------------------------------------------------------------- Objekt
 
+const SYMBOL_OPT: readonly (readonly [string, string])[] = EINRICHTUNG_SYMBOLE.map((s) => [s === "rechteck" ? "" : s, s === "rechteck" ? "kein Zeichen" : SYMBOL_NAME[s]] as const);
+
+/** Möbel: Zeichen der Draufsicht, Höhe für 3D und Herkunft aus der Bibliothek. */
+function MoebelFelder(p: { d: ObjektData; setze: (name: string, teil: Partial<ObjektData>) => void }) {
+  const { d, setze } = p;
+  const vorlage = einrichtungVon(d.vorlageId);
+  const symbol = d.symbol && istSymbol(d.symbol) && d.symbol !== "rechteck" ? d.symbol : "";
+  return (
+    <>
+      <Sel label="Zeichen" optionen={SYMBOL_OPT} wert={symbol} onChange={(s) => setze("Zeichen ändern", { symbol: s || undefined })} />
+      <ZahlFeld
+        label="Höhe"
+        wert={d.hoehe_cm ?? null}
+        groesse="laenge"
+        min={1}
+        max={5000}
+        leerErlaubt
+        onCommit={(n) => setze("Höhe ändern", { hoehe_cm: n ?? undefined })}
+      />
+      {d.vorlageId ? (
+        <Klein>
+          {vorlage ? (
+            <>
+              Aus der Bibliothek: „{vorlage.name}“{vorlage.richtwert ? " (Maße typische Richtwerte)" : ""}.{" "}
+              <button type="button" class="bib-link" onClick={() => zeigeEinrichtung(vorlage.id)}>
+                Ansehen
+              </button>
+            </>
+          ) : (
+            "Der Eintrag der Bibliothek, aus dem dieses Möbel stammt, ist nicht (mehr) vorhanden. Das Möbel bleibt, wie es ist."
+          )}
+        </Klein>
+      ) : null}
+      <Klein>Höhe leer = Darstellungshöhe in 3D. Maße und Zeichen sind eine Kopie: Änderungen in der Bibliothek wirken hier nicht.</Klein>
+    </>
+  );
+}
+
 function ObjektPanel(p: { s: Sketch; o: ObjektElement }) {
   const { s, o } = p;
   const d = o.data;
@@ -333,6 +374,7 @@ function ObjektPanel(p: { s: Sketch; o: ObjektElement }) {
       <Sel label="Art" optionen={OBJEKT_ART} wert={d.art} onChange={(art) => setze("Art ändern", { art })} />
       <ZahlFeld label="Breite" wert={d.breite_cm} groesse="laenge" min={1} max={5000} onCommit={(n) => n != null && setze("Breite ändern", { breite_cm: n })} />
       <ZahlFeld label="Tiefe" wert={d.tiefe_cm} groesse="laenge" min={1} max={5000} onCommit={(n) => n != null && setze("Tiefe ändern", { tiefe_cm: n })} />
+      {d.art === "moebel" ? <MoebelFelder d={d} setze={setze} /> : null}
       <ZahlFeld label="Winkel" wert={d.winkel_grad} einheit="°" min={-360} max={360} nachkomma={2} onCommit={(n) => n != null && tu("Objekt drehen", objektDrehen(s, o.id, n), OHNE)} />
       <Sel label="Bezugswand" optionen={wandOptionen} wert={d.bezugWandId ?? ""} onChange={(id) => tu("Bezugswand ändern", objektBezugSetzen(s, o.id, id || undefined), OHNE)} />
       <Klein>

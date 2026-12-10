@@ -27,6 +27,8 @@ import { now, type Db } from "../db.ts";
 // Gegenseitiger Import (verlegeregeln.ts nutzt materialExists von hier): unkritisch, weil beide
 // Seiten die Funktionen erst beim Aufruf benutzen, nicht beim Laden des Moduls.
 import { exportVerlegeregeln, importVerlegeregelnInTx, parseVerlegeregelnImport } from "./verlegeregeln.ts";
+import { exportEinrichtung, importEinrichtungInTx, parseEinrichtungImport } from "./einrichtung.ts";
+import type { Einrichtung } from "../../../shared/einrichtung.ts";
 
 /**
  * Materialbibliothek: Datenzugriff und strenge Prüfung eingehender Daten.
@@ -679,8 +681,8 @@ export function deleteAufbau(db: Db, id: string): void {
 // Export und Import
 // ---------------------------------------------------------------------------
 
-/** Ganze Bibliothek ohne Verwaltungsfelder, samt Verlegeregeln. */
-export function exportLibrary(db: Db): LibraryExport & { verlegeregeln: Verlegeregel[] } {
+/** Ganze Bibliothek ohne Verwaltungsfelder, samt Verlegeregeln und Einrichtung. */
+export function exportLibrary(db: Db): LibraryExport & { verlegeregeln: Verlegeregel[]; einrichtung: Einrichtung[] } {
   return {
     format: "metis-hpt",
     art: "bibliothek",
@@ -689,6 +691,7 @@ export function exportLibrary(db: Db): LibraryExport & { verlegeregeln: Verleger
     materialien: listMaterials(db).map((m) => ohneVerwaltung(m)),
     aufbauten: listAufbauten(db).map((a) => ohneVerwaltung(a)),
     verlegeregeln: exportVerlegeregeln(db),
+    einrichtung: exportEinrichtung(db),
   };
 }
 
@@ -810,8 +813,13 @@ export function importLibrary(
   // Verlegeregeln sind freiwillig: Dateien älterer Fassungen haben die Liste nicht.
   const rohRegeln = input["verlegeregeln"];
   const regeln = fehlt(rohRegeln) ? null : parseVerlegeregelnImport(rohRegeln);
+  // Ebenso die Einrichtung (Möbel); Dateien vor 0.24.0 haben die Liste nicht.
+  const rohEinrichtung = input["einrichtung"];
+  const einrichtung = fehlt(rohEinrichtung) ? null : parseEinrichtungImport(rohEinrichtung);
   return db.tx(() => {
-    const result = importEntriesInTx(db, eingang, modus, user);
-    return regeln ? { ...result, ...importVerlegeregelnInTx(db, regeln, modus, user) } : result;
+    let result = importEntriesInTx(db, eingang, modus, user);
+    if (regeln) result = { ...result, ...importVerlegeregelnInTx(db, regeln, modus, user) };
+    if (einrichtung) result = { ...result, ...importEinrichtungInTx(db, einrichtung, modus, user) };
+    return result;
   });
 }

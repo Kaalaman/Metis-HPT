@@ -1,4 +1,5 @@
 import type { AppliedOp, ElementOp, ElementRecord } from "./element.ts";
+import type { EinrichtungRecord } from "./einrichtung.ts";
 import type { AufbauRecord, MaterialRecord } from "./library.ts";
 import type { VerlegeregelRecord } from "./verlegeregeln.ts";
 
@@ -7,7 +8,7 @@ import type { VerlegeregelRecord } from "./verlegeregeln.ts";
  *   ws://<host>/ws?save=<saveId>&name=<Name, URL-kodiert>
  * Alle Nachrichten sind JSON-Text.
  *
- * Daneben gibt es EINEN Kanal für die Bibliothek (Materialien, Aufbauten, Verlegeregeln),
+ * Daneben gibt es EINEN Kanal für die Bibliothek (Materialien, Aufbauten, Verlegeregeln, Einrichtung),
  * die für alle Projekte gilt:
  *   ws://<host>/ws?kanal=bibliothek&name=<Name, URL-kodiert>
  * Jede Oberfläche hält diese Verbindung zusätzlich und unabhängig vom geöffneten Projekt.
@@ -41,8 +42,8 @@ export const BIB_KANAL = "bibliothek";
  */
 export const CLIENT_HEADER = "x-metis-client";
 
-export type BibArt = "material" | "aufbau" | "verlegeregel";
-export const BIB_ARTEN: readonly BibArt[] = ["material", "aufbau", "verlegeregel"];
+export type BibArt = "material" | "aufbau" | "verlegeregel" | "einrichtung";
+export const BIB_ARTEN: readonly BibArt[] = ["material", "aufbau", "verlegeregel", "einrichtung"];
 
 /** Schlüssel eines Bibliothek-Datensatzes für `sel` bzw. `Peer.selection`. */
 export function bibSchluessel(art: BibArt, id: string): string {
@@ -58,6 +59,7 @@ export type BibAenderung =
   | { art: "material"; op: "put"; datensatz: MaterialRecord }
   | { art: "aufbau"; op: "put"; datensatz: AufbauRecord }
   | { art: "verlegeregel"; op: "put"; datensatz: VerlegeregelRecord }
+  | { art: "einrichtung"; op: "put"; datensatz: EinrichtungRecord }
   | { art: BibArt; op: "del"; id: string };
 
 /** Wer geändert hat. `clientId` ist null, wenn der Aufruf ohne Kopf `CLIENT_HEADER` kam. */

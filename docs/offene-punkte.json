@@ -706,5 +706,41 @@
     "beschreibung": "Im Browser geprüft: Menü beim Zeichnen, Wand, Tür (an der Klickstelle, Aufschlag, Löschen), Maß (anlegen, Wert ändern), Leerfläche, Pfeiltasten/Enter, Umschalt+F10, Klick daneben. Nicht geprüft: „In Räume öffnen“ aus dem Raum-Menü, Möbel drehen, Mehrfachauswahl, die echte Menütaste einer Tastatur (kann das Menü zweimal öffnen, was nur neu aufbaut) sowie Firefox und Safari.",
     "link": "#/p/{projekt}/s/{stand}/grundriss",
     "seit_version": "0.23.0"
+  },
+  {
+    "id": "todo-ohne-live-abgleich",
+    "titel": "To-do der Startseite: kein Live-Abgleich",
+    "art": "einschraenkung",
+    "bereich": "Startseite",
+    "beschreibung": "Was andere im To-do notieren oder abhaken, erscheint erst nach dem Neuladen der Startseite oder wenn das Fenster wieder in den Vordergrund kommt. Ändern zwei gleichzeitig denselben Punkt, gilt die letzte Änderung.",
+    "link": "#/",
+    "seit_version": "0.24.0"
+  },
+  {
+    "id": "einrichtung-masse-richtwerte",
+    "titel": "Einrichtung: mitgelieferte Maße sind typische Richtwerte",
+    "art": "pruefen",
+    "bereich": "Bibliothek",
+    "beschreibung": "Breite, Tiefe und Höhe der mitgelieferten Einrichtung (server/seed/einrichtung.json: Betten, Sofas, Tische, Küche, WC, Waschtisch, Dusche, Badewanne, Waschmaschine …) sind gängige Größen ohne Herstellerbeleg und mit „Richtwert“ gekennzeichnet. Vor der Planung je Produkt prüfen; Bewegungs- und Abstandsflächen (z. B. vor WC und Waschtisch) sind nicht enthalten und werden nicht geprüft.",
+    "link": "#/bibliothek",
+    "seit_version": "0.25.0"
+  },
+  {
+    "id": "einrichtung-kopie-statt-verweis",
+    "titel": "Festlegung bestätigen: gesetzte Möbel sind Kopien des Bibliothekseintrags",
+    "art": "pruefen",
+    "bereich": "Grundriss",
+    "beschreibung": "Ein Möbel im Grundriss übernimmt Name, Maße, Zeichen und Höhe beim Setzen und merkt sich nur die Kennung des Eintrags (vorlageId). Ändert oder löscht jemand den Eintrag in der Bibliothek, bleiben gesetzte Möbel unverändert. Alternative wäre ein Verweis, der Änderungen überall nachzieht.",
+    "link": "#/p/{projekt}/s/{stand}/grundriss",
+    "seit_version": "0.25.0"
+  },
+  {
+    "id": "einrichtung-zeichen-darstellung",
+    "titel": "Einrichtung: Zeichen der Draufsicht und Bedienung noch nicht in docs/entwurf.html",
+    "art": "offen",
+    "bereich": "Grundriss",
+    "beschreibung": "Die Zeichen (Kissen, Lehnen, Becken, Kochstellen …) sind nach Anteilen der Maße gezeichnet (shared/einrichtung.ts, symbolPfad), nicht nach Norm-Planzeichen. Aussehen von Zeichen, Möbelliste beim Werkzeug und Reiter „Einrichtung“ ist im klickbaren Entwurf noch nicht festgehalten. Im Browser geprüft: Liste, Bearbeiten, Setzen, Drehen, Verschieben, 3D-Höhe; nicht geprüft: Live-Abgleich mit zwei Fenstern, Import/Export über die Oberfläche, Firefox und Safari.",
+    "link": "#/p/{projekt}/s/{stand}/grundriss",
+    "seit_version": "0.25.0"
   }
 ]

@@ -133,6 +133,37 @@ const MIGRATIONS: readonly string[] = [
      version    TEXT NOT NULL,
      updated_at TEXT NOT NULL
    ) WITHOUT ROWID;`,
+
+  // 6: Einrichtung (Möbel und Einrichtungsgegenstände als Vorlagen für den Grundriss),
+  //    gemeinsam für alle Projekte. data = Einrichtung als JSON (shared/einrichtung.ts).
+  //    Seed-Log wie bei den Verlegeregeln. IF NOT EXISTS aus demselben Grund wie bei 5.
+  `CREATE TABLE IF NOT EXISTS einrichtung (
+     id         TEXT PRIMARY KEY,
+     data       TEXT NOT NULL,
+     herkunft   TEXT NOT NULL CHECK (herkunft IN ('seed', 'nutzer')),
+     geaendert  INTEGER NOT NULL DEFAULT 0,
+     version    INTEGER NOT NULL,
+     updated_by TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   );
+
+   CREATE TABLE IF NOT EXISTS einrichtung_seed_log (
+     id          TEXT PRIMARY KEY,
+     datei       TEXT NOT NULL,
+     imported_at TEXT NOT NULL,
+     pruefsumme  TEXT
+   ) WITHOUT ROWID;`,
+
+  // 7: To-do der Startseite (kleine Notizen zum späteren Abarbeiten), gemeinsam für alle.
+  `CREATE TABLE IF NOT EXISTS todo (
+     id           TEXT PRIMARY KEY,
+     text         TEXT NOT NULL,
+     erledigt     INTEGER NOT NULL DEFAULT 0 CHECK (erledigt IN (0, 1)),
+     created_by   TEXT NOT NULL,
+     created_at   TEXT NOT NULL,
+     erledigt_von TEXT,
+     erledigt_am  TEXT
+   );`,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

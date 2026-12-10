@@ -48,3 +48,9 @@
   .st-eintrag{grid-template-columns:minmax(0,1fr)}
   .st-eintrag .st-text{grid-column:1}
 }
+/* To-do */
+.st-todo-neu .in{flex:1;max-width:none}
+.st-todo-text{white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
+.st-todo .in{min-width:0}
+.st-todo-knoepfe{display:flex;gap:4px}
+.st-todo.zu .st-todo-text{text-decoration:line-through}

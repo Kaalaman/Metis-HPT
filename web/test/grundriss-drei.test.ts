@@ -325,6 +325,18 @@ test("Objekt mit Winkel: Quader auf dem gedrehten Umriss, Höhe je Art", () => {
   istBereich(o2, "z", 0, 250);
 });
 
+test("Möbel aus der Bibliothek: eigene Höhe geht vor der Darstellungshöhe", () => {
+  const moebel = (id: string, hoehe: unknown): El => ({
+    id,
+    type: "objekt",
+    data: { geschossId: G, art: "moebel", name: "Testmöbel", x: 200, y: 150, breite_cm: 90, tiefe_cm: 200, winkel_grad: 0, vorlageId: "x", symbol: "bett", hoehe_cm: hoehe },
+  });
+  const s = szeneAus([...viereck(RECHTECK), moebel("m1", 45), moebel("m2", null), moebel("m3", 0)]);
+  istBereich(punkte(von(s, "m1")), "z", 0, 45);
+  istBereich(punkte(von(s, "m2")), "z", 0, OBJEKT_DARSTELLHOEHE_CM.moebel);
+  istBereich(punkte(von(s, "m3")), "z", 0, OBJEKT_DARSTELLHOEHE_CM.moebel);
+});
+
 test("blass, stumm und Versatz für Unterlage und andere Geschosse", () => {
   const els = [...viereck(RECHTECK), fenster()];
   const s = szeneAus(els, { blass: true, stumm: true, versatz_cm: 250 });

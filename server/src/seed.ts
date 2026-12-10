@@ -93,8 +93,9 @@ export function importSeed(db: Db, dir: string): SeedResult {
     if (!existsSync(dir) || !statSync(dir).isDirectory()) return result;
     dateien = readdirSync(dir)
       .filter((f) => f.toLowerCase().endsWith(".json"))
-      // Die Verlegeregeln sind ein eigener Datensatz (store/verlegeregeln.ts), keine Materialien.
-      .filter((f) => f.toLowerCase() !== "verlegeregeln.json")
+      // Verlegeregeln und Einrichtung sind eigene Datensätze (store/verlegeregeln.ts,
+      // store/einrichtung.ts), keine Materialien.
+      .filter((f) => f.toLowerCase() !== "verlegeregeln.json" && f.toLowerCase() !== "einrichtung.json")
       .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   } catch (error) {
     result.fehler.push(`${dir}: Ordner nicht lesbar – ${grund(error)}`);

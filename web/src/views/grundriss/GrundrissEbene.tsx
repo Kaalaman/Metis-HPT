@@ -1,3 +1,4 @@
+import { symbolPfad } from "../../../../shared/einrichtung.ts";
 import { useMemo } from "preact/hooks";
 import {
   abstand,
@@ -157,11 +158,16 @@ export function ObjektBild(p: {
   sel?: boolean;
   klasse?: string;
   drehgriff?: boolean;
+  /** Zeichen der Draufsicht (nur Möbel), siehe shared/einrichtung.ts. */
+  symbol?: string;
 }) {
   const b = p.breite;
   const t = p.tiefe;
   const linien: string[] = [];
-  if (p.art === "treppe") {
+  if (p.art === "moebel" && p.symbol) {
+    const d = symbolPfad(p.symbol, b, t);
+    if (d) linien.push(d);
+  } else if (p.art === "treppe") {
     const n = Math.max(2, Math.round(t / 25));
     for (let i = 1; i < n; i++) {
       const y = -t / 2 + (i * t) / n;
@@ -351,6 +357,7 @@ export function GrundrissEbene(p: GrundrissEbeneProps) {
               id={o.id}
               art={o.data.art}
               name={o.data.name}
+              symbol={o.data.symbol}
               x={o.data.x}
               y={o.data.y}
               breite={o.data.breite_cm}

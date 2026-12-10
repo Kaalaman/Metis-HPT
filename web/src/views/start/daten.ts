@@ -31,12 +31,12 @@ import { gewaehlteRegel } from "../bibliothek/verlegung.tsx";
 
 const MERK = "metis.start.bereiche";
 
-function gemerkt(): { pruef: boolean; neu: boolean } {
+function gemerkt(): { pruef: boolean; neu: boolean; todo: boolean } {
   try {
-    const g = JSON.parse(localStorage.getItem(MERK) ?? "{}") as { pruef?: unknown; neu?: unknown };
-    return { pruef: g.pruef === true, neu: g.neu === true };
+    const g = JSON.parse(localStorage.getItem(MERK) ?? "{}") as { pruef?: unknown; neu?: unknown; todo?: unknown };
+    return { pruef: g.pruef === true, neu: g.neu === true, todo: g.todo !== false };
   } catch {
-    return { pruef: false, neu: false };
+    return { pruef: false, neu: false, todo: true };
   }
 }
 
@@ -44,12 +44,14 @@ const anfang = gemerkt();
 /** Beide Bereiche sind anfangs zugeklappt (nur Überschrift mit Zähler). */
 export const prueflisteOffen = signal(anfang.pruef);
 export const aenderungenOffen = signal(anfang.neu);
+/** Das To-do ist anfangs aufgeklappt: Man soll gleich etwas notieren können. */
+export const todoOffen = signal(anfang.todo);
 
-export function klappe(welcher: "pruef" | "neu"): void {
-  const s = welcher === "pruef" ? prueflisteOffen : aenderungenOffen;
+export function klappe(welcher: "pruef" | "neu" | "todo"): void {
+  const s = welcher === "pruef" ? prueflisteOffen : welcher === "neu" ? aenderungenOffen : todoOffen;
   s.value = !s.value;
   try {
-    localStorage.setItem(MERK, JSON.stringify({ pruef: prueflisteOffen.peek(), neu: aenderungenOffen.peek() }));
+    localStorage.setItem(MERK, JSON.stringify({ pruef: prueflisteOffen.peek(), neu: aenderungenOffen.peek(), todo: todoOffen.peek() }));
   } catch {
     // nur Komfort
   }

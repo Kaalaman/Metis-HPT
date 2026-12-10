@@ -1,3 +1,4 @@
+import { EinrichtungMitte } from "./einrichtung.tsx";
 import type { ComponentChildren } from "preact";
 import {
   aufbauKennzahlen,
@@ -444,6 +445,7 @@ export function Mitte() {
     ) : <Leer titel="Kein Material ausgewählt" text="Wähle links ein Material oder lege ein neues an." />;
   }
   if (reiter.value === "vr") return <RegelMitte />;
+  if (reiter.value === "ein") return <EinrichtungMitte />;
   const a = aufbauVon(gewaehlterAufbau.value);
   return a ? (
     <>

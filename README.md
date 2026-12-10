@@ -63,8 +63,12 @@ Nach den ersten Tests ergänzt:
 - Seed-Dateien ziehen bei späterer Korrektur Sätze nach, die nicht von Hand geändert wurden.
 - Materialübersicht: Plattenschichten mit Verlegeplan zählen nach gekauften Platten.
 - Räume hängen an einer dauerhaften Raum-Kennung (behalten ihre Daten beim Teilen von Wänden); Bibliothek gleicht sich live ab;
-  Verlegeregeln sind in der Bibliothek bearbeitbar; Heizkreis-Muster Schnecke; Startseite mit Prüfliste
-  (`docs/offene-punkte.json`) und Änderungsprotokoll (`docs/aenderungen.json`) – beide bei jedem Push mitpflegen.
+  Verlegeregeln sind in der Bibliothek bearbeitbar; Heizkreis-Muster Schnecke; Startseite mit To-do (gemeinsame Notizliste zum späteren Abarbeiten),
+  Prüfliste (`docs/offene-punkte.json`) und Änderungsprotokoll (`docs/aenderungen.json`) – beide bei jedem Push mitpflegen.
+- Einrichtung (Möbel) als eigener Datensatz der Bibliothek (`shared/einrichtung.ts`, Seed `server/seed/einrichtung.json`,
+  Maße als typische Richtwerte gekennzeichnet): Reiter „Einrichtung“ mit Draufsicht zum Ansehen und Bearbeiten; im Grundriss
+  wählt das Werkzeug „Möbel“ einen Eintrag und setzt ihn als Objekt mit Zeichen (Kopie, merkt sich `vorlageId`), verschiebbar
+  und drehbar, Höhe auch in 3D.
 - Räume: Aussparungen als beliebiges Vieleck (`shared/raum/aussparung.ts`, `skizze.ts`): zeichnen mit Fang und
   Längeneingabe, Ecken ziehen, einfügen und löschen, feste Maße.
 - Räume: „Fläche bearbeiten“ – Umriss nachmessen (Ecken, Kantenlängen, Diagonalen) und Aussparungen in einem

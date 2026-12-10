@@ -36,6 +36,7 @@ import {
   type MaterialFilter,
 } from "./logik.ts";
 import { gewaehlteRegel, RegelListe, regelNeuAnlegen } from "./verlegung.tsx";
+import { EinrichtungListe, einrichtungNeuAnlegen, gewaehlteEinrichtung } from "./einrichtung.tsx";
 
 /** Linke Spalte der Bibliothek: Umschalter, Suche und Filter, Liste, Import/Export. */
 
@@ -62,6 +63,7 @@ const REITER: readonly Option<BibReiter>[] = [
   ["mat", "Materialien"],
   ["auf", "Aufbauten"],
   ["vr", "Verlegeregeln"],
+  ["ein", "Einrichtung"],
 ];
 const BEREICH_OPT: readonly Option[] = [["", "Alle Bereiche"], ...BEREICHE, ["eigene", "Eigene"]];
 const VERLEGE_OPT: readonly Option[] = [["", "Alle Verlegearten"], ...VERLEGEARTEN.map((v) => [v, VERLEGEART_NAME[v]] as const)];
@@ -248,6 +250,11 @@ function ImportExport() {
               ? "Verlegeregeln: in der Datei nicht enthalten, unverändert"
               : `Verlegeregeln: ${e.verlegeregelnNeu} neu, ${e.verlegeregelnErsetzt ?? 0} ersetzt, ${e.verlegeregelnUebersprungen ?? 0} übersprungen`}
           </span>
+          <span>
+            {e.einrichtungNeu === undefined
+              ? "Einrichtung: in der Datei nicht enthalten, unverändert"
+              : `Einrichtung: ${e.einrichtungNeu} neu, ${e.einrichtungErsetzt ?? 0} ersetzt, ${e.einrichtungUebersprungen ?? 0} übersprungen`}
+          </span>
         </div>
       ) : null}
     </Sec>
@@ -267,8 +274,8 @@ export function Links() {
   useEffect(() => {
     const ende = effect(() => {
       const r = reiter.value;
-      const id = r === "mat" ? gewaehltesMaterial.value : r === "auf" ? gewaehlterAufbau.value : gewaehlteRegel.value;
-      setzeBibAuswahl(id ? { art: r === "mat" ? "material" : r === "auf" ? "aufbau" : "verlegeregel", id } : null);
+      const id = r === "mat" ? gewaehltesMaterial.value : r === "auf" ? gewaehlterAufbau.value : r === "ein" ? gewaehlteEinrichtung.value : gewaehlteRegel.value;
+      setzeBibAuswahl(id ? { art: r === "mat" ? "material" : r === "auf" ? "aufbau" : r === "ein" ? "einrichtung" : "verlegeregel", id } : null);
     });
     return () => {
       ende();
@@ -291,6 +298,10 @@ export function Links() {
             <Knopf art="pri" onClick={() => void aufbauAnlegen()}>
               Neuer Aufbau
             </Knopf>
+          ) : r === "ein" ? (
+            <Knopf art="pri" onClick={() => void einrichtungNeuAnlegen()}>
+              Neuer Einrichtungsgegenstand
+            </Knopf>
           ) : (
             <Knopf art="pri" onClick={() => void regelNeuAnlegen()}>
               Neue Verlegeregel
@@ -298,7 +309,7 @@ export function Links() {
           )}
         </Reihe>
       </Sec>
-      {r === "mat" ? <MaterialListe /> : r === "auf" ? <AufbauListe /> : <RegelListe />}
+      {r === "mat" ? <MaterialListe /> : r === "auf" ? <AufbauListe /> : r === "ein" ? <EinrichtungListe /> : <RegelListe />}
       {r === "mat" ? (
         <Sec>
           <Klein>

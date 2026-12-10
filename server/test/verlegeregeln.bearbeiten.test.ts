@@ -164,6 +164,10 @@ test("Bibliotheks-Import: Rundreise in eine leere Datenbank, Modus neu und alle 
     verlegeregelnNeu: 1,
     verlegeregelnErsetzt: 0,
     verlegeregelnUebersprungen: 0,
+    // Ebenso die Liste der Einrichtung (Möbel), seit 0.24.0.
+    einrichtungNeu: 0,
+    einrichtungErsetzt: 0,
+    einrichtungUebersprungen: 0,
   });
   const angelegt = getVerlegeregel(ziel.db, ID_SEED);
   assert.equal(angelegt.herkunft, "nutzer");

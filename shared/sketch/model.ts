@@ -177,6 +177,16 @@ export interface ObjektData {
    */
   winkel_grad: number;
   bezugWandId?: string;
+  /**
+   * Nur Möbel aus der Bibliothek (shared/einrichtung.ts): Kennung des Eintrags, aus dem das
+   * Möbel gesetzt wurde. Nur ein Merker – Name, Maße und Symbol sind beim Setzen kopiert und
+   * ändern sich nicht mit dem Eintrag; fehlt der Eintrag später, bleibt das Möbel.
+   */
+  vorlageId?: string;
+  /** Zeichen der Draufsicht (`EinrichtungSymbol`); fehlt es, nur der Umriss. Gilt nur für Art "moebel". */
+  symbol?: string;
+  /** Höhe in cm für die 3D-Ansicht; fehlt sie, gilt die Darstellungshöhe der Art. */
+  hoehe_cm?: number | null;
 }
 
 /**

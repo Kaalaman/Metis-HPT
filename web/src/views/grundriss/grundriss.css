@@ -122,3 +122,14 @@
 .canvas.gr-drei > *{flex:1;min-height:0}
 .tools.gr-tools-aus .li{opacity:.45;cursor:not-allowed}
 .gr-haken{display:flex;align-items:center;gap:8px;font-size:calc(13px*var(--fs));cursor:pointer}
+
+/* Möbel aus der Bibliothek beim Werkzeug „Möbel“ */
+.gr-moebel{display:flex;flex-direction:column;gap:6px}
+.gr-moebel-liste{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:3px;background:var(--surface)}
+.gr-moebel-kat{font-size:calc(11px*var(--fs));color:var(--muted);padding:6px 6px 2px;text-transform:uppercase;letter-spacing:.04em}
+.gr-moebel-li{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:none;border-radius:6px;padding:3px 6px;cursor:pointer;color:var(--ink)}
+.gr-moebel-li:hover{background:var(--faint)}
+.gr-moebel-li.on{background:color-mix(in srgb,var(--primary) 14%,var(--surface));font-weight:500}
+.gr-moebel-li .t{flex:1;min-width:0;overflow-wrap:break-word;hyphens:auto;line-height:1.25}
+.gr-moebel-li .n{display:block;color:var(--muted);font-size:calc(11px*var(--fs));font-weight:400}
+.gr-moebel-leer{display:block;width:26px;height:26px;flex:none;box-sizing:border-box;border:1.5px dashed var(--muted);border-radius:3px;transform:scale(.8)}
