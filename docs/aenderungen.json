@@ -1,5 +1,35 @@
 [
   {
+    "version": "0.15.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Räume: Wände ziehen Boden und Nachbarwände mit",
+        "beschreibung": "Wird an einer Wand die Unterkante länger oder kürzer, wandert die Bodenecke entlang der Wand mit, und Raumfläche, Decke, Rauminhalt und die Nachbarwand folgen. Ändert sich die Höhe an einer Wandecke, bekommt die Nachbarwand an dieser Raumecke dieselbe Höhe. Eine gezogene untere Ecke nimmt ihre obere mit. Alles ist ein Schritt im Verlauf (Rückgängig).",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Räume: Wand-Aufmaß folgt dem Boden",
+        "beschreibung": "Eine Wand mit eigenem Aufmaß wird bei einer Änderung am Boden oder Grundriss auf die neue Länge gestreckt; ihre gemessenen Höhen bleiben. Ein Boden-Aufmaß aus 0.13 mit eingefügten Ecken zieht jetzt ebenfalls die Wände mit (die Zuordnung der Kanten ergibt sich aus der Lage).",
+        "art": "behoben",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Räume: Hilfslinien in der Fläche",
+        "beschreibung": "In „Fläche bearbeiten“ zeichnet „Hilfslinie“ eine Strecke mit zwei Klicks (Länge und Winkel lassen sich tippen). Hilfslinien dienen zum Messen und Fangen, gehen in keine Rechnung ein und lassen sich ziehen, in der Länge ändern und löschen.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Räume: Umriss leichter zu greifen",
+        "beschreibung": "Im Bearbeiten-Modus zeigt der Umriss seine Griffe immer; Umriss und Hilfslinien haben einen breiteren Greifbereich.",
+        "art": "geaendert",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      }
+    ]
+  },
+  {
     "version": "0.14.0",
     "datum": "2026-12-10",
     "eintraege": [

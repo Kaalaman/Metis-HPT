@@ -10,6 +10,7 @@ import {
   flaeche,
   geheZuOrt,
   geschossEbene,
+  hilfslinienVon,
   raeume,
   raum,
   raumGewaehlt,
@@ -26,7 +27,7 @@ import {
 } from "./daten.ts";
 import { baueGeschossSzene, baueRaumSzene, hatHoehe } from "./drei.ts";
 import { pfadStufen, type PfadEingabe } from "./pfad.ts";
-import { abwicklung, pfadText, punkteText, UMRISS, verwaistText, z } from "./logik.ts";
+import { abwicklung, HL, pfadText, punkteText, UMRISS, verwaistText, z } from "./logik.ts";
 import { SystemBild } from "./system.tsx";
 import { anzeigePunkte, AussparungEbene, aussparungHinweise, trefferVon, ZeichenLeiste, zeigerInfo } from "./aussparung-ebene.tsx";
 import {
@@ -37,6 +38,8 @@ import {
   gewaehlt,
   macheRueckgaengig,
   schalteBearbeiten,
+  starteLinie,
+  zeichenArt,
   macheWiederholen,
   schliesseZeichnung,
   starteZeichnen,
@@ -300,7 +303,16 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
       ) : null}
       {edit ? (
         <>
-          {zeichnet ? (
+          <button
+            type="button"
+            class={"btn sm" + (zeichnet && zeichenArt.value === "linie" ? " pri" : "")}
+            aria-pressed={zeichnet && zeichenArt.value === "linie"}
+            onClick={() => (zeichnet && zeichenArt.value === "linie" ? beendeZeichnen() : starteLinie())}
+            title="Hilfslinie zum Messen und Fangen: zwei Punkte klicken (Länge und Winkel lassen sich tippen)"
+          >
+            Hilfslinie
+          </button>
+          {zeichnet && zeichenArt.value !== "linie" ? (
             <button type="button" class="btn sm" onClick={beendeZeichnen} title="Die angefangene Aussparung verwerfen (Esc)">
               Zeichnen abbrechen
             </button>
@@ -410,6 +422,7 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
               <title>{`${a.name}: ${z(a.flaeche_m2, 2, "m²")}`}</title>
             </polygon>
           ))}
+          {edit ? <polygon class="rm-umriss-hit" data-aus={UMRISS} points={punkteText(umriss)} /> : null}
           <polygon
             class={"rm-umriss" + (edit ? " greifbar" : "") + (edit && wahl === UMRISS ? " on" : "")}
             data-aus={edit ? UMRISS : undefined}
@@ -417,6 +430,21 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
           >
             {edit ? <title>Umriss anklicken: Ecken ziehen, Maße und Diagonalen rechts eintragen</title> : null}
           </polygon>
+          {hilfslinienVon(f).map((l) => {
+            const id = HL + l.id;
+            const [a, b] = edit ? anzeigePunkte(id, [l.a, l.b]) : [l.a, l.b];
+            if (!a || !b) return null;
+            return (
+              <g key={l.id}>
+                <line class={"rm-hilfslinie" + (edit && wahl === id ? " on" : "")} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+                {edit ? (
+                  <line class="rm-linie-hit" data-aus={id} x1={a.x} y1={a.y} x2={b.x} y2={b.y}>
+                    <title>{`Hilfslinie ${z(Math.hypot(b.x - a.x, b.y - a.y), 1, "cm")}: anklicken, ziehen verschiebt`}</title>
+                  </line>
+                ) : null}
+              </g>
+            );
+          })}
           {edit ? <AussparungEbene f={f} fs={fs} /> : null}
           {start && re && !re.grund && re.art !== "system" ? (
             <g class="rm-start">

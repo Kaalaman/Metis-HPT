@@ -157,6 +157,11 @@ export interface AufmassInfo {
   grundrissFlaeche_m2: number;
   /** true = Der Grundriss hat sich geändert, seit das Aufmaß angelegt wurde (das Aufmaß gilt weiter). */
   veraltet: boolean;
+  /**
+   * Das Aufmaß, mit dem gerechnet wird (bei Wänden auf die jetzige Länge gestreckt, siehe
+   * `wandAufmassAngepasst`); Ausgang für das Bearbeiten.
+   */
+  daten: AufmassData;
   /** Verschiebung der Flächenkoordinaten gegenüber dem abgeleiteten Umriss. */
   versatz: { x: number; y: number };
 }
@@ -410,6 +415,7 @@ export function mitAufmass<T extends Flaeche>(f: T, roh: AufmassData | null | un
     ...f,
     ...gemeinsam(f.key, f.name, rundePunkte(a.punkte), aussparungen, { aufbauId: f.aufbauId }),
     aufmass: {
+      daten: roh as AufmassData,
       grundriss: rundePunkte(f.punkte.map(schiebe)),
       grundrissFlaeche_m2: f.flaeche_m2,
       veraltet: !gleicherUmriss(a.grundlage, f.punkte),
@@ -423,6 +429,37 @@ export function mitAufmass<T extends Flaeche>(f: T, roh: AufmassData | null | un
     aus.abbildung = { ...aus.abbildung, dx: aus.abbildung.dx + v.x, dy: aus.abbildung.dy + v.y };
   }
   return aus;
+}
+
+/** Unterkante (größtes y) und deren Breite eines Wandumrisses in Flächenkoordinaten. */
+function wandUnten(p: readonly Punkt[]): { y: number; von: number; bis: number } | null {
+  if (p.length < 3) return null;
+  const y = Math.max(...p.map((q) => q.y));
+  const unten = p.filter((q) => q.y >= y - AUFMASS_TOL_CM);
+  return { y, von: Math.min(...unten.map((q) => q.x)), bis: Math.max(...unten.map((q) => q.x)) };
+}
+
+/**
+ * Aufmaß einer Wand an die jetzige Wand anpassen: Hat sich die Länge der Kante geändert (Grundriss
+ * oder gemessener Boden), wird das Aufmaß waagrecht auf die neue Länge gestreckt; ändert sich die
+ * Höhe des Wandumrisses, bleiben die gemessenen Höhen über dem Boden erhalten (das Aufmaß rückt mit
+ * dem Boden der Ansicht). `grundlage` wird genauso umgerechnet; weicht sie danach noch ab (etwa eine
+ * andere Deckenform), meldet die Fläche „veraltet“. Ohne Änderung: unverändert.
+ */
+export function wandAufmassAngepasst(roh: AufmassData | null | undefined, w: Pick<WandFlaeche, "punkte" | "laenge_cm" | "bodenY_cm">): AufmassData | null | undefined {
+  const a = gueltigesAufmass(roh);
+  const alt = a ? wandUnten(a.grundlage) : null;
+  if (!a || !alt) return roh;
+  const lAlt = alt.bis - alt.von;
+  const dy = w.bodenY_cm - alt.y;
+  if (!(lAlt > EPS) || (Math.abs(w.laenge_cm - lAlt) <= 0.01 && Math.abs(dy) <= 0.01)) return roh;
+  const s = w.laenge_cm / lAlt;
+  const v = a.versatz;
+  const neu = (p: Punkt, mitVersatz: boolean): Punkt => {
+    const ox = mitVersatz ? v.x : 0;
+    return { x: runde((p.x - ox - alt.von) * s + ox), y: runde(p.y + dy) };
+  };
+  return { ...(roh as AufmassData), punkte: a.punkte.map((p) => neu(p, true)), grundlage: a.grundlage.map((p) => neu(p, false)) };
 }
 
 // ---------------------------------------------------------------- Decke
@@ -544,7 +581,7 @@ export function raumFlaechen(eingang: RaumEingang): RaumFlaechen {
   const boden = roh.boden;
   const n = eingang.punkte.length;
   const aufmass = boden.aufmass ? gueltigesAufmass((eingang.flaechen ?? []).find((f) => f.flaecheKey === "boden")?.aufmass) : null;
-  const zuordnung = aufmass ? bodenKanten(aufmass, n) : null;
+  const zuordnung = aufmass ? bodenKanten(aufmass, n, boden.aufmass?.grundriss) : null;
   if (!aufmass || !zuordnung) return roh;
   // Gemessener Boden als Raumumriss (Regel siehe Dateikopf).
   const umriss = boden.punkte.map((p) => flaecheZuPlan(boden.abbildung, p));
@@ -575,17 +612,39 @@ export function raumFlaechen(eingang: RaumEingang): RaumFlaechen {
 
 /**
  * Zuordnung Kante des Aufmaßes → Raumkante des Grundrisses (`AufmassData.kanten`); null, wenn
- * keine brauchbare vorliegt. Ohne Liste bei gleicher Eckenzahl: Kante j ↔ Kante j.
+ * keine brauchbare vorliegt. Ohne (gültige) Liste: bei gleicher Eckenzahl Kante j ↔ Kante j, sonst
+ * nach der Lage – jede Kante des Aufmaßes gehört zu der Raumkante, der ihre Mitte am nächsten liegt
+ * (`grundriss`: Umriss aus dem Grundriss in den Koordinaten des Aufmaßes, Ecke i ↔ Raumecke i).
  */
-export function bodenKanten(a: Pick<AufmassData, "punkte" | "kanten">, n: number): number[] | null {
+export function bodenKanten(a: Pick<AufmassData, "punkte" | "kanten">, n: number, grundriss?: readonly Punkt[]): number[] | null {
   const m = a.punkte.length;
   if (n < 3 || m < 3) return null;
   const k = a.kanten;
-  if (Array.isArray(k)) {
-    if (k.length !== m || !k.every((x) => Number.isInteger(x) && x >= 0 && x < n)) return null;
-    return [...k];
-  }
-  return m === n ? Array.from({ length: n }, (_, i) => i) : null;
+  if (Array.isArray(k) && k.length === m && k.every((x) => Number.isInteger(x) && x >= 0 && x < n)) return [...k];
+  if (m === n) return Array.from({ length: n }, (_, i) => i);
+  if (!grundriss || grundriss.length !== n) return null;
+  return a.punkte.map((p, j) => {
+    const q = a.punkte[(j + 1) % m]!;
+    const mitte = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+    let best = 0;
+    let dist = Infinity;
+    for (let i = 0; i < n; i++) {
+      const d = abstandZuStrecke(mitte, grundriss[i]!, grundriss[(i + 1) % n]!);
+      if (d < dist) {
+        dist = d;
+        best = i;
+      }
+    }
+    return best;
+  });
+}
+
+function abstandZuStrecke(p: Punkt, a: Punkt, b: Punkt): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const l2 = dx * dx + dy * dy;
+  const t = l2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
+  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
 }
 
 /**
@@ -815,7 +874,7 @@ function raumFlaechenGrundriss(eingang: RaumEingang): RaumFlaechen {
       bodenY_cm: runde(bodenY),
       oberkante: verlauf.map((p) => ({ x_cm: runde(p.x), hoehe_cm: runde(p.h) })),
     };
-    waende.push(mitAufmass(wandAbgeleitet, gespeichert.get(key)?.aufmass));
+    waende.push(mitAufmass(wandAbgeleitet, wandAufmassAngepasst(gespeichert.get(key)?.aufmass, wandAbgeleitet)));
   }
 
   // ---- Kennwerte

@@ -4,7 +4,7 @@
  * aus dem Material, Rechteck-Aussparung, Deckenprofil, Stückliste, Abwicklung.
  */
 import type { Material } from "../../../../shared/library.ts";
-import type { AufmassData, AussparungData, AussparungMass, Deckenprofil, FlaecheData, ProfilPunkt, RaumDatenData } from "../../../../shared/raum/model.ts";
+import type { AufmassData, AussparungData, AussparungMass, Deckenprofil, FlaecheData, HilfslinieData, ProfilPunkt, RaumDatenData } from "../../../../shared/raum/model.ts";
 import type { LattungEinstellungen } from "../../../../shared/verlegeplan/lattung.ts";
 import type { PlattenStueck } from "../../../../shared/verlegeplan/layout.ts";
 import { einstellungenMitFormat, vorschlagAusMaterial } from "../../../../shared/verlegeplan/model.ts";
@@ -149,6 +149,199 @@ export function aufmassGrundlageNeu(a: AufmassData, grundriss: readonly Pkt[]): 
   return { ...a, grundlage: grundriss.map((p) => ({ x: rund4(p.x - v.x), y: rund4(p.y - v.y) })) };
 }
 
+// ---------------------------------------------------------------- Hilfslinien
+
+/** Kennungen der Hilfslinien im Editor beginnen mit "hl:" (Aussparungen haben zufällige ids ohne Doppelpunkt). */
+export const HL = "hl:";
+export const istHilfslinie = (id: string | null | undefined): boolean => !!id && id.startsWith(HL);
+
+/** Gültige Hilfslinien aus den Daten einer Fläche. */
+export function hilfslinienAus(data: Pick<FlaecheData, "hilfslinien"> | null | undefined): HilfslinieData[] {
+  const ok = (p: unknown): p is Pkt => typeof p === "object" && p !== null && Number.isFinite((p as Pkt).x) && Number.isFinite((p as Pkt).y);
+  return Array.isArray(data?.hilfslinien) ? data.hilfslinien.filter((l) => l && typeof l.id === "string" && ok(l.a) && ok(l.b)) : [];
+}
+
+/** Hilfslinie als Form für den Editor (zwei Ecken). */
+export function linieAlsForm(l: HilfslinieData): AussparungData {
+  return { id: HL + l.id, name: "Hilfslinie", punkte: [l.a, l.b] };
+}
+
+/** Hilfslinien um (dx, dy) verschieben (die Fläche wurde verschoben). */
+export function verschobeneLinien(liste: readonly HilfslinieData[], dx: number, dy: number): HilfslinieData[] {
+  return liste.map((l) => ({ ...l, a: { x: rund4(l.a.x + dx), y: rund4(l.a.y + dy) }, b: { x: rund4(l.b.x + dx), y: rund4(l.b.y + dy) } }));
+}
+
+/** Hilfslinie mit neuer Länge: b rückt auf der Linie, a bleibt. */
+export function linieMitLaenge(l: HilfslinieData, laenge: number): HilfslinieData {
+  const d = Math.hypot(l.b.x - l.a.x, l.b.y - l.a.y);
+  if (!(d > 1e-9) || !(laenge > 0)) return l;
+  const s = laenge / d;
+  return { ...l, b: { x: rund4(l.a.x + (l.b.x - l.a.x) * s), y: rund4(l.a.y + (l.b.y - l.a.y) * s) } };
+}
+
+/** Wirksames Aufmaß einer Fläche (bei Wänden auf die jetzige Länge gestreckt) oder ein neues aus dem jetzigen Umriss. */
+export function aufmassBasis(f: Pick<FlaecheInfo, "detail" | "polygon">): AufmassData {
+  return f.detail.aufmass?.daten ?? neuesAufmass(f.polygon);
+}
+
+/** Unterkante eines Wandumrisses: Index der linken und rechten unteren Ecke. */
+function wandEcken(p: readonly Pkt[]): { links: number; rechts: number; y: number } | null {
+  if (p.length < 3) return null;
+  const y = Math.max(...p.map((q) => q.y));
+  let links = -1;
+  let rechts = -1;
+  p.forEach((q, i) => {
+    if (q.y < y - 0.5) return;
+    if (links < 0 || q.x < p[links]!.x) links = i;
+    if (rechts < 0 || q.x > p[rechts]!.x) rechts = i;
+  });
+  return links >= 0 && rechts >= 0 && links !== rechts ? { links, rechts, y } : null;
+}
+
+/** Index der oberen Ecke an einer unteren Ecke: der höher liegende ihrer beiden Nachbarn. */
+function obenAn(p: readonly Pkt[], i: number): number | null {
+  const n = p.length;
+  const a = (i - 1 + n) % n;
+  const b = (i + 1) % n;
+  const best = p[a]!.y <= p[b]!.y ? a : b;
+  return p[best]!.y < p[i]!.y - 0.5 ? best : null;
+}
+
+/** Höhe über dem Boden an der linken und rechten Ecke der Unterkante (null, wenn dort keine Seite hochgeht). */
+function eckHoehen(p: readonly Pkt[]): { links: number | null; rechts: number | null; xLinks: number; xRechts: number } | null {
+  const e = wandEcken(p);
+  if (!e) return null;
+  const h = (i: number): number | null => {
+    const o = obenAn(p, i);
+    return o == null ? null : p[i]!.y - p[o]!.y;
+  };
+  return { links: h(e.links), rechts: h(e.rechts), xLinks: p[e.links]!.x, xRechts: p[e.rechts]!.x };
+}
+
+const GLEICH_CM = 0.05;
+const ECKE_CM = 1;
+const gleichePunkte = (a: Pkt, b: Pkt): boolean => Math.hypot(a.x - b.x, a.y - b.y) <= ECKE_CM;
+
+/** Änderung des Aufmaßes einer weiteren Fläche, die eine Wandänderung nach sich zieht. */
+export interface FolgeAenderung {
+  f: FlaecheInfo;
+  aufmass: AufmassData;
+}
+
+/**
+ * Folgen einer Änderung am Aufmaß einer Wand (Mitziehen in beide Richtungen):
+ *  - Wird die Unterkante links oder rechts länger oder kürzer, wandert die Bodenecke an diesem Ende
+ *    entlang der Wand mit (Boden-Aufmaß, bei Bedarf neu angelegt). Das Wand-Aufmaß wird auf die neue
+ *    Kante umgestellt (x ab der verschobenen Ecke, `grundlage` auf die neue Länge), damit es beim
+ *    Rechnen nicht noch einmal gestreckt wird.
+ *  - Ändert sich die Höhe an einer Ecke der Unterkante, bekommt die Nachbarwand an derselben
+ *    Raumecke dieselbe Höhe (ihre obere Ecke dort rückt hoch oder runter).
+ * Die Decke zieht nicht mit. Ohne Änderung an Länge und Eckhöhen: keine Folgen.
+ */
+export function wandFolgen(raum: Pick<RaumInfo, "flaechen">, wand: FlaecheInfo, alt: AufmassData, neu: AufmassData): { wand: AufmassData; weitere: FolgeAenderung[] } {
+  const d = wand.detail;
+  const weitere: FolgeAenderung[] = [];
+  if (d.art !== "wand") return { wand: neu, weitere };
+  // Eine verschobene untere Ecke nimmt ihre obere Ecke mit (die Raumecke bleibt senkrecht), wenn
+  // diese nicht selbst bewegt wurde.
+  const eA = wandEcken(alt.punkte);
+  const eN = wandEcken(neu.punkte);
+  if (eA && eN && alt.punkte.length === neu.punkte.length) {
+    const punkte = neu.punkte.map((p) => ({ ...p }));
+    for (const [ia, inn] of [
+      [eA.links, eN.links],
+      [eA.rechts, eN.rechts],
+    ] as const) {
+      if (ia !== inn) continue;
+      const dx = neu.punkte[inn]!.x - alt.punkte[ia]!.x;
+      const o = obenAn(alt.punkte, ia);
+      if (o == null || Math.abs(dx) <= GLEICH_CM) continue;
+      if (gleichePunkte(alt.punkte[o]!, neu.punkte[o]!) && Math.hypot(alt.punkte[o]!.x - neu.punkte[o]!.x, alt.punkte[o]!.y - neu.punkte[o]!.y) < 1e-6) {
+        punkte[o] = { x: rund4(punkte[o]!.x + dx), y: punkte[o]!.y };
+      }
+    }
+    neu = { ...neu, punkte };
+  }
+  const vorher = eckHoehen(alt.punkte);
+  const nachher = eckHoehen(neu.punkte);
+  if (!vorher || !nachher) return { wand: neu, weitere };
+  // Raumecken am linken (x klein) und rechten Ende der Wand.
+  const eckeLinks = d.xVonKantenEnde ? d.kanteBis : d.kanteVon;
+  const eckeRechts = d.xVonKantenEnde ? d.kanteVon : d.kanteBis;
+  const l = Math.hypot(d.kanteBis.x - d.kanteVon.x, d.kanteBis.y - d.kanteVon.y);
+  let wandNeu = neu;
+
+  // ---- Länge: Bodenecken
+  const dl = nachher.xLinks - vorher.xLinks;
+  const dr = nachher.xRechts - vorher.xRechts;
+  const boden = raum.flaechen.find((x) => x.detail.art === "boden");
+  if (boden && boden.detail.art === "boden" && l > 1e-6 && (Math.abs(dl) > GLEICH_CM || Math.abs(dr) > GLEICH_CM)) {
+    // Richtung wachsender x der Wand im Grundriss.
+    const u = { x: (eckeRechts.x - eckeLinks.x) / l, y: (eckeRechts.y - eckeLinks.y) / l };
+    const abb = boden.detail.abbildung;
+    const zuFlaeche = (p: Pkt): Pkt => ({ x: abb.xx * p.x + abb.xy * p.y + abb.dx, y: abb.yx * p.x + abb.yy * p.y + abb.dy });
+    const basis = aufmassBasis(boden);
+    const punkte = basis.punkte.map((p) => ({ ...p }));
+    const schiebe = (ecke: Pkt, um: number): void => {
+      if (Math.abs(um) <= GLEICH_CM) return;
+      const ziel = zuFlaeche(ecke);
+      let best = -1;
+      let dist = 2;
+      punkte.forEach((p, i) => {
+        const a = Math.hypot(p.x - ziel.x, p.y - ziel.y);
+        if (a < dist) {
+          dist = a;
+          best = i;
+        }
+      });
+      if (best < 0) return;
+      const ux = abb.xx * u.x + abb.xy * u.y;
+      const uy = abb.yx * u.x + abb.yy * u.y;
+      punkte[best] = { x: rund4(punkte[best]!.x + ux * um), y: rund4(punkte[best]!.y + uy * um) };
+    };
+    schiebe(eckeLinks, dl);
+    schiebe(eckeRechts, dr);
+    weitere.push({ f: boden, aufmass: { ...basis, punkte } });
+    // Wand: neue Kante beginnt an der verschobenen linken Ecke; grundlage auf die neue Länge.
+    const lNeu = l - dl + dr;
+    const g = wandEcken(neu.grundlage);
+    const lG = g ? neu.grundlage[g.rechts]!.x - neu.grundlage[g.links]!.x : 0;
+    const s = lG > 1e-6 ? lNeu / lG : 1;
+    wandNeu = {
+      ...neu,
+      punkte: neu.punkte.map((p) => ({ x: rund4(p.x - dl), y: p.y })),
+      grundlage: neu.grundlage.map((p) => ({ x: rund4(p.x * s), y: p.y })),
+    };
+  }
+
+  // ---- Eckhöhen: Nachbarwände
+  const hoehe = (ecke: Pkt, hAlt: number | null, hNeu: number | null): void => {
+    if (hAlt == null || hNeu == null || Math.abs(hNeu - hAlt) <= GLEICH_CM) return;
+    for (const nb of raum.flaechen) {
+      const nd = nb.detail;
+      if (nd.art !== "wand" || nb.id === wand.id) continue;
+      const amAnfang = gleichePunkte(nd.kanteVon, ecke);
+      if (!amAnfang && !gleichePunkte(nd.kanteBis, ecke)) continue;
+      // Liegt die Raumecke am linken Ende der Nachbarwand?
+      const links = amAnfang !== nd.xVonKantenEnde;
+      const basis = weitere.find((w) => w.f.id === nb.id)?.aufmass ?? aufmassBasis(nb);
+      const e = wandEcken(basis.punkte);
+      if (!e) continue;
+      const unten = links ? e.links : e.rechts;
+      const oben = obenAn(basis.punkte, unten);
+      if (oben == null) continue;
+      const punkte = basis.punkte.map((p, i) => (i === oben ? { x: p.x, y: rund4(basis.punkte[unten]!.y - hNeu) } : { ...p }));
+      const i = weitere.findIndex((w) => w.f.id === nb.id);
+      const aenderung = { f: nb, aufmass: { ...basis, punkte } };
+      if (i >= 0) weitere[i] = aenderung;
+      else weitere.push(aenderung);
+    }
+  };
+  hoehe(eckeLinks, vorher.links, nachher.links);
+  hoehe(eckeRechts, vorher.rechts, nachher.rechts);
+  return { wand: wandNeu, weitere };
+}
+
 /** Paare nicht benachbarter Ecken (mögliche Diagonalen) eines Vielecks mit n Ecken. */
 export function diagonalPaare(n: number): [number, number][] {
   const aus: [number, number][] = [];
@@ -159,7 +352,7 @@ export function diagonalPaare(n: number): [number, number][] {
 // ---------------------------------------------------------------- Speichern
 
 /** Daten des `flaeche`-Elements einer Fläche mit einer Änderung; Vorhandenes bleibt erhalten. */
-export function flaecheDatenMit(f: FlaecheInfo, teil: Partial<Pick<FlaecheData, "aufbauId" | "aussparungen" | "verlegeplaene" | "aufmass">>): FlaecheData {
+export function flaecheDatenMit(f: FlaecheInfo, teil: Partial<Pick<FlaecheData, "aufbauId" | "aussparungen" | "verlegeplaene" | "aufmass" | "hilfslinien">>): FlaecheData {
   const alt = f.element?.data;
   const data: FlaecheData = {
     ...alt,

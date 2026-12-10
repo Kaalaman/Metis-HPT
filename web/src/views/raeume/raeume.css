@@ -108,8 +108,13 @@ svg.rm-edit.rm-klick .rm-aus.greifbar{cursor:crosshair}
 .rm-zusatz button{border:0;background:none;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
 .rm-zusatz button[aria-pressed="true"]{color:var(--ink);font-weight:600;text-decoration:none}
 .rm-grundriss-ref{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;pointer-events:none}
-svg.rm-edit .rm-umriss.greifbar{pointer-events:stroke;stroke-width:3;cursor:move}
+svg.rm-edit .rm-umriss.greifbar{stroke-width:3}
 svg.rm-edit .rm-umriss.greifbar.on{stroke:var(--accent-strong)}
 svg.rm-edit.rm-klick .rm-umriss.greifbar{pointer-events:none}
 .rm-diag line{stroke:var(--accent-strong);stroke-width:1;vector-effect:non-scaling-stroke;stroke-dasharray:6 3;pointer-events:none}
 .rm-diag text{fill:var(--accent-strong);font-weight:600}
+.rm-hilfslinie{stroke:var(--accent-strong);stroke-width:1;stroke-dasharray:8 4 2 4;vector-effect:non-scaling-stroke;pointer-events:none;opacity:.8}
+.rm-hilfslinie.on{opacity:1;stroke-width:2}
+.rm-umriss-hit,.rm-linie-hit{fill:none;stroke:transparent;stroke-width:14;vector-effect:non-scaling-stroke;pointer-events:none}
+svg.rm-edit .rm-umriss-hit,svg.rm-edit .rm-linie-hit{pointer-events:stroke;cursor:move}
+svg.rm-edit.rm-klick .rm-umriss-hit,svg.rm-edit.rm-klick .rm-linie-hit{pointer-events:none}

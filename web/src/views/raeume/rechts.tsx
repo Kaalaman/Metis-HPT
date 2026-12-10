@@ -35,6 +35,7 @@ import {
   bezugsKante,
   diagonalPaare,
   hatFormat,
+  istHilfslinie,
   profilMitBezug,
   profilMitKnick,
   profilMitPunkt,
@@ -62,6 +63,7 @@ import {
   setzeAbstand,
   setzeDiagonale,
   setzeLaenge,
+  setzeLinienLaenge,
   setzeRichtung,
   starteZeichnen,
   uebernimmGrundriss,
@@ -300,6 +302,27 @@ const runde2 = (v: number): number => Math.round(v * 100) / 100;
  * gewählten Ecke zum Flächenrand. Ein eingetragenes Maß ist fest (der Zeichenkern hält es beim
  * Ziehen); "lösen" gibt es wieder frei, ohne die Form zu ändern.
  */
+/** Gewählte Hilfslinie: Länge eintragen, löschen. */
+function HilfslinieBearbeiten(p: { a: AussparungData }) {
+  const [q, w] = p.a.punkte;
+  if (!q || !w) return null;
+  const l = Math.hypot(w.x - q.x, w.y - q.y);
+  const grad = (Math.atan2(-(w.y - q.y), w.x - q.x) * 180) / Math.PI;
+  return (
+    <div class="rm-aus-edit">
+      <h3 class="rm-h">Hilfslinie</h3>
+      <Klein>Nur zum Messen und Fangen; sie geht in keine Rechnung ein. Endpunkte ziehen, die Linie in der Mitte ziehen verschiebt sie.</Klein>
+      <ZahlFeld label="Länge" wert={runde2(l)} einheit="cm" min={0.1} nachkomma={2} onCommit={(x) => (x != null ? setzeLinienLaenge(x) : undefined)} />
+      <Kv name="Winkel">{z(grad, 1, "°")}</Kv>
+      <Reihe>
+        <Knopf klein onClick={() => loescheGewaehlte()}>
+          Hilfslinie löschen
+        </Knopf>
+      </Reihe>
+    </div>
+  );
+}
+
 /** Diagonalen einer Form: gemessene Abstände von Ecke zu Ecke als feste Maße. */
 function Diagonalen(p: { a: AussparungData }) {
   const { a } = p;
@@ -672,7 +695,7 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
           ) : null}
         </div>
       ))}
-      {wahlAus && wahlAus.id !== UMRISS ? <AussparungBearbeiten f={f} a={wahlAus} /> : null}
+      {wahlAus && istHilfslinie(wahlAus.id) ? <HilfslinieBearbeiten a={wahlAus} /> : wahlAus && wahlAus.id !== UMRISS ? <AussparungBearbeiten f={f} a={wahlAus} /> : null}
       <Reihe>
         <Knopf klein art={zeichenModus.value ? "pri" : undefined} onClick={() => (zeichenModus.value ? beendeZeichnen() : starteZeichnen())} title="Beliebige Form Ecke für Ecke in die Fläche klicken">
           {zeichenModus.value ? "Zeichnen beenden" : "Aussparung zeichnen"}

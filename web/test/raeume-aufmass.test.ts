@@ -85,3 +85,33 @@ test("Kantenzuordnung folgt eingefügten und gelöschten Ecken", async () => {
   assert.deepEqual(kantenNach({ punkte: rechteck, grundlage: rechteck }, rechteck), [0, 1, 2, 3]);
   assert.equal(kantenNach({ punkte: ein, grundlage: rechteck }, rechteck), undefined);
 });
+
+test("Wandänderung zieht Bodenecke und Nachbarwand mit", async () => {
+  const { wandFolgen } = await import("../src/views/raeume/logik.ts");
+  const abb = { xx: 1, xy: 0, yx: 0, yy: 1, dx: 0, dy: 0 };
+  const wandRechteck = (l: number) => [P(0, 250), P(l, 250), P(l, 0), P(0, 0)];
+  const wand = (id: string, von: { x: number; y: number }, bis: { x: number; y: number }, l: number) =>
+    ({ id, polygon: wandRechteck(l), detail: { art: "wand", kanteVon: von, kanteBis: bis, xVonKantenEnde: false, aufmass: null } }) as never;
+  const boden = { id: "b", polygon: rechteck, detail: { art: "boden", abbildung: abb, aufmass: null } } as never;
+  const w0 = wand("w0", P(0, 0), P(400, 0), 400);
+  const w1 = wand("w1", P(400, 0), P(400, 300), 300);
+  const raum = { flaechen: [boden, w0, w1] };
+  const alt = neuesAufmass(wandRechteck(400));
+  // Rechte untere Ecke 10 cm weiter, rechte Höhe 260 statt 250.
+  const neu = { ...alt, punkte: [P(0, 250), P(410, 250), P(410, -10), P(0, 0)] };
+  const r = wandFolgen(raum as never, w0, alt, neu);
+  const b = r.weitere.find((x) => (x.f as { id: string }).id === "b")!;
+  assert.deepEqual(b.aufmass.punkte, [P(0, 0), P(410, 0), P(400, 300), P(0, 300)]);
+  const n = r.weitere.find((x) => (x.f as { id: string }).id === "w1")!;
+  assert.deepEqual(n.aufmass.punkte, [P(0, 250), P(300, 250), P(300, 0), P(0, -10)]);
+  // Wand selbst: Grundlage auf 410 cm, Punkte unverändert (linke Ecke blieb).
+  assert.deepEqual(r.wand.grundlage, wandRechteck(410));
+  assert.deepEqual(r.wand.punkte, neu.punkte);
+  // Nur die untere Ecke gezogen: die obere rückt mit, die Raumecke bleibt senkrecht.
+  const unten = wandFolgen(raum as never, w0, alt, { ...alt, punkte: [P(0, 250), P(420, 250), P(400, 0), P(0, 0)] });
+  assert.deepEqual(unten.wand.punkte, [P(0, 250), P(420, 250), P(420, 0), P(0, 0)]);
+  assert.equal(unten.weitere.length, 1);
+  // Nur eine innere Ecke verschoben: keine Folgen.
+  const still = wandFolgen(raum as never, w0, alt, { ...alt, punkte: [P(0, 250), P(400, 250), P(400, 0), P(0, 0)] });
+  assert.equal(still.weitere.length, 0);
+});

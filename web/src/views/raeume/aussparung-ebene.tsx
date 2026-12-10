@@ -2,11 +2,12 @@ import { pruefeAussparungen, randAbstand, RAND_NAME } from "../../../../shared/r
 import type { AussparungData, FlaechenRand } from "../../../../shared/raum/model.ts";
 import type { FlaecheInfo } from "../../modell/raumdaten.ts";
 import { nutzerAussparungen } from "./daten.ts";
-import { punkteText, z } from "./logik.ts";
+import { istHilfslinie, punkteText, UMRISS, z } from "./logik.ts";
 import {
   eingabe,
   fangRadius,
   formVon,
+  zeichenArt,
   gewaehlt,
   gewaehlteEcke,
   offen,
@@ -94,6 +95,26 @@ function Gewaehlte(p: { f: FlaecheInfo; a: AussparungData; fs: number }) {
   const fest = new Set((a.masse ?? []).filter((m) => m.art === "laenge").map((m) => (m.art === "laenge" ? m.kante : -1)));
   const richtung = new Map((a.bedingungen ?? []).map((b) => [b.kante, b.art] as const));
   const KURZ: Record<string, string> = { waagrecht: "—", senkrecht: "|", rechtwinklig: "∟", parallel: "∥" };
+  // Hilfslinie: nur die Strecke, ihre Länge und die beiden Endpunkte.
+  if (istHilfslinie(a.id)) {
+    const [q, w] = punkte;
+    if (!q || !w) return null;
+    const m = mitteVon(q, w);
+    const grad = aufrecht((Math.atan2(w.y - q.y, w.x - q.x) * 180) / Math.PI);
+    return (
+      <g>
+        <line class="rm-hilfslinie on" x1={q.x} y1={q.y} x2={w.x} y2={w.y} />
+        <text class="rm-kmass" style={{ fontSize: `${fs}px` }} x={m.x} y={m.y} dy={-fs * 0.4} text-anchor="middle" transform={`rotate(${grad} ${m.x} ${m.y})`}>
+          {z(Math.hypot(w.x - q.x, w.y - q.y), 1)}
+        </text>
+        {punkte.map((e, i) => (
+          <circle key={i} class={"rm-griff" + (ecke === i ? " on" : "")} data-aus={a.id} data-ecke={i} cx={e.x} cy={e.y} r={griff}>
+            <title>Endpunkt: ziehen zum Verschieben</title>
+          </circle>
+        ))}
+      </g>
+    );
+  }
   return (
     <g class="rm-zk">
       <polygon class="rm-aus-wahl" points={punkteText(punkte)} />
@@ -219,9 +240,16 @@ export function AussparungEbene(p: { f: FlaecheInfo; fs: number }) {
   const { f, fs } = p;
   const id = gewaehlt.value;
   const a = id ? formVon(f, id) : null;
+  // Der Umriss zeigt seine Griffe im Bearbeiten-Modus immer (er muss nicht erst getroffen werden).
+  const umriss = id !== UMRISS && !zeichenModus.value ? formVon(f, UMRISS) : null;
   const zf = ziehFang.value;
   return (
     <g>
+      {umriss ? (
+        <g class="rm-umriss-griffe">
+          <Gewaehlte f={f} a={umriss} fs={fs} />
+        </g>
+      ) : null}
       {a ? <Gewaehlte f={f} a={a} fs={fs} /> : null}
       {zf ? <FangBild fang={zf} groesse={fangRadius(f) * 0.6} /> : null}
       {zeichenModus.value ? <Vorschau f={f} fs={fs} /> : null}
@@ -249,7 +277,11 @@ export function ZeichenLeiste() {
   );
   return (
     <p class="note rm-modus" role="status">
-      {n === 0
+      {zeichenArt.value === "linie"
+        ? n === 0
+          ? "Hilfslinie: Anfang klicken. Der Punkt rastet an Rand, Ecken, Aussparungen und Hilfslinien; Alt setzt den Fang aus. Esc beendet."
+          : "Ende klicken – oder Länge tippen (Tab: Winkel) und Enter."
+        : n === 0
         ? "Aussparung zeichnen: erste Ecke in die Fläche klicken. Der Punkt rastet an Rand, Ecken und vorhandenen Aussparungen; Alt setzt den Fang aus. Esc beendet."
         : n < 3
           ? "Nächste Ecke klicken – oder Länge tippen (Tab: Winkel) und Enter. Rücktaste nimmt die letzte Ecke zurück, Esc verwirft."

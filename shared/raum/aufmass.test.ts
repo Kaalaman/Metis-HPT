@@ -87,10 +87,15 @@ test("Gemessener Boden mit eingefügter Ecke: Wand in zwei Flächen, Tür auf de
   assert.equal(r.waende[1]!.aussparungen.filter((a) => a.id === "t").length, 1);
   // Umriss im Grundriss-Koordinatensystem: die eingefügte Ecke liegt 5 cm über der Kante.
   assert.deepEqual(r.umriss[1], P(200, -5));
-  // Unbrauchbare Zuordnung: Aufmaß gilt nur für den Boden.
-  const falsch = raumFlaechen({ punkte: grund, geschosshoehe_cm: 250, kanten, flaechen: [flaeche("boden", { ...aufmass, kanten: [0, 9, 1, 2, 3] })] });
-  assert.equal(falsch.bodenGemessen, false);
-  assert.equal(falsch.waende.length, 4);
+  // Ohne oder mit unbrauchbarer Liste (Aufmaß aus 0.13): Zuordnung nach der Lage, gleiches Ergebnis.
+  for (const k of [undefined, [0, 9, 1, 2, 3]]) {
+    const r2 = raumFlaechen({ punkte: grund, geschosshoehe_cm: 250, kanten, flaechen: [flaeche("boden", { ...aufmass, kanten: k })] });
+    assert.equal(r2.bodenGemessen, true);
+    assert.deepEqual(
+      r2.waende.map((w) => w.key),
+      ["wand:w0", "wand:w0:1", "wand:w1", "wand:w2", "wand:w3"],
+    );
+  }
 });
 
 test("Aufmaß: Versatz verschiebt Öffnungen und Abbildung, geänderter Grundriss wird gemeldet", () => {

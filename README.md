@@ -68,8 +68,9 @@ Nach den ersten Tests ergänzt:
 - Räume: Aussparungen als beliebiges Vieleck (`shared/raum/aussparung.ts`, `skizze.ts`): zeichnen mit Fang und
   Längeneingabe, Ecken ziehen, einfügen und löschen, feste Maße.
 - Räume: „Fläche bearbeiten“ – Umriss nachmessen (Ecken, Kantenlängen, Diagonalen) und Aussparungen in einem
-  Modus; die Fläche rechnet mit dem Aufmaß. Ein gemessener Boden ist der Umriss des Raums: Wände (geteilte Kanten
-  als eigene Wandflächen), Decke und Rauminhalt folgen ihm; der Grundriss bleibt. Ändert sich der Grundriss danach,
+  Modus, dazu Hilfslinien zum Messen und Fangen; die Fläche rechnet mit dem Aufmaß. Ein gemessener Boden ist der
+  Umriss des Raums: Wände (geteilte Kanten als eigene Wandflächen), Decke und Rauminhalt folgen ihm; Wände ziehen
+  umgekehrt Bodenecken und Eckhöhen der Nachbarwand mit. Der Grundriss bleibt. Ändert sich der Grundriss danach,
   meldet die Prüfliste das.
 - Installation in Wand und Decke: Leitungen tragen eine Höhe je Stützpunkt (gerechnet als Strecke im Raum,
   senkrechte Stücke an derselben Stelle), Senkrechte zu Symbolen mit Montagehöhe am Leitungsende werden ergänzt,

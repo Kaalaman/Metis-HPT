@@ -1,7 +1,7 @@
 import { computed, effect, signal } from "@preact/signals";
 import type { ElementOp } from "../../../../shared/element.ts";
 import type { Aufbau, Material, Schicht } from "../../../../shared/library.ts";
-import { FLAECHE, RAUM_DATEN, type AufmassData, type AussparungData, type Deckenprofil, type FlaecheData } from "../../../../shared/raum/model.ts";
+import { FLAECHE, RAUM_DATEN, type AufmassData, type AussparungData, type Deckenprofil, type FlaecheData, type HilfslinieData } from "../../../../shared/raum/model.ts";
 import { Verlauf, type Zustand } from "../../../../shared/sketch/history.ts";
 import { RAUM, type RaumData } from "../../../../shared/sketch/model.ts";
 import {
@@ -30,7 +30,7 @@ import * as sync from "../../sync.ts";
 import { aufbauVon, materialVon } from "../bibliothek/index.tsx";
 import { toast } from "../../ui/index.ts";
 import { alteAdresse, geschossAbgleich, KEIN_ORT, ortAusTeilen, ortImGeschoss, teileAusOrt, type RaumOrt } from "./pfad.ts";
-import { flaecheDatenOhnePruefmarke, flaecheDatenMit, neuerLattungPlan, neuerPlattenPlan, normiereAufmass, rasterHinweise, raumDatenMit, verlegeplaeneMit, verschobenePlanStarts } from "./logik.ts";
+import { flaecheDatenOhnePruefmarke, flaecheDatenMit, neuerLattungPlan, neuerPlattenPlan, hilfslinienAus, normiereAufmass, rasterHinweise, raumDatenMit, verlegeplaeneMit, verschobeneLinien, verschobenePlanStarts } from "./logik.ts";
 
 /**
  * Zustand der Räume-Ansicht (Auswahl von Raum, Fläche und Schicht) und alles Speichern.
@@ -301,7 +301,8 @@ function nurAussparungen(ops: readonly ElementOp[]): ElementOp[] {
     if (jetzt.type !== FLAECHE) continue;
     const ziel = op.op === "put" ? (op.data as FlaecheData).aussparungen : [];
     const aufmass = op.op === "put" ? ((op.data as FlaecheData).aufmass ?? null) : null;
-    aus.push({ op: "put", id: op.id, type: FLAECHE, data: { ...(jetzt.data as FlaecheData), aussparungen: Array.isArray(ziel) ? ziel : [], aufmass } });
+    const hilfslinien = op.op === "put" ? ((op.data as FlaecheData).hilfslinien ?? []) : [];
+    aus.push({ op: "put", id: op.id, type: FLAECHE, data: { ...(jetzt.data as FlaecheData), aussparungen: Array.isArray(ziel) ? ziel : [], aufmass, hilfslinien } });
   }
   return aus;
 }
@@ -327,39 +328,66 @@ export function aufmassVon(f: FlaecheInfo): AufmassData | null {
  * Aufmaß setzen (null = verwerfen, wieder Umriss aus dem Grundriss). Rückt eine Ecke über den
  * linken oder oberen Rand, wird die Fläche verschoben (`normiereAufmass`); ein Schritt im Verlauf.
  */
-export function setzeAufmass(f: FlaecheInfo, aufmass: AufmassData | null, name: string): void {
+export function setzeAufmass(f: FlaecheInfo, aufmass: AufmassData | null, name: string, weitere: readonly { f: FlaecheInfo; aufmass: AufmassData }[] = []): void {
+  if (aufmass && weitere.length > 0) {
+    // Mehrere Flächen (Mitziehen): ein Schritt im Verlauf.
+    const ops: ElementOp[] = [...raumOps(f.geschossId, f.raumKey)];
+    for (const x of [{ f, aufmass }, ...weitere]) ops.push(flaecheOp(x.f, aufmassTeil(x.f, x.aufmass)));
+    aussparungVerlauf()?.ausfuehren(elementStand, ops, name);
+    sync.send(ops);
+    aussparungVerlaufStand.value++;
+    return;
+  }
   if (!aufmass) {
     // Verwerfen: Aussparungen gehen in die Koordinaten des abgeleiteten Umrisses zurück.
     const v = aufmassVon(f)?.versatz;
     const zurueck = v && (v.x !== 0 || v.y !== 0) ? nutzerAussparungen(f).map((a) => ({ ...a, punkte: a.punkte.map((p) => ({ x: p.x - v.x, y: p.y - v.y })) })) : undefined;
     setzeFlaechenform(
       f,
-      zurueck && v ? { aufmass: null, aussparungen: zurueck, verlegeplaene: verschobenePlanStarts(f.element?.data.verlegeplaene, -v.x, -v.y) } : { aufmass: null },
+      zurueck && v
+        ? { aufmass: null, aussparungen: zurueck, verlegeplaene: verschobenePlanStarts(f.element?.data.verlegeplaene, -v.x, -v.y), hilfslinien: verschobeneLinien(hilfslinienVon(f), -v.x, -v.y) }
+        : { aufmass: null },
       name,
     );
     return;
   }
+  setzeFlaechenform(f, aufmassTeil(f, aufmass), name);
+}
+
+type FormTeil = { aussparungen?: AussparungData[]; aufmass?: AufmassData | null; verlegeplaene?: Record<string, unknown> | undefined; hilfslinien?: HilfslinieData[] };
+
+/** Hilfslinien einer Fläche. */
+export function hilfslinienVon(f: FlaecheInfo): HilfslinieData[] {
+  return hilfslinienAus(f.element?.data);
+}
+
+/** Alle Hilfslinien einer Fläche neu setzen; ein Schritt im Verlauf. */
+export function setzeHilfslinien(f: FlaecheInfo, hilfslinien: HilfslinieData[], name: string): void {
+  setzeFlaechenform(f, { hilfslinien }, name);
+}
+
+/** Aufmaß mit Normierung (`normiereAufmass`): Aussparungen und Planstarts rücken mit. */
+function aufmassTeil(f: FlaecheInfo, aufmass: AufmassData): FormTeil {
   const n = normiereAufmass(aufmass, nutzerAussparungen(f));
-  if (n.aufmass === aufmass) {
-    setzeFlaechenform(f, { aufmass }, name);
-    return;
-  }
+  if (n.aufmass === aufmass) return { aufmass };
   const alt = aufmass.versatz ?? { x: 0, y: 0 };
   const neu = n.aufmass.versatz ?? { x: 0, y: 0 };
-  setzeFlaechenform(f, { aufmass: n.aufmass, aussparungen: n.aussparungen, verlegeplaene: verschobenePlanStarts(f.element?.data.verlegeplaene, neu.x - alt.x, neu.y - alt.y) }, name);
+  return {
+    aufmass: n.aufmass,
+    aussparungen: n.aussparungen,
+    verlegeplaene: verschobenePlanStarts(f.element?.data.verlegeplaene, neu.x - alt.x, neu.y - alt.y),
+    hilfslinien: verschobeneLinien(hilfslinienVon(f), neu.x - alt.x, neu.y - alt.y),
+  };
+}
+
+function flaecheOp(f: FlaecheInfo, teil: FormTeil): ElementOp {
+  if ("verlegeplaene" in teil && teil.verlegeplaene === undefined) delete teil.verlegeplaene;
+  return { op: "put", id: f.element?.id ?? flaecheElementId(f.geschossId, f.raumKey, f.flaecheKey), type: FLAECHE, data: flaecheDatenMit(f, teil) };
 }
 
 /** Aussparungen und/oder Aufmaß einer Fläche setzen; ein Schritt im Verlauf der Flächenform. */
-export function setzeFlaechenform(
-  f: FlaecheInfo,
-  teil: { aussparungen?: AussparungData[]; aufmass?: AufmassData | null; verlegeplaene?: Record<string, unknown> | undefined },
-  name: string,
-): void {
-  if ("verlegeplaene" in teil && teil.verlegeplaene === undefined) delete teil.verlegeplaene;
-  const ops: ElementOp[] = [
-    ...raumOps(f.geschossId, f.raumKey),
-    { op: "put", id: f.element?.id ?? flaecheElementId(f.geschossId, f.raumKey, f.flaecheKey), type: FLAECHE, data: flaecheDatenMit(f, teil) },
-  ];
+export function setzeFlaechenform(f: FlaecheInfo, teil: FormTeil, name: string): void {
+  const ops: ElementOp[] = [...raumOps(f.geschossId, f.raumKey), flaecheOp(f, teil)];
   aussparungVerlauf()?.ausfuehren(elementStand, ops, name);
   sync.send(ops);
   aussparungVerlaufStand.value++;

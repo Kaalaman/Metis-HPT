@@ -136,6 +136,13 @@ export interface AussparungData {
  * Fläche (Aufmaß und Aussparungen) so verschoben, dass wieder alle Koordinaten >= 0 sind; `versatz`
  * zählt diese Verschiebung gegenüber dem abgeleiteten Umriss. Fehlt er, ist er 0.
  */
+/** Hilfslinie einer Fläche: eine Strecke von a nach b, nur zum Messen und Fangen. */
+export interface HilfslinieData {
+  id: string;
+  a: Punkt;
+  b: Punkt;
+}
+
 export interface AufmassData {
   punkte: Punkt[];
   masse?: AussparungMass[];
@@ -182,6 +189,8 @@ export interface FlaecheData {
   /** Aufbau aus der Bibliothek; null = noch keiner gewählt. */
   aufbauId: string | null;
   aussparungen: AussparungData[];
+  /** Hilfslinien zum Messen und Fangen (Flächenkoordinaten wie Aussparungen); gehen in keine Rechnung ein. */
+  hilfslinien?: HilfslinieData[];
   /** Aufmaß: gemessener Umriss statt des abgeleiteten; null/fehlt = Umriss aus dem Grundriss. */
   aufmass?: AufmassData | null;
   /** Verlegepläne je Plattenschicht; füllt Etappe 6. */

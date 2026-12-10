@@ -33,8 +33,8 @@ import { zeichnen } from "../../state.ts";
 import { toast } from "../../ui/index.ts";
 import { geladenerSolver, ladeSolver } from "../grundriss/daten.ts";
 import { eingabeLeer, eingabeTaste, eingabeWerte, LEERE_EINGABE, type MassEingabe } from "../grundriss/eingabe.ts";
-import { aufmassVon, aussparungRueckgaengig, aussparungWiederholen, flaeche, nutzerAussparungen, schicht, setzeAufmass, setzeAussparungen, startpunktModus } from "./daten.ts";
-import { aufmassMitForm, aufmassGrundlageNeu, neuesAufmass, UMRISS, umrissAlsForm } from "./logik.ts";
+import { aufmassVon, aussparungRueckgaengig, aussparungWiederholen, flaeche, hilfslinienVon, nutzerAussparungen, raum, schicht, setzeAufmass, setzeAussparungen, setzeHilfslinien, startpunktModus } from "./daten.ts";
+import { aufmassBasis, aufmassMitForm, aufmassGrundlageNeu, HL, istHilfslinie, linieAlsForm, linieMitLaenge, neuesAufmass, UMRISS, umrissAlsForm, wandFolgen } from "./logik.ts";
 import { freierName, neueAussparung, schliesseVieleck, setzeZeichenPunkt, zeichenZiel, type ZeichenSchritt, type ZeichenZiel } from "./zeichenlogik.ts";
 
 type Pkt = { x: number; y: number };
@@ -43,6 +43,8 @@ type Pkt = { x: number; y: number };
 
 /** true = Klicks in die Fläche setzen die Ecken einer neuen Aussparung. */
 export const zeichenModus = signal(false);
+/** Was gezeichnet wird: eine Aussparung (Vieleck) oder eine Hilfslinie (zwei Punkte). */
+export const zeichenArt = signal<"aussparung" | "linie">("aussparung");
 /** Schon gesetzte Ecken der neuen Aussparung. */
 export const offen = signal<Pkt[]>([]);
 /** Letzte Lage des Zeigers in Flächenkoordinaten; `alt` = Fang ausgesetzt. */
@@ -100,7 +102,11 @@ export function schalteBearbeiten(an: boolean): void {
 
 /** Form mit der Kennung `id`: eine Aussparung des Nutzers oder (`UMRISS`) das Aufmaß. */
 export function formVon(f: FlaecheInfo, id: string): AussparungData | null {
-  if (id === UMRISS) return umrissAlsForm(aufmassVon(f) ?? neuesAufmass(f.polygon));
+  if (id === UMRISS) return umrissAlsForm(aufmassBasis(f));
+  if (istHilfslinie(id)) {
+    const l = hilfslinienVon(f).find((x) => HL + x.id === id);
+    return l ? linieAlsForm(l) : null;
+  }
   return nutzerAussparungen(f).find((a) => a.id === id) ?? null;
 }
 
@@ -117,6 +123,11 @@ export function grundrissUmriss(f: FlaecheInfo): Pkt[] {
   return f.detail.aufmass?.grundriss ?? f.polygon;
 }
 
+/** Formen, an denen gefangen wird: Aussparungen und Hilfslinien. */
+function fangFormen(f: FlaecheInfo): { id: string; punkte: Pkt[] }[] {
+  return [...f.aussparungenInfo.map((a) => ({ id: a.id, punkte: a.punkte })), ...hilfslinienVon(f).map((l) => ({ id: HL + l.id, punkte: [l.a, l.b] }))];
+}
+
 /** Wohin der nächste Punkt ginge (Vorschau und Klick). */
 export const ziel = computed<ZeichenZiel | null>(() => {
   const f = flaeche.value;
@@ -124,7 +135,7 @@ export const ziel = computed<ZeichenZiel | null>(() => {
   if (!zeichenModus.value || !f || !z) return null;
   void zeichnen.value;
   return zeichenZiel(
-    { umriss: f.polygon, formen: f.aussparungenInfo.map((a) => ({ id: a.id, punkte: a.punkte })), offen: offen.value },
+    { umriss: f.polygon, formen: fangFormen(f), offen: offen.value },
     z.modell,
     eingabe.value,
     fangOptionen(f, z.alt),
@@ -181,7 +192,33 @@ export function starteZeichnen(): void {
   if (zeichnen.peek().autoBedingungen) void ladeSolver().catch(() => undefined);
 }
 
+/** Hilfslinie zeichnen: zwei Punkte mit Fang (Länge und Winkel lassen sich tippen). */
+export function starteLinie(): void {
+  starteZeichnen();
+  if (zeichenModus.peek()) zeichenArt.value = "linie";
+}
+
+function legeLinieAn(a: Pkt, b: Pkt): void {
+  const f = flaeche.peek();
+  beendeZeichnen();
+  if (!f || Math.hypot(b.x - a.x, b.y - a.y) < 0.1) return;
+  const id = newId();
+  setzeHilfslinien(f, [...hilfslinienVon(f), { id, a, b }], "Hilfslinie zeichnen");
+  gewaehlt.value = HL + id;
+  gewaehlteEcke.value = null;
+}
+
+/** Länge der gewählten Hilfslinie setzen (der zweite Punkt rückt auf der Linie). */
+export function setzeLinienLaenge(wert_cm: number): void {
+  const f = flaeche.peek();
+  const id = gewaehlt.peek();
+  const l = f && id ? hilfslinienVon(f).find((x) => HL + x.id === id) : undefined;
+  if (!f || !l) return;
+  setzeHilfslinien(f, hilfslinienVon(f).map((x) => (x.id === l.id ? linieMitLaenge(l, wert_cm) : x)), "Hilfslinie Länge");
+}
+
 export function beendeZeichnen(): void {
+  zeichenArt.value = "aussparung";
   zeichenModus.value = false;
   offen.value = [];
   eingabe.value = LEERE_EINGABE;
@@ -201,6 +238,10 @@ async function legeAn(punkte: Pkt[]): Promise<void> {
 }
 
 function uebernimm(s: ZeichenSchritt): void {
+  if (s.art === "weiter" && zeichenArt.peek() === "linie" && s.offen.length >= 2) {
+    legeLinieAn(s.offen[0]!, s.offen[1]!);
+    return;
+  }
   if (s.art === "weiter") {
     offen.value = s.offen;
     eingabe.value = LEERE_EINGABE;
@@ -234,10 +275,22 @@ export function waehleAussparung(id: string | null, ecke: number | null = null):
 function ersetze(a: AussparungData, name: string): void {
   const f = flaeche.peek();
   if (!f) return;
+  if (istHilfslinie(a.id)) {
+    const [p, q] = a.punkte;
+    if (a.punkte.length !== 2 || !p || !q) return;
+    setzeHilfslinien(f, hilfslinienVon(f).map((x) => (HL + x.id === a.id ? { ...x, a: p, b: q } : x)), name.replace("Aussparung", "Hilfslinie"));
+    return;
+  }
   if (a.id === UMRISS) {
-    // Erste Änderung am Umriss legt das Aufmaß an (Ausgang: Umriss aus dem Grundriss).
-    const alt = aufmassVon(f) ?? neuesAufmass(f.polygon);
-    setzeAufmass(f, aufmassMitForm(alt, a), name);
+    // Erste Änderung am Umriss legt das Aufmaß an (Ausgang: Umriss aus dem Grundriss); bei
+    // Wänden ziehen Länge und Eckhöhen Boden und Nachbarwände mit (`wandFolgen`).
+    const alt = aufmassBasis(f);
+    const neu = aufmassMitForm(alt, a);
+    const r = raum.peek();
+    if (f.detail.art === "wand" && r) {
+      const folgen = wandFolgen(r, f, alt, neu);
+      setzeAufmass(f, folgen.wand, name, folgen.weitere);
+    } else setzeAufmass(f, neu, name);
     return;
   }
   setzeAussparungen(f, nutzerAussparungen(f).map((x) => (x.id === a.id ? a : x)), name);
@@ -262,7 +315,7 @@ export function verwerfeAufmass(): void {
 /** Änderung am Grundriss zur Kenntnis nehmen: Das Aufmaß bleibt, die Meldung entfällt. */
 export function uebernimmGrundriss(): void {
   const f = flaeche.peek();
-  const a = f ? aufmassVon(f) : null;
+  const a = f?.detail.aufmass?.daten ?? null;
   const g = f?.detail.aufmass?.grundriss;
   if (!f || !a || !g) return;
   setzeAufmass(f, aufmassGrundlageNeu(a, g), "Grundriss-Änderung übernehmen");
@@ -392,6 +445,11 @@ export function loescheGewaehlte(): void {
     verwerfeAufmass();
     return;
   }
+  if (istHilfslinie(id)) {
+    setzeHilfslinien(f, hilfslinienVon(f).filter((x) => HL + x.id !== id), "Hilfslinie löschen");
+    waehleAussparung(null);
+    return;
+  }
   setzeAussparungen(f, nutzerAussparungen(f).filter((a) => a.id !== id), "Aussparung löschen");
   waehleAussparung(null);
 }
@@ -399,7 +457,7 @@ export function loescheGewaehlte(): void {
 export function benenneGewaehlte(name: string): void {
   const a = gewaehlteAussparung.peek();
   const n = name.trim();
-  if (a && a.id !== UMRISS && n && n !== a.name) ersetze({ ...a, name: n }, "Aussparung benennen");
+  if (a && a.id !== UMRISS && !istHilfslinie(a.id) && n && n !== a.name) ersetze({ ...a, name: n }, "Aussparung benennen");
 }
 
 export function macheRueckgaengig(): void {
@@ -452,8 +510,9 @@ export function zeigerAb(z: ZeigerInfo, t: Treffer | null): void {
   }
   ziehMeldung.value = null;
   if (!t) {
-    // Freie Stelle: zuerst die Auswahl aufheben, sonst eine neue Aussparung beginnen.
-    if (gewaehlt.peek() != null) {
+    // Freie Stelle: zuerst die Auswahl einer Aussparung oder Linie aufheben, sonst eine neue Aussparung beginnen.
+    const g = gewaehlt.peek();
+    if (g != null && g !== UMRISS) {
       waehleAussparung(null);
       return;
     }
@@ -467,7 +526,7 @@ export function zeigerAb(z: ZeigerInfo, t: Treffer | null): void {
   let ecke = t.art === "ecke" ? t.ecke : -1;
   let ergebnis: AussparungData | null = null;
   let name = t.art === "form" ? (t.id === UMRISS ? "Umriss verschieben" : "Aussparung verschieben") : "Ecke ziehen";
-  if (t.art === "kante") {
+  if (t.art === "kante" && !istHilfslinie(t.id)) {
     const p = basis.punkte[t.kante];
     const q = basis.punkte[(t.kante + 1) % basis.punkte.length];
     if (!p || !q) return;
@@ -496,7 +555,7 @@ export function zeigerBewegt(z: ZeigerInfo): void {
   if (d.art === "ecke") {
     // Fang an Flächenrand und den anderen Aussparungen; die gezogene Form selbst bleibt außen vor.
     // Beim Umriss ist der Rand der Umriss aus dem Grundriss.
-    const formen = f.aussparungenInfo.filter((a) => a.id !== d.basis.id).map((a) => ({ id: a.id, punkte: a.punkte }));
+    const formen = fangFormen(f).filter((a) => a.id !== d.basis.id);
     const rand = d.basis.id === UMRISS ? grundrissUmriss(f) : f.polygon;
     const fang = fange(z.modell, fangKontextFlaeche(rand, formen), fangOptionen(f, z.alt));
     ziehFang.value = fang;
