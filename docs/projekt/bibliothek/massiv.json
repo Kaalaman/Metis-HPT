@@ -1,0 +1,3199 @@
+[
+ {
+  "id": "hlz-ab-rdk-06-nm",
+  "name": "Hochlochziegel HLz A/B, RDK 0,6 (Normal-/Dünnbettmörtel)",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 600,
+  "lambda_w_mk": 0.33,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": 936,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "λ/μ aus Tabellenbuch-Auszug (Wertesatz vermutlich DIN 4108-4, Norm im Auszug nicht genannt); μ-Zuordnung durch Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03) bestätigt. Rohdichte = Klassenobergrenze. c aus Energieberater-Handbuch (0,26 Wh/(kgK)=936 J/(kgK)); Wikibooks nennt für Ziegel 840-920."
+ },
+ {
+  "id": "hlz-ab-rdk-08-nm",
+  "name": "Hochlochziegel HLz A/B, RDK 0,8 (Normal-/Dünnbettmörtel)",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 800,
+  "lambda_w_mk": 0.39,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": 936,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "λ/μ aus Tabellenbuch-Auszug (Wertesatz vermutlich DIN 4108-4, Norm im Auszug nicht genannt); μ-Zuordnung durch Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03) bestätigt. Rohdichte = Klassenobergrenze. c aus Energieberater-Handbuch (0,26 Wh/(kgK)=936 J/(kgK)); Wikibooks nennt für Ziegel 840-920."
+ },
+ {
+  "id": "hlz-ab-rdk-10-nm",
+  "name": "Hochlochziegel HLz A/B, RDK 1,0 (Normal-/Dünnbettmörtel)",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1000,
+  "lambda_w_mk": 0.45,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": 936,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "λ/μ aus Tabellenbuch-Auszug (Wertesatz vermutlich DIN 4108-4, Norm im Auszug nicht genannt); μ-Zuordnung durch Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03) bestätigt. Rohdichte = Klassenobergrenze. c aus Energieberater-Handbuch (0,26 Wh/(kgK)=936 J/(kgK)); Wikibooks nennt für Ziegel 840-920."
+ },
+ {
+  "id": "hlz-ab-rdk-06-lm",
+  "name": "Hochlochziegel HLz A/B, RDK 0,6 (Leichtmörtel LM21/LM36)",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 600,
+  "lambda_w_mk": 0.28,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": 936,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "λ/μ aus Tabellenbuch-Auszug (Wertesatz vermutlich DIN 4108-4, Norm im Auszug nicht genannt); μ-Zuordnung durch Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03) bestätigt. c aus Energieberater-Handbuch (0,26 Wh/(kgK)=936 J/(kgK)); Wikibooks nennt für Ziegel 840-920."
+ },
+ {
+  "id": "hlz-ab-rdk-08-lm",
+  "name": "Hochlochziegel HLz A/B, RDK 0,8 (Leichtmörtel LM21/LM36)",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 800,
+  "lambda_w_mk": 0.34,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": 936,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "λ/μ aus Tabellenbuch-Auszug (Wertesatz vermutlich DIN 4108-4, Norm im Auszug nicht genannt); μ-Zuordnung durch Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03) bestätigt. c aus Energieberater-Handbuch (0,26 Wh/(kgK)=936 J/(kgK)); Wikibooks nennt für Ziegel 840-920."
+ },
+ {
+  "id": "hlz-ab-rdk-10-lm",
+  "name": "Hochlochziegel HLz A/B, RDK 1,0 (Leichtmörtel LM21/LM36)",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1000,
+  "lambda_w_mk": 0.4,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": 936,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "λ/μ aus Tabellenbuch-Auszug (Wertesatz vermutlich DIN 4108-4, Norm im Auszug nicht genannt); μ-Zuordnung durch Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03) bestätigt. c aus Energieberater-Handbuch (0,26 Wh/(kgK)=936 J/(kgK)); Wikibooks nennt für Ziegel 840-920."
+ },
+ {
+  "id": "hlzw-rdk-06",
+  "name": "Wärmedämmziegel HLzW/WDz, RDK 0,6",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 600,
+  "lambda_w_mk": 0.23,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": 936,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "λ 0.23 mit Normal-/Dünnbettmörtel, 0.2 mit Leichtmörtel (Spaltenzuordnung NM/LM im Auszug nicht ganz eindeutig). μ 5/10 für HLzA/HLzB/HLzW nach Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03). c aus Energieberater-Handbuch (0,26 Wh/(kgK)=936 J/(kgK)); Wikibooks nennt für Ziegel 840-920."
+ },
+ {
+  "id": "hlzw-rdk-08",
+  "name": "Wärmedämmziegel HLzW/WDz, RDK 0,8",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 800,
+  "lambda_w_mk": 0.26,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": 936,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "λ 0.26 mit Normal-/Dünnbettmörtel, 0.23 mit Leichtmörtel (Spaltenzuordnung NM/LM im Auszug nicht ganz eindeutig). μ 5/10 für HLzA/HLzB/HLzW nach Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03). c aus Energieberater-Handbuch (0,26 Wh/(kgK)=936 J/(kgK)); Wikibooks nennt für Ziegel 840-920."
+ },
+ {
+  "id": "hlzw-rdk-10",
+  "name": "Wärmedämmziegel HLzW/WDz, RDK 1,0",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1000,
+  "lambda_w_mk": 0.29,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": 936,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "λ 0.29 mit Normal-/Dünnbettmörtel, 0.26 mit Leichtmörtel (Spaltenzuordnung NM/LM im Auszug nicht ganz eindeutig). μ 5/10 für HLzA/HLzB/HLzW nach Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03). c aus Energieberater-Handbuch (0,26 Wh/(kgK)=936 J/(kgK)); Wikibooks nennt für Ziegel 840-920."
+ },
+ {
+  "id": "vollziegel-rdk-14",
+  "name": "Vollziegel/Hochlochziegel/Füllziegel, RDK 1,4",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1400,
+  "lambda_w_mk": 0.58,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": 936,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "λ/μ aus Tabellenbuch-Auszug (Wertesatz vermutlich DIN 4108-4, Norm im Auszug nicht genannt); μ-Zuordnung durch Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03) bestätigt. c aus Energieberater-Handbuch (0,26 Wh/(kgK)=936 J/(kgK)); Wikibooks nennt für Ziegel 840-920."
+ },
+ {
+  "id": "vollziegel-rdk-18",
+  "name": "Vollziegel/Hochlochziegel/Füllziegel, RDK 1,8",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1800,
+  "lambda_w_mk": 0.81,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": 936,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "λ/μ aus Tabellenbuch-Auszug (Wertesatz vermutlich DIN 4108-4, Norm im Auszug nicht genannt); μ-Zuordnung durch Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03) bestätigt. c aus Energieberater-Handbuch (0,26 Wh/(kgK)=936 J/(kgK)); Wikibooks nennt für Ziegel 840-920."
+ },
+ {
+  "id": "vollziegel-rdk-20",
+  "name": "Vollziegel/Hochlochziegel/Füllziegel, RDK 2,0",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2000,
+  "lambda_w_mk": 0.96,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": 936,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "λ/μ aus Tabellenbuch-Auszug (Wertesatz vermutlich DIN 4108-4, Norm im Auszug nicht genannt); μ-Zuordnung durch Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03) bestätigt. c aus Energieberater-Handbuch (0,26 Wh/(kgK)=936 J/(kgK)); Wikibooks nennt für Ziegel 840-920."
+ },
+ {
+  "id": "klinker-rdk-18",
+  "name": "Klinker (Voll-/Hochlochklinker), RDK 1,8",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1800,
+  "lambda_w_mk": 0.81,
+  "mu_min": 50,
+  "mu_max": 100,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   }
+  ],
+  "hinweis": "λ/μ aus Tabellenbuch-Auszug (Wertesatz vermutlich DIN 4108-4, Norm im Auszug nicht genannt); μ-Zuordnung durch Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03) bestätigt. "
+ },
+ {
+  "id": "klinker-rdk-20",
+  "name": "Klinker (Voll-/Hochlochklinker), RDK 2,0",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2000,
+  "lambda_w_mk": 0.96,
+  "mu_min": 50,
+  "mu_max": 100,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   }
+  ],
+  "hinweis": "λ/μ aus Tabellenbuch-Auszug (Wertesatz vermutlich DIN 4108-4, Norm im Auszug nicht genannt); μ-Zuordnung durch Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03) bestätigt. "
+ },
+ {
+  "id": "klinker-rdk-22",
+  "name": "Klinker (Voll-/Hochlochklinker), RDK 2,2",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2200,
+  "lambda_w_mk": 1.2,
+  "mu_min": 50,
+  "mu_max": 100,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   }
+  ],
+  "hinweis": "λ/μ aus Tabellenbuch-Auszug (Wertesatz vermutlich DIN 4108-4, Norm im Auszug nicht genannt); μ-Zuordnung durch Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03) bestätigt. "
+ },
+ {
+  "id": "kalksandstein-rdk-12",
+  "name": "Kalksandstein, RDK 1,2",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1200,
+  "lambda_w_mk": 0.56,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": 1000,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.dbz.de/download/298129/UNIKA_BauphysikalischeWerte.pdf",
+    "titel": "UNIKA Kalksandstein: Bauphysikalische Werte (Stand 01.10.2010)"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://de.wikibooks.org/wiki/Tabellensammlung_Chemie/_spezifische_W%C3%A4rmekapazit%C3%A4ten",
+    "titel": "Wikibooks Tabellensammlung Chemie: spezifische Wärmekapazitäten"
+   }
+  ],
+  "hinweis": "λ übereinstimmend in Tabellenbuch-Auszug und UNIKA (Stand 2010); μ nach Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03): RDK 1,0-1,4 = 5/10, RDK 1,6-2,2 = 15/25. c = 1 kJ/(kgK) laut Wikibooks."
+ },
+ {
+  "id": "kalksandstein-rdk-14",
+  "name": "Kalksandstein, RDK 1,4",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1400,
+  "lambda_w_mk": 0.7,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": 1000,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.dbz.de/download/298129/UNIKA_BauphysikalischeWerte.pdf",
+    "titel": "UNIKA Kalksandstein: Bauphysikalische Werte (Stand 01.10.2010)"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://de.wikibooks.org/wiki/Tabellensammlung_Chemie/_spezifische_W%C3%A4rmekapazit%C3%A4ten",
+    "titel": "Wikibooks Tabellensammlung Chemie: spezifische Wärmekapazitäten"
+   }
+  ],
+  "hinweis": "λ übereinstimmend in Tabellenbuch-Auszug und UNIKA (Stand 2010); μ nach Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03): RDK 1,0-1,4 = 5/10, RDK 1,6-2,2 = 15/25. c = 1 kJ/(kgK) laut Wikibooks."
+ },
+ {
+  "id": "kalksandstein-rdk-16",
+  "name": "Kalksandstein, RDK 1,6",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1600,
+  "lambda_w_mk": 0.79,
+  "mu_min": 15,
+  "mu_max": 25,
+  "c_j_kgk": 1000,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.dbz.de/download/298129/UNIKA_BauphysikalischeWerte.pdf",
+    "titel": "UNIKA Kalksandstein: Bauphysikalische Werte (Stand 01.10.2010)"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://de.wikibooks.org/wiki/Tabellensammlung_Chemie/_spezifische_W%C3%A4rmekapazit%C3%A4ten",
+    "titel": "Wikibooks Tabellensammlung Chemie: spezifische Wärmekapazitäten"
+   }
+  ],
+  "hinweis": "λ übereinstimmend in Tabellenbuch-Auszug und UNIKA (Stand 2010); μ nach Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03): RDK 1,0-1,4 = 5/10, RDK 1,6-2,2 = 15/25. c = 1 kJ/(kgK) laut Wikibooks."
+ },
+ {
+  "id": "kalksandstein-rdk-18",
+  "name": "Kalksandstein, RDK 1,8",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1800,
+  "lambda_w_mk": 0.99,
+  "mu_min": 15,
+  "mu_max": 25,
+  "c_j_kgk": 1000,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.dbz.de/download/298129/UNIKA_BauphysikalischeWerte.pdf",
+    "titel": "UNIKA Kalksandstein: Bauphysikalische Werte (Stand 01.10.2010)"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://de.wikibooks.org/wiki/Tabellensammlung_Chemie/_spezifische_W%C3%A4rmekapazit%C3%A4ten",
+    "titel": "Wikibooks Tabellensammlung Chemie: spezifische Wärmekapazitäten"
+   }
+  ],
+  "hinweis": "λ übereinstimmend in Tabellenbuch-Auszug und UNIKA (Stand 2010); μ nach Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03): RDK 1,0-1,4 = 5/10, RDK 1,6-2,2 = 15/25. c = 1 kJ/(kgK) laut Wikibooks."
+ },
+ {
+  "id": "kalksandstein-rdk-20",
+  "name": "Kalksandstein, RDK 2,0",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2000,
+  "lambda_w_mk": 1.1,
+  "mu_min": 15,
+  "mu_max": 25,
+  "c_j_kgk": 1000,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.dbz.de/download/298129/UNIKA_BauphysikalischeWerte.pdf",
+    "titel": "UNIKA Kalksandstein: Bauphysikalische Werte (Stand 01.10.2010)"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://de.wikibooks.org/wiki/Tabellensammlung_Chemie/_spezifische_W%C3%A4rmekapazit%C3%A4ten",
+    "titel": "Wikibooks Tabellensammlung Chemie: spezifische Wärmekapazitäten"
+   }
+  ],
+  "hinweis": "λ übereinstimmend in Tabellenbuch-Auszug und UNIKA (Stand 2010); μ nach Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03): RDK 1,0-1,4 = 5/10, RDK 1,6-2,2 = 15/25. c = 1 kJ/(kgK) laut Wikibooks."
+ },
+ {
+  "id": "kalksandstein-rdk-22",
+  "name": "Kalksandstein, RDK 2,2",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2200,
+  "lambda_w_mk": 1.3,
+  "mu_min": 15,
+  "mu_max": 25,
+  "c_j_kgk": 1000,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.dbz.de/download/298129/UNIKA_BauphysikalischeWerte.pdf",
+    "titel": "UNIKA Kalksandstein: Bauphysikalische Werte (Stand 01.10.2010)"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://de.wikibooks.org/wiki/Tabellensammlung_Chemie/_spezifische_W%C3%A4rmekapazit%C3%A4ten",
+    "titel": "Wikibooks Tabellensammlung Chemie: spezifische Wärmekapazitäten"
+   }
+  ],
+  "hinweis": "λ übereinstimmend in Tabellenbuch-Auszug und UNIKA (Stand 2010); μ nach Mauerwerk-Kalender 2019 (DIN 4108-4:2017-03): RDK 1,0-1,4 = 5/10, RDK 1,6-2,2 = 15/25. c = 1 kJ/(kgK) laut Wikibooks."
+ },
+ {
+  "id": "porenbeton-pp-rdk-04",
+  "name": "Porenbeton-Planstein PP, RDK 0,4 (Dünnbettmörtel)",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 400,
+  "lambda_w_mk": 0.13,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   }
+  ],
+  "hinweis": "Tabellenwerte (vermutlich DIN 4108-4); gleiche λ bei Schild/Willems für dampfgehärteten Porenbeton. Übliche Formate laut BauNetz: Länge 33-62,5 cm, Dicke 15-50 cm, Höhe 25 cm."
+ },
+ {
+  "id": "porenbeton-pp-rdk-05",
+  "name": "Porenbeton-Planstein PP, RDK 0,5 (Dünnbettmörtel)",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 500,
+  "lambda_w_mk": 0.16,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   }
+  ],
+  "hinweis": "Tabellenwerte (vermutlich DIN 4108-4); gleiche λ bei Schild/Willems für dampfgehärteten Porenbeton. Übliche Formate laut BauNetz: Länge 33-62,5 cm, Dicke 15-50 cm, Höhe 25 cm."
+ },
+ {
+  "id": "porenbeton-pp-rdk-06",
+  "name": "Porenbeton-Planstein PP, RDK 0,6 (Dünnbettmörtel)",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 600,
+  "lambda_w_mk": 0.19,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   }
+  ],
+  "hinweis": "Tabellenwerte (vermutlich DIN 4108-4); gleiche λ bei Schild/Willems für dampfgehärteten Porenbeton. Übliche Formate laut BauNetz: Länge 33-62,5 cm, Dicke 15-50 cm, Höhe 25 cm."
+ },
+ {
+  "id": "leichtbeton-hbl-rdk-08",
+  "name": "Leichtbeton-Hohlblock Hbl (Gruppe 1), RDK 0,8",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 800,
+  "lambda_w_mk": 0.35,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   }
+  ],
+  "hinweis": "λ 0,35 mit Normalmörtel; mit Leichtmörtel 0,31/0,32 (Spaltenzuordnung im Auszug unsicher). μ nach DIN 4108-4:2017-03 (Mauerwerk-Kalender)."
+ },
+ {
+  "id": "leichtbeton-hbl-rdk-10",
+  "name": "Leichtbeton-Hohlblock Hbl (Gruppe 1), RDK 1,0",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1000,
+  "lambda_w_mk": 0.45,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   }
+  ],
+  "hinweis": "Gruppe 2: λ ≤ 0,50. μ nach DIN 4108-4:2017-03 (Mauerwerk-Kalender)."
+ },
+ {
+  "id": "leichtbeton-hbl-rdk-12",
+  "name": "Leichtbeton-Hohlblock Hbl (Gruppe 1), RDK 1,2",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1200,
+  "lambda_w_mk": 0.53,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   }
+  ],
+  "hinweis": "Gruppe 2: λ ≤ 0,56. μ nach DIN 4108-4:2017-03 (Mauerwerk-Kalender)."
+ },
+ {
+  "id": "bims-leichtbeton-600",
+  "name": "Leichtbeton haufwerkporig, Naturbims, 600 kg/m³",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 600,
+  "lambda_w_mk": 0.18,
+  "mu_min": 5,
+  "mu_max": 15,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "Übereinstimmend in Tabellenbuch-Auszug und Schild/Willems (DIN V 4108-4). μ 5/15 Zuordnung laut Auszug 'vermutlich'."
+ },
+ {
+  "id": "bims-leichtbeton-800",
+  "name": "Leichtbeton haufwerkporig, Naturbims, 800 kg/m³",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 800,
+  "lambda_w_mk": 0.24,
+  "mu_min": 5,
+  "mu_max": 15,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "Übereinstimmend in Tabellenbuch-Auszug und Schild/Willems (DIN V 4108-4). μ 5/15 Zuordnung laut Auszug 'vermutlich'."
+ },
+ {
+  "id": "bims-leichtbeton-1000",
+  "name": "Leichtbeton haufwerkporig, Naturbims, 1000 kg/m³",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1000,
+  "lambda_w_mk": 0.32,
+  "mu_min": 5,
+  "mu_max": 15,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "Übereinstimmend in Tabellenbuch-Auszug und Schild/Willems (DIN V 4108-4). μ 5/15 Zuordnung laut Auszug 'vermutlich'."
+ },
+ {
+  "id": "blaehton-leichtbeton-600",
+  "name": "Leichtbeton haufwerkporig, Blähton, 600 kg/m³",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 600,
+  "lambda_w_mk": 0.19,
+  "mu_min": 5,
+  "mu_max": 15,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "Übereinstimmend in beiden Quellen."
+ },
+ {
+  "id": "blaehton-leichtbeton-800",
+  "name": "Leichtbeton haufwerkporig, Blähton, 800 kg/m³",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 800,
+  "lambda_w_mk": 0.26,
+  "mu_min": 5,
+  "mu_max": 15,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "Widerspruch: Tabellenbuch-Auszug 0,26, Schild/Willems (2011) 0,27."
+ },
+ {
+  "id": "blaehton-leichtbeton-1000",
+  "name": "Leichtbeton haufwerkporig, Blähton, 1000 kg/m³",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1000,
+  "lambda_w_mk": 0.35,
+  "mu_min": 5,
+  "mu_max": 15,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "Übereinstimmend in beiden Quellen."
+ },
+ {
+  "id": "betonmauerstein-2000",
+  "name": "Betonmauerstein (Normalbeton), 2000 kg/m³",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2000,
+  "lambda_w_mk": 1.35,
+  "mu_min": 70,
+  "mu_max": 150,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.ed.tum.de/fileadmin/w00byg/ppe/content_uploads/151016_Leitfaden_OEkologische_Kenndaten.pdf",
+    "titel": "TU München/Bay. Bauindustrieverband: Leitfaden 01 Ökologische Kenndaten, Tab. 1 (ÖKOBAUDAT 2011, DIN 4108-4, DIN EN ISO 10456)"
+   }
+  ],
+  "hinweis": "TUM-Leitfaden (ÖKOBAUDAT 2011/DIN 4108-4). Abweichend nennt Mauerwerk-Kalender 2019 für Betonsteine RDK 1,4-2,4 μ = 20/30."
+ },
+ {
+  "id": "poroton-planziegel-t8-365",
+  "name": "Poroton-Planziegel-T8 36,5 (unverfüllt)",
+  "kategorie": "Mauerwerk",
+  "hersteller": "Wienerberger",
+  "rohdichte_kg_m3": null,
+  "lambda_w_mk": 0.08,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": {
+   "l_mm": 248,
+   "b_mm": 249,
+   "dicken_mm": [
+    365
+   ]
+  },
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "lambda_w_mk",
+     "format"
+    ],
+    "url": "https://baukobox.de/de/produkte/4896-wienerberger-gmbh-poroton-planziegel-t8-36-5",
+    "titel": "baukobox: Wienerberger Poroton-Planziegel-T8-36,5"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.heinze.de/produkt/poroton-planziegel-t8-unverfuellt/48561869/",
+    "titel": "heinze.de: Poroton-Planziegel-T8 unverfüllt (Zulassung Z-17.1-1085)"
+   }
+  ],
+  "hinweis": "Rohdichteklasse 0,60 (kg/m³ nicht angegeben), Druckfestigkeitsklasse 6, Zulassung Z-17.1-1085. Format: l=Länge, b=Höhe, dicken=Steinbreite (Wanddicke)."
+ },
+ {
+  "id": "planziegel-verfuellt-007",
+  "name": "Planziegel verfüllt, λ 0,07 (RDK 0,60)",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 600,
+  "lambda_w_mk": 0.07,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": {
+   "l_mm": 248,
+   "b_mm": 249,
+   "dicken_mm": [
+    365
+   ]
+  },
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "format"
+    ],
+    "url": "https://www.irbnet.de/daten/rswb/16049026260.pdf",
+    "titel": "FIW München, Forschungsbericht FO-03/11 (2016), Tab. 3/4: Bemessungswerte und Formate hochwärmedämmender Steine"
+   }
+  ],
+  "hinweis": "Generischer zulassungsgeregelter Ziegel aus FIW-Bericht (Lochanteil 62 %); Rohdichte = Klasse 0,60. Format: l=Länge, b=Höhe, dicken=Steinbreite (Wanddicke)."
+ },
+ {
+  "id": "planziegel-verfuellt-009",
+  "name": "Planziegel verfüllt, λ 0,09 (RDK 0,70)",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 700,
+  "lambda_w_mk": 0.09,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": {
+   "l_mm": 248,
+   "b_mm": 249,
+   "dicken_mm": [
+    365
+   ]
+  },
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "format"
+    ],
+    "url": "https://www.irbnet.de/daten/rswb/16049026260.pdf",
+    "titel": "FIW München, Forschungsbericht FO-03/11 (2016), Tab. 3/4: Bemessungswerte und Formate hochwärmedämmender Steine"
+   }
+  ],
+  "hinweis": "Generischer zulassungsgeregelter Ziegel aus FIW-Bericht; TUM-Leitfaden nennt für perlitgefüllte Ziegel 800 kg/m³ und λ 0,09-0,11, μ 5/10. Format: l=Länge, b=Höhe, dicken=Steinbreite (Wanddicke)."
+ },
+ {
+  "id": "blockziegel-8df-12-09",
+  "name": "Blockziegel 8DF 12-0,9 (Hochlochziegel)",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 900,
+  "lambda_w_mk": 0.42,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": {
+   "l_mm": 497,
+   "b_mm": 238,
+   "dicken_mm": [
+    115
+   ]
+  },
+  "preis": {
+   "wert": 2.9,
+   "einheit": "€/Stk",
+   "stand": "2026-12",
+   "quelle_url": "https://www.hornbach.de/shop/Blockziegel-8DF-497-x-115-x-238-mm-Loch-12-0-9/6311062/artikel.html"
+  },
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "format",
+     "preis"
+    ],
+    "url": "https://www.hornbach.de/shop/Blockziegel-8DF-497-x-115-x-238-mm-Loch-12-0-9/6311062/artikel.html",
+    "titel": "Hornbach: Blockziegel 8DF 12-0,9"
+   }
+  ],
+  "hinweis": "Händlerangabe; Rohdichte = Klasse 0,9. Preis inkl. MwSt., Abrufdatum. Format: l=Länge, b=Höhe, dicken=Steinbreite (Wanddicke)."
+ },
+ {
+  "id": "mauerziegel-vollstein-nf-28-18",
+  "name": "Mauerziegel Vollstein NF 28-1,8",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1800,
+  "lambda_w_mk": 0.81,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": {
+   "l_mm": 240,
+   "b_mm": 71,
+   "dicken_mm": [
+    115
+   ]
+  },
+  "preis": {
+   "wert": 1.95,
+   "einheit": "€/Stk",
+   "stand": "2026-12",
+   "quelle_url": "https://www.hornbach.de/p/mauerziegel-vollstein-nf-240-x-115-x-71-mm-28-1-8/6311059/"
+  },
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "format",
+     "preis"
+    ],
+    "url": "https://www.hornbach.de/p/mauerziegel-vollstein-nf-240-x-115-x-71-mm-28-1-8/6311059/",
+    "titel": "Hornbach: Mauerziegel Vollstein NF 28-1,8"
+   },
+   {
+    "felder": [
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   }
+  ],
+  "hinweis": "Format/Preis vom Händler; λ/μ = Tabellenwert für Vollziegel RDK 1,8 (nicht produktspezifisch). Preis inkl. MwSt., Abrufdatum. Format: l=Länge, b=Höhe, dicken=Steinbreite (Wanddicke)."
+ },
+ {
+  "id": "ks-lochstein-8df-12-14",
+  "name": "Kalksandstein KS-Lochstein 8DF 12-1,4",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1400,
+  "lambda_w_mk": 0.7,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": {
+   "l_mm": 248,
+   "b_mm": 238,
+   "dicken_mm": [
+    240
+   ]
+  },
+  "preis": {
+   "wert": 2.95,
+   "einheit": "€/Stk",
+   "stand": "2026-10",
+   "quelle_url": "https://www.hornbach.de/p/kalksandstein-ks-lochstein-ratio-blockstein-8df-12-1-4-248-mm-x-240-mm-x-238-mm/7424355/"
+  },
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "format",
+     "preis"
+    ],
+    "url": "https://www.hornbach.de/p/kalksandstein-ks-lochstein-ratio-blockstein-8df-12-1-4-248-mm-x-240-mm-x-238-mm/7424355/",
+    "titel": "Hornbach: Kalksandstein KS-Lochstein 8DF 12-1,4"
+   },
+   {
+    "felder": [
+     "lambda_w_mk"
+    ],
+    "url": "https://www.lehmanns.ch/media/81918140",
+    "titel": "Tabellenbuch-Auszug (Verlag Handwerk und Technik, 2017), Tabelle Wärme-/Feuchteschutz S. 108: Rohdichte, Bemessungswert λ, μ-Richtwerte"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   }
+  ],
+  "hinweis": "Format/Preis vom Händler; λ/μ = Tabellenwert für KS RDK 1,4 (nicht produktspezifisch). Preis inkl. MwSt. Format: l=Länge, b=Höhe, dicken=Steinbreite (Wanddicke)."
+ },
+ {
+  "id": "porenbeton-planstein-pp2-035",
+  "name": "Porenbeton-Planstein PP2-0,35, 600x300x249",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 350,
+  "lambda_w_mk": 0.09,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": {
+   "l_mm": 600,
+   "b_mm": 249,
+   "dicken_mm": [
+    300
+   ]
+  },
+  "preis": {
+   "wert": 8.75,
+   "einheit": "€/Stk",
+   "stand": "2026-12",
+   "quelle_url": "https://www.hornbach.de/p/porenbeton-planstein-pp2-0-35-600-mm-x-300-mm-x-249-mm-pal-30-st/12270636/"
+  },
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "format",
+     "preis"
+    ],
+    "url": "https://www.hornbach.de/p/porenbeton-planstein-pp2-0-35-600-mm-x-300-mm-x-249-mm-pal-30-st/12270636/",
+    "titel": "Hornbach: Porenbeton Planstein PP2-0,35 600x300x249 mm"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   }
+  ],
+  "hinweis": "Händlerangabe (Hersteller nicht eindeutig genannt); μ = Normwert für Porenbeton-Plansteine. Preis 262,50 €/Palette à 30 Stk = 8,75 €/Stk inkl. MwSt., Abrufdatum. Format: l=Länge, b=Höhe, dicken=Steinbreite (Wanddicke)."
+ },
+ {
+  "id": "porenbeton-planblock-008",
+  "name": "Porenbeton-Planblock λ 0,08 (RDK 0,35)",
+  "kategorie": "Mauerwerk",
+  "hersteller": null,
+  "rohdichte_kg_m3": 350,
+  "lambda_w_mk": 0.08,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": {
+   "l_mm": 499,
+   "b_mm": 249,
+   "dicken_mm": [
+    365
+   ]
+  },
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "format"
+    ],
+    "url": "https://www.irbnet.de/daten/rswb/16049026260.pdf",
+    "titel": "FIW München, Forschungsbericht FO-03/11 (2016), Tab. 3/4: Bemessungswerte und Formate hochwärmedämmender Steine"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   }
+  ],
+  "hinweis": "Generischer zulassungsgeregelter Stein aus FIW-Bericht; μ = Normwert. Format: l=Länge, b=Höhe, dicken=Steinbreite (Wanddicke)."
+ },
+ {
+  "id": "normalbeton-1800",
+  "name": "Beton, 1800 kg/m³",
+  "kategorie": "Beton",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1800,
+  "lambda_w_mk": 1.15,
+  "mu_min": 60,
+  "mu_max": 100,
+  "c_j_kgk": 1116,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "DIN V 4108-4/DIN EN ISO 12524 nach Schild/Willems. c aus Energieberater-Handbuch (0,31 Wh/(kgK)=1116 J/(kgK)); Wikibooks nennt für Beton 880."
+ },
+ {
+  "id": "normalbeton-2200",
+  "name": "Beton, 2200 kg/m³",
+  "kategorie": "Beton",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2200,
+  "lambda_w_mk": 1.65,
+  "mu_min": 70,
+  "mu_max": 120,
+  "c_j_kgk": 1116,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "DIN V 4108-4/DIN EN ISO 12524 nach Schild/Willems. c aus Energieberater-Handbuch (0,31 Wh/(kgK)=1116 J/(kgK)); Wikibooks nennt für Beton 880."
+ },
+ {
+  "id": "normalbeton-2400",
+  "name": "Beton, 2400 kg/m³",
+  "kategorie": "Beton",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2400,
+  "lambda_w_mk": 2.0,
+  "mu_min": 80,
+  "mu_max": 130,
+  "c_j_kgk": 1116,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "DIN V 4108-4/DIN EN ISO 12524 nach Schild/Willems. DEAP (ISO 10456) bestätigt 2400 -> 2,0. c aus Energieberater-Handbuch (0,31 Wh/(kgK)=1116 J/(kgK)); Wikibooks nennt für Beton 880."
+ },
+ {
+  "id": "normalbeton-2000",
+  "name": "Beton, 2000 kg/m³",
+  "kategorie": "Beton",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2000,
+  "lambda_w_mk": 1.35,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": 1116,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "μ-Zuordnung im Auszug unsicher (60/100 oder 70/120), daher null. c aus Energieberater-Handbuch (0,31 Wh/(kgK)=1116 J/(kgK)); Wikibooks nennt für Beton 880."
+ },
+ {
+  "id": "stahlbeton-1-prozent",
+  "name": "Stahlbeton (1 % Stahl)",
+  "kategorie": "Beton",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2300,
+  "lambda_w_mk": 2.3,
+  "mu_min": 80,
+  "mu_max": 130,
+  "c_j_kgk": 1116,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   },
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://deapguide.seai.ie/fabric/heat-loss-u-value/thermal-conductivity",
+    "titel": "SEAI DEAP Guide: Thermal conductivity (Quellen u. a. IS EN ISO 10456, CIBSE Guide A)"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "Übereinstimmend Schild/Willems und DEAP. c aus Energieberater-Handbuch (0,31 Wh/(kgK)=1116 J/(kgK)); Wikibooks nennt für Beton 880."
+ },
+ {
+  "id": "stahlbeton-2-prozent",
+  "name": "Stahlbeton (2 % Stahl)",
+  "kategorie": "Beton",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2400,
+  "lambda_w_mk": 2.5,
+  "mu_min": 80,
+  "mu_max": 130,
+  "c_j_kgk": 1116,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   },
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://deapguide.seai.ie/fabric/heat-loss-u-value/thermal-conductivity",
+    "titel": "SEAI DEAP Guide: Thermal conductivity (Quellen u. a. IS EN ISO 10456, CIBSE Guide A)"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.ed.tum.de/fileadmin/w00byg/ppe/content_uploads/151016_Leitfaden_OEkologische_Kenndaten.pdf",
+    "titel": "TU München/Bay. Bauindustrieverband: Leitfaden 01 Ökologische Kenndaten, Tab. 1 (ÖKOBAUDAT 2011, DIN 4108-4, DIN EN ISO 10456)"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "μ 80/130 laut TUM-Leitfaden für Betonfertigteile (λ 2,5). c aus Energieberater-Handbuch (0,31 Wh/(kgK)=1116 J/(kgK)); Wikibooks nennt für Beton 880."
+ },
+ {
+  "id": "leichtbeton-gefuegedicht-1000",
+  "name": "Leichtbeton mit geschlossenem Gefüge, 1000 kg/m³",
+  "kategorie": "Beton",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1000,
+  "lambda_w_mk": 0.49,
+  "mu_min": 70,
+  "mu_max": 150,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems; bei Quarzsandzusatz λ +20 %. μ 70/150 gilt laut Auszug vermutlich für alle Rohdichten."
+ },
+ {
+  "id": "leichtbeton-gefuegedicht-1400",
+  "name": "Leichtbeton mit geschlossenem Gefüge, 1400 kg/m³",
+  "kategorie": "Beton",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1400,
+  "lambda_w_mk": 0.79,
+  "mu_min": 70,
+  "mu_max": 150,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems; bei Quarzsandzusatz λ +20 %. μ 70/150 gilt laut Auszug vermutlich für alle Rohdichten."
+ },
+ {
+  "id": "leichtbeton-gefuegedicht-1600",
+  "name": "Leichtbeton mit geschlossenem Gefüge, 1600 kg/m³",
+  "kategorie": "Beton",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1600,
+  "lambda_w_mk": 1.0,
+  "mu_min": 70,
+  "mu_max": 150,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems; bei Quarzsandzusatz λ +20 %. μ 70/150 gilt laut Auszug vermutlich für alle Rohdichten."
+ },
+ {
+  "id": "leichtbeton-gefuegedicht-2000",
+  "name": "Leichtbeton mit geschlossenem Gefüge, 2000 kg/m³",
+  "kategorie": "Beton",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2000,
+  "lambda_w_mk": 1.6,
+  "mu_min": 70,
+  "mu_max": 150,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems; bei Quarzsandzusatz λ +20 %. μ 70/150 gilt laut Auszug vermutlich für alle Rohdichten."
+ },
+ {
+  "id": "zementmoertel",
+  "name": "Zementmörtel",
+  "kategorie": "Mörtel",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2000,
+  "lambda_w_mk": 1.6,
+  "mu_min": 15,
+  "mu_max": 35,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems (2011). "
+ },
+ {
+  "id": "normalmauermoertel",
+  "name": "Normalmauermörtel NM",
+  "kategorie": "Mörtel",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1800,
+  "lambda_w_mk": 1.2,
+  "mu_min": 15,
+  "mu_max": 35,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems (2011). "
+ },
+ {
+  "id": "duennbettmoertel",
+  "name": "Dünnbettmauermörtel DM",
+  "kategorie": "Mörtel",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1600,
+  "lambda_w_mk": 1.0,
+  "mu_min": 15,
+  "mu_max": 35,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems (2011). "
+ },
+ {
+  "id": "leichtmauermoertel-lm21",
+  "name": "Leichtmauermörtel LM21",
+  "kategorie": "Mörtel",
+  "hersteller": null,
+  "rohdichte_kg_m3": 700,
+  "lambda_w_mk": 0.21,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems (2011). μ im Auszug nicht zugeordnet."
+ },
+ {
+  "id": "leichtmauermoertel-lm36",
+  "name": "Leichtmauermörtel LM36",
+  "kategorie": "Mörtel",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1000,
+  "lambda_w_mk": 0.36,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems (2011). μ im Auszug nicht zugeordnet."
+ },
+ {
+  "id": "kalk-kalkzementputz",
+  "name": "Putzmörtel aus Kalk, Kalkzement, hydraulischem Kalk",
+  "kategorie": "Putz",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1800,
+  "lambda_w_mk": 1.0,
+  "mu_min": 15,
+  "mu_max": 35,
+  "c_j_kgk": 1116,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems; gilt für Kalk- und Kalkzementputz gemeinsam. c aus Energieberater-Handbuch für Zement-/Kalkzementputz (0,31 Wh/(kgK)=1116 J/(kgK))."
+ },
+ {
+  "id": "gips-anhydrit-putzmoertel",
+  "name": "Putzmörtel aus Gips, Kalkgips, Anhydrit",
+  "kategorie": "Putz",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1400,
+  "lambda_w_mk": 0.7,
+  "mu_min": 10,
+  "mu_max": 10,
+  "c_j_kgk": 1090,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://de.wikibooks.org/wiki/Tabellensammlung_Chemie/_spezifische_W%C3%A4rmekapazit%C3%A4ten",
+    "titel": "Wikibooks Tabellensammlung Chemie: spezifische Wärmekapazitäten"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems. c: Wikibooks-Wert für Gips (1,09 kJ/(kgK))."
+ },
+ {
+  "id": "gipsputz-ohne-zuschlag",
+  "name": "Gipsputz ohne Zuschlag",
+  "kategorie": "Putz",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1200,
+  "lambda_w_mk": 0.51,
+  "mu_min": 10,
+  "mu_max": 10,
+  "c_j_kgk": 1090,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://de.wikibooks.org/wiki/Tabellensammlung_Chemie/_spezifische_W%C3%A4rmekapazit%C3%A4ten",
+    "titel": "Wikibooks Tabellensammlung Chemie: spezifische Wärmekapazitäten"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems. DEAP nennt für Gipsputz 1200 kg/m³ λ 0,43 (Widerspruch). c: Wikibooks-Wert für Gips."
+ },
+ {
+  "id": "leichtputz-1300",
+  "name": "Leichtputz, 1300 kg/m³",
+  "kategorie": "Putz",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1300,
+  "lambda_w_mk": 0.56,
+  "mu_min": 15,
+  "mu_max": 20,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems; Rohdichte 1300 dort als '< 1300'."
+ },
+ {
+  "id": "leichtputz-1000",
+  "name": "Leichtputz, 1000 kg/m³",
+  "kategorie": "Putz",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1000,
+  "lambda_w_mk": 0.38,
+  "mu_min": 15,
+  "mu_max": 20,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems; Rohdichte 1300 dort als '< 1300'."
+ },
+ {
+  "id": "leichtputz-700",
+  "name": "Leichtputz, 700 kg/m³",
+  "kategorie": "Putz",
+  "hersteller": null,
+  "rohdichte_kg_m3": 700,
+  "lambda_w_mk": 0.25,
+  "mu_min": 15,
+  "mu_max": 20,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems; Rohdichte 1300 dort als '< 1300'."
+ },
+ {
+  "id": "waermedaemmputz-wlg-060",
+  "name": "Wärmedämmputz, Wärmeleitfähigkeitsgruppe 060",
+  "kategorie": "Putz",
+  "hersteller": null,
+  "rohdichte_kg_m3": null,
+  "lambda_w_mk": 0.06,
+  "mu_min": 5,
+  "mu_max": 20,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems (Gruppen 060-100); Rohdichteangabe im Auszug unklar, daher null. BauNetz nennt für moderne Dämmputze λ 0,028-0,055 und μ 4-6."
+ },
+ {
+  "id": "waermedaemmputz-wlg-070",
+  "name": "Wärmedämmputz, Wärmeleitfähigkeitsgruppe 070",
+  "kategorie": "Putz",
+  "hersteller": null,
+  "rohdichte_kg_m3": null,
+  "lambda_w_mk": 0.07,
+  "mu_min": 5,
+  "mu_max": 20,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems (Gruppen 060-100); Rohdichteangabe im Auszug unklar, daher null. BauNetz nennt für moderne Dämmputze λ 0,028-0,055 und μ 4-6."
+ },
+ {
+  "id": "waermedaemmputz-wlg-080",
+  "name": "Wärmedämmputz, Wärmeleitfähigkeitsgruppe 080",
+  "kategorie": "Putz",
+  "hersteller": null,
+  "rohdichte_kg_m3": null,
+  "lambda_w_mk": 0.08,
+  "mu_min": 5,
+  "mu_max": 20,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems (Gruppen 060-100); Rohdichteangabe im Auszug unklar, daher null. BauNetz nennt für moderne Dämmputze λ 0,028-0,055 und μ 4-6."
+ },
+ {
+  "id": "waermedaemmputz-wlg-100",
+  "name": "Wärmedämmputz, Wärmeleitfähigkeitsgruppe 100",
+  "kategorie": "Putz",
+  "hersteller": null,
+  "rohdichte_kg_m3": null,
+  "lambda_w_mk": 0.1,
+  "mu_min": 5,
+  "mu_max": 20,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems (Gruppen 060-100); Rohdichteangabe im Auszug unklar, daher null. BauNetz nennt für moderne Dämmputze λ 0,028-0,055 und μ 4-6."
+ },
+ {
+  "id": "kunstharzputz",
+  "name": "Kunstharzputz",
+  "kategorie": "Putz",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1100,
+  "lambda_w_mk": 0.7,
+  "mu_min": 50,
+  "mu_max": 200,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems."
+ },
+ {
+  "id": "baumit-daemmputz-dp85",
+  "name": "Baumit DämmPutz DP 85",
+  "kategorie": "Putz",
+  "hersteller": "Baumit",
+  "rohdichte_kg_m3": null,
+  "lambda_w_mk": 0.07,
+  "mu_min": 15,
+  "mu_max": 15,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://baustoffshop.de/media/pdf/baumit/PDBL_DaemmPutz_DP_85.pdf",
+    "titel": "Baumit Produktdatenblatt DämmPutz DP 85"
+   }
+  ],
+  "hinweis": "Herstellerangabe: Bemessungswert λ ≤ 0,07, μ ≤ 15 (Obergrenzen); T1, CS I nach DIN EN 998-1. Rohdichte nicht angegeben."
+ },
+ {
+  "id": "weber-therm-509",
+  "name": "weber.therm 509 mineralischer Dämmputz",
+  "kategorie": "Putz",
+  "hersteller": "Saint-Gobain Weber",
+  "rohdichte_kg_m3": 400,
+  "lambda_w_mk": 0.08,
+  "mu_min": 6,
+  "mu_max": 6,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.de.weber/files/de/2025-09/TM_weber_therm_509_1472_de.pdf",
+    "titel": "Technisches Merkblatt weber.therm 509 (Stand 2026-05-28)"
+   }
+  ],
+  "hinweis": "Herstellerangabe: λ10,dry,mat < 0,08 (kein Bemessungswert!), Rohdichte ca. 400 kg/m³, μ 6."
+ },
+ {
+  "id": "claytec-lehmputz-mineral-20",
+  "name": "Claytec Lehmputz Mineral 20",
+  "kategorie": "Putz",
+  "hersteller": "Claytec",
+  "rohdichte_kg_m3": 2000,
+  "lambda_w_mk": 1.1,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": 936,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://baustoffshop.de/media/pdf/claytec/Mineral_20_neu.pdf",
+    "titel": "Claytec Produktblatt Lehmputz Mineral 20 (05-2020)"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://repositum.tuwien.at/bitstream/20.500.12708/204045/1/Wolfram%20Maximilian%20-%202024%20-%20Entwicklung%20eines%20Lehmbauteilkataloges%20in...pdf",
+    "titel": "TU Wien, Wolfram 2024: Entwicklung eines Lehmbauteilkataloges (zitiert Claytec-Datenblätter)"
+   }
+  ],
+  "hinweis": "Rohdichteklasse 2,0, S II nach DIN 18947. c 0,936 kJ/(kgK) laut TU-Wien-Arbeit (zitiert Claytec-Datenblatt); dieselbe Arbeit nennt alternativ λ 0,81/μ 10 (Widerspruch)."
+ },
+ {
+  "id": "zementestrich",
+  "name": "Zementestrich",
+  "kategorie": "Estrich",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2000,
+  "lambda_w_mk": 1.4,
+  "mu_min": 15,
+  "mu_max": 35,
+  "c_j_kgk": 1116,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems. c aus Energieberater-Handbuch für Beton/Estrich (0,31 Wh/(kgK)=1116 J/(kgK))."
+ },
+ {
+  "id": "anhydritestrich",
+  "name": "Calciumsulfat-/Anhydritestrich",
+  "kategorie": "Estrich",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2100,
+  "lambda_w_mk": 1.2,
+  "mu_min": 15,
+  "mu_max": 35,
+  "c_j_kgk": 1116,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems. c aus Energieberater-Handbuch für Beton/Estrich (0,31 Wh/(kgK)=1116 J/(kgK))."
+ },
+ {
+  "id": "magnesiaestrich-1400",
+  "name": "Magnesiaestrich, 1400 kg/m³",
+  "kategorie": "Estrich",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1400,
+  "lambda_w_mk": 0.47,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems; μ im Auszug nicht zugeordnet."
+ },
+ {
+  "id": "magnesiaestrich-2300",
+  "name": "Magnesiaestrich, 2300 kg/m³",
+  "kategorie": "Estrich",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2300,
+  "lambda_w_mk": 0.7,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems; μ im Auszug nicht zugeordnet."
+ },
+ {
+  "id": "gussasphaltestrich",
+  "name": "Gussasphaltestrich AS",
+  "kategorie": "Estrich",
+  "hersteller": null,
+  "rohdichte_kg_m3": null,
+  "lambda_w_mk": 0.9,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": 720,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "lambda_w_mk"
+    ],
+    "url": "https://www.baunetzwissen.de/drucken/estrichart-gussasphaltestrich-as-988111",
+    "titel": "BauNetz Wissen: Estrichart Gussasphaltestrich AS"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://de.wikibooks.org/wiki/Tabellensammlung_Chemie/_spezifische_W%C3%A4rmekapazit%C3%A4ten",
+    "titel": "Wikibooks Tabellensammlung Chemie: spezifische Wärmekapazitäten"
+   }
+  ],
+  "hinweis": "λ 0,90 laut BauNetz Wissen; praktisch dampfdicht (kein μ beziffert). Widerspruch: DIN-V-4108-4-Zeile 'Asphalt' nennt 0,70 (siehe asphalt-din-4108-4); haustechnikdialog.de nennt 0,09 (vermutlich Tippfehler). Dicke 25-40 mm einlagig. c: Wikibooks-Wert für Asphalt."
+ },
+ {
+  "id": "asphalt-din-4108-4",
+  "name": "Asphalt (Normzeile DIN V 4108-4)",
+  "kategorie": "Estrich",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2100,
+  "lambda_w_mk": 0.7,
+  "mu_min": 50000,
+  "mu_max": 50000,
+  "c_j_kgk": 720,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://content.e-bookshelf.de/media/reading/L-116767-e9615279b8.pdf",
+    "titel": "Schild/Willems: Wärmeschutz (Vieweg+Teubner 2011), Tab. 1.5.1/1.5.2 nach DIN V 4108-4 und DIN EN ISO 12524"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://de.wikibooks.org/wiki/Tabellensammlung_Chemie/_spezifische_W%C3%A4rmekapazit%C3%A4ten",
+    "titel": "Wikibooks Tabellensammlung Chemie: spezifische Wärmekapazitäten"
+   }
+  ],
+  "hinweis": "DIN V 4108-4 nach Schild/Willems; Zuordnung zu Gussasphaltestrich nicht ausdrücklich. c: Wikibooks-Wert für Asphalt."
+ },
+ {
+  "id": "knauf-fliessestrich-fe50",
+  "name": "Knauf Fließestrich FE 50 (Calciumsulfat)",
+  "kategorie": "Estrich",
+  "hersteller": "Knauf",
+  "rohdichte_kg_m3": 2000,
+  "lambda_w_mk": 1.4,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": null,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://media.hornbach.de/hb/datasheet/as.189054774.pdf",
+    "titel": "Knauf Bauprodukte: Merkblatt Fließestrich FE 50 (05/2026)"
+   }
+  ],
+  "hinweis": "Herstellerangabe: Trockenrohdichte ca. 2,0-2,1 kg/l, λ 1,4-1,6 W/(mK) (untere Werte eingetragen); CA-C25-F5 nach DIN EN 13813. Normwert Anhydritestrich dagegen 1,2."
+ },
+ {
+  "id": "fermacell-estrich-element",
+  "name": "fermacell Estrich-Element 2 E 11 / 2 E 22 (Gipsfaser-Trockenestrich)",
+  "kategorie": "Estrich",
+  "hersteller": "James Hardie (fermacell)",
+  "rohdichte_kg_m3": 1150,
+  "lambda_w_mk": 0.32,
+  "mu_min": 13,
+  "mu_max": 13,
+  "c_j_kgk": 1100,
+  "verlegeart": "platten",
+  "format": {
+   "l_mm": 1500,
+   "b_mm": 500,
+   "dicken_mm": [
+    20,
+    25
+   ]
+  },
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max",
+     "c_j_kgk",
+     "format"
+    ],
+    "url": "https://www.roggemann.de:443/product/attachment/400062002250200/b2bea037-9ff1-4ae7-85f8-a34cc8fc55f9__Produktdatenblatt%20Estrich%20Element%202E11.pdf",
+    "titel": "fermacell Produktdatenblatt Estrich-Element 2 E 11 / 2 E 22 (05/2016)"
+   }
+  ],
+  "hinweis": "Herstellerdatenblatt 05/2016: Rohdichte 1150 ± 50 kg/m³; Elementdicke 20 mm (2x10) bzw. 25 mm (2x12,5)."
+ },
+ {
+  "id": "granit",
+  "name": "Granit",
+  "kategorie": "Naturstein",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2880,
+  "lambda_w_mk": 3.5,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": 936,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://deapguide.seai.ie/fabric/heat-loss-u-value/thermal-conductivity",
+    "titel": "SEAI DEAP Guide: Thermal conductivity (Quellen u. a. IS EN ISO 10456, CIBSE Guide A)"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "ρ/λ aus SEAI-DEAP-Tabelle (Quellenliste u. a. EN ISO 10456, nicht zeilenweise zugeordnet). Rohdichte 2880 erscheint für Granit hoch – prüfen. μ laut Mauerwerk-Kalender 2019: trocken > 400, feucht > 20 (nur Untergrenzen, daher null). c aus Energieberater-Handbuch für Marmor/Granit (0,26 Wh/(kgK)=936 J/(kgK)); Wikibooks nennt 790."
+ },
+ {
+  "id": "basalt",
+  "name": "Basalt",
+  "kategorie": "Naturstein",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2880,
+  "lambda_w_mk": 3.5,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://deapguide.seai.ie/fabric/heat-loss-u-value/thermal-conductivity",
+    "titel": "SEAI DEAP Guide: Thermal conductivity (Quellen u. a. IS EN ISO 10456, CIBSE Guide A)"
+   }
+  ],
+  "hinweis": "ρ/λ aus SEAI-DEAP-Tabelle (Quellenliste u. a. EN ISO 10456, nicht zeilenweise zugeordnet). "
+ },
+ {
+  "id": "marmor",
+  "name": "Marmor",
+  "kategorie": "Naturstein",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2800,
+  "lambda_w_mk": 3.5,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": 936,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://deapguide.seai.ie/fabric/heat-loss-u-value/thermal-conductivity",
+    "titel": "SEAI DEAP Guide: Thermal conductivity (Quellen u. a. IS EN ISO 10456, CIBSE Guide A)"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "ρ/λ aus SEAI-DEAP-Tabelle (Quellenliste u. a. EN ISO 10456, nicht zeilenweise zugeordnet). c aus Energieberater-Handbuch für Marmor/Granit (0,26 Wh/(kgK)=936 J/(kgK)); Wikibooks nennt 880."
+ },
+ {
+  "id": "kalkstein-hart",
+  "name": "Kalkstein, hart/dicht",
+  "kategorie": "Naturstein",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2200,
+  "lambda_w_mk": 1.7,
+  "mu_min": 20,
+  "mu_max": 200,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://deapguide.seai.ie/fabric/heat-loss-u-value/thermal-conductivity",
+    "titel": "SEAI DEAP Guide: Thermal conductivity (Quellen u. a. IS EN ISO 10456, CIBSE Guide A)"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   }
+  ],
+  "hinweis": "ρ/λ aus SEAI-DEAP-Tabelle (Quellenliste u. a. EN ISO 10456, nicht zeilenweise zugeordnet). μ dichte Kalksteine laut Mauerwerk-Kalender 2019: trocken 50-200, feucht 20-40 (Gesamtspanne eingetragen)."
+ },
+ {
+  "id": "kalkstein-weich",
+  "name": "Kalkstein, weich",
+  "kategorie": "Naturstein",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1800,
+  "lambda_w_mk": 1.1,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://deapguide.seai.ie/fabric/heat-loss-u-value/thermal-conductivity",
+    "titel": "SEAI DEAP Guide: Thermal conductivity (Quellen u. a. IS EN ISO 10456, CIBSE Guide A)"
+   }
+  ],
+  "hinweis": "ρ/λ aus SEAI-DEAP-Tabelle (Quellenliste u. a. EN ISO 10456, nicht zeilenweise zugeordnet). "
+ },
+ {
+  "id": "sandstein",
+  "name": "Sandstein",
+  "kategorie": "Naturstein",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2600,
+  "lambda_w_mk": 2.3,
+  "mu_min": 8,
+  "mu_max": 50,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk"
+    ],
+    "url": "https://deapguide.seai.ie/fabric/heat-loss-u-value/thermal-conductivity",
+    "titel": "SEAI DEAP Guide: Thermal conductivity (Quellen u. a. IS EN ISO 10456, CIBSE Guide A)"
+   },
+   {
+    "felder": [
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.lehmanns.ch/media/85566596",
+    "titel": "Mauerwerk-Kalender 2019 (Ernst & Sohn), Brameshuber: Tab. 20 μ nach DIN 4108-4:2017-03, Tab. 22 Naturstein"
+   }
+  ],
+  "hinweis": "ρ/λ aus SEAI-DEAP-Tabelle (Quellenliste u. a. EN ISO 10456, nicht zeilenweise zugeordnet). μ quarzitische Sandsteine laut Mauerwerk-Kalender 2019: trocken 20-50, feucht 8-20 (Gesamtspanne eingetragen)."
+ },
+ {
+  "id": "stampflehm",
+  "name": "Stampflehm",
+  "kategorie": "Lehm",
+  "hersteller": null,
+  "rohdichte_kg_m3": 2000,
+  "lambda_w_mk": 1.1,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": 936,
+  "verlegeart": "masse",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.ed.tum.de/fileadmin/w00byg/ppe/content_uploads/151016_Leitfaden_OEkologische_Kenndaten.pdf",
+    "titel": "TU München/Bay. Bauindustrieverband: Leitfaden 01 Ökologische Kenndaten, Tab. 1 (ÖKOBAUDAT 2011, DIN 4108-4, DIN EN ISO 10456)"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "TUM-Leitfaden (ÖKOBAUDAT 2011/DIN 4108-4). BauNetz nennt Rohdichtespanne 1700-2200 kg/m³. c aus Energieberater-Handbuch für Lehm (0,26 Wh/(kgK)=936 J/(kgK))."
+ },
+ {
+  "id": "lehmstein-1200",
+  "name": "Lehmstein, RDK 1,2",
+  "kategorie": "Lehm",
+  "hersteller": null,
+  "rohdichte_kg_m3": 1200,
+  "lambda_w_mk": 0.47,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": 936,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.ed.tum.de/fileadmin/w00byg/ppe/content_uploads/151016_Leitfaden_OEkologische_Kenndaten.pdf",
+    "titel": "TU München/Bay. Bauindustrieverband: Leitfaden 01 Ökologische Kenndaten, Tab. 1 (ÖKOBAUDAT 2011, DIN 4108-4, DIN EN ISO 10456)"
+   },
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://baustoffshop.de/media/pdf/claytec/Lehmsteine_leicht.pdf",
+    "titel": "Claytec Produktblatt Lehmsteine leicht (02-2018)"
+   },
+   {
+    "felder": [
+     "c_j_kgk"
+    ],
+    "url": "https://www.energiesparhaus.at/fachbegriffe/speicherfaehigkeit.htm",
+    "titel": "energiesparhaus.at: Speicherfähigkeit (Joanneum Research, Handbuch für Energieberater), c in Wh/(kgK) umgerechnet x3600"
+   }
+  ],
+  "hinweis": "Übereinstimmend TUM-Leitfaden und Claytec Lehmstein NF 1200 (DIN 18945). c aus Energieberater-Handbuch für Lehm (0,26 Wh/(kgK)=936 J/(kgK))."
+ },
+ {
+  "id": "claytec-lehmstein-leicht-nf-800",
+  "name": "Claytec Lehmstein leicht NF 800",
+  "kategorie": "Lehm",
+  "hersteller": "Claytec",
+  "rohdichte_kg_m3": 800,
+  "lambda_w_mk": 0.25,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://baustoffshop.de/media/pdf/claytec/Lehmsteine_leicht.pdf",
+    "titel": "Claytec Produktblatt Lehmsteine leicht (02-2018)"
+   }
+  ],
+  "hinweis": "Herstellerangabe (Produktblatt 02-2018), Rohdichteklasse 0,8, DIN 18945; Format NF mit Maßabweichungen (ca. 256x121x70 mm)."
+ },
+ {
+  "id": "claytec-lehmstein-leicht-2df-900",
+  "name": "Claytec Lehmstein leicht 2DF/3DF 900",
+  "kategorie": "Lehm",
+  "hersteller": "Claytec",
+  "rohdichte_kg_m3": 900,
+  "lambda_w_mk": 0.3,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://baustoffshop.de/media/pdf/claytec/Lehmsteine_leicht.pdf",
+    "titel": "Claytec Produktblatt Lehmsteine leicht (02-2018)"
+   }
+  ],
+  "hinweis": "Herstellerangabe (Produktblatt 02-2018), Rohdichteklasse 0,9."
+ },
+ {
+  "id": "luecking-lehmstein-2df-3df",
+  "name": "Lücking Lehmstein 2 DF / 3 DF, glatt",
+  "kategorie": "Lehm",
+  "hersteller": "Lücking",
+  "rohdichte_kg_m3": 2000,
+  "lambda_w_mk": 1.1,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": {
+   "l_mm": 240,
+   "b_mm": 113,
+   "dicken_mm": [
+    115,
+    175
+   ]
+  },
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max",
+     "format"
+    ],
+    "url": "https://www.luecking.de/wp-content/uploads/2026/03/Lehmsteine-DIN-18945-2026.pdf",
+    "titel": "Lücking: Lehmsteine DIN 18945 (2026)"
+   }
+  ],
+  "hinweis": "Herstellerangabe 2026, Rohdichte 2,00 kg/dm³, Steinfestigkeitsklasse 5, DIN 18945. Format: l=Länge, b=Höhe, dicken=Steinbreite (Wanddicke)."
+ },
+ {
+  "id": "kimm-conclay-lehmplanstein",
+  "name": "Kimm Conclay Lehmplanstein",
+  "kategorie": "Lehm",
+  "hersteller": "Kimm",
+  "rohdichte_kg_m3": 2200,
+  "lambda_w_mk": 1.3,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": null,
+  "verlegeart": "stein",
+  "format": null,
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max"
+    ],
+    "url": "https://www.heinze.de/produktserie/lehmsteine/48720398/drucken/",
+    "titel": "heinze.de: Kimm Conclay Lehmsteine"
+   }
+  ],
+  "hinweis": "Herstellerangaben mit 'ca.' (Rohdichteklasse 2,2, λ ≈ 1,3, μ ≈ 5-10), allgemein für Conclay-Lehmsteine; Formate 2 DF bis 16 DF."
+ },
+ {
+  "id": "claytec-lehmbauplatte-schwer",
+  "name": "Claytec Lehmbauplatte schwer D22 / D16",
+  "kategorie": "Lehm",
+  "hersteller": "Claytec",
+  "rohdichte_kg_m3": 1550,
+  "lambda_w_mk": 0.353,
+  "mu_min": 5,
+  "mu_max": 10,
+  "c_j_kgk": 1100,
+  "verlegeart": "platten",
+  "format": {
+   "l_mm": 1250,
+   "b_mm": 625,
+   "dicken_mm": [
+    16,
+    22
+   ]
+  },
+  "preis": null,
+  "quellen": [
+   {
+    "felder": [
+     "rohdichte_kg_m3",
+     "lambda_w_mk",
+     "mu_min",
+     "mu_max",
+     "c_j_kgk",
+     "format"
+    ],
+    "url": "https://www.waelderhaus.at/media/2098/download/Lehmbauplatte-schwer-D22D16.pdf",
+    "titel": "Claytec Produktblatt Lehmbauplatte schwer D22/D16"
+   }
+  ],
+  "hinweis": "Herstellerangabe: Rohdichte ca. 1550 kg/m³ (Klasse 1,6), cp 1,1 kJ/(kgK). Maßangabe L/B im Datenblatt teils vertauscht."
+ }
+]
