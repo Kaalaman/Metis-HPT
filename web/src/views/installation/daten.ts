@@ -56,6 +56,26 @@ export function setzeGewerk(g: Gewerk): void {
   if (!sichtbar.peek()[g]) sichtbar.value = { ...sichtbar.peek(), [g]: true };
 }
 
+const FOTOS_MERKEN = "metis.installation.fotos";
+function fotosGemerkt(): boolean {
+  try {
+    return localStorage.getItem(FOTOS_MERKEN) === "1";
+  } catch {
+    return false;
+  }
+}
+/** 3D: Fotos der Räume (Wände, Böden) als Unterlage zeigen. Vorgabe aus; der Browser merkt sich die Wahl. */
+export const fotosZeigen = signal<boolean>(typeof localStorage === "undefined" ? false : fotosGemerkt());
+
+export function setzeFotosZeigen(an: boolean): void {
+  fotosZeigen.value = an;
+  try {
+    localStorage.setItem(FOTOS_MERKEN, an ? "1" : "0");
+  } catch {
+    // Speicher gesperrt: gilt bis zum Neuladen.
+  }
+}
+
 export function setzeSichtbar(g: Gewerk, an: boolean): void {
   sichtbar.value = { ...sichtbar.peek(), [g]: an };
 }

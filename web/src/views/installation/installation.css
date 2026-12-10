@@ -68,3 +68,5 @@
 .inst-hoehe{display:flex;align-items:center;gap:6px}
 .inst-hoehe .n{min-width:60px;color:var(--muted)}
 .inst-hoehe input{min-width:0}
+.inst-fotos{cursor:pointer;margin-left:12px}
+.inst-fotos input{margin:0}

@@ -142,6 +142,9 @@ export interface FotoTextur {
   deckkraft: number;
 }
 
+/** Entzerrte Fotos je `raumKey`, darin je `flaecheKey`. */
+export type FotoTexturen = ReadonlyMap<string, ReadonlyMap<string, readonly FotoTextur[]>>;
+
 /** Fotos einer Fläche als Bilder im Raum (Abbildung `zu` aus `flaecheImRaum`). */
 export function fotoBilder(g: { punkte: V3[]; loecher: V3[][]; zu: (p: Pkt) => V3 }, fotos: readonly FotoTextur[]): Bild3[] {
   return fotos.map((t) => {
@@ -230,9 +233,10 @@ export function baueRaumSzene(raum: RaumInfo, opt: RaumSzeneOpt = {}): Szene {
  * Jede Fläche trägt den `raumKey` ihres Raums; je Raum eine Marke mit dem Namen.
  * Räume ohne Höhe erscheinen als Boden, dazu nur Wände mit eigener Wandhöhe.
  */
-export function baueGeschossSzene(raeume: readonly RaumInfo[]): Szene {
+export function baueGeschossSzene(raeume: readonly RaumInfo[], fotos?: FotoTexturen): Szene {
   const flaechen: Flaeche3[] = [];
   const marken: Marke3[] = [];
+  const bilder: Bild3[] = [];
   for (const raum of raeume) {
     for (const f of raum.flaechen) {
       if (f.art === "decke") continue;
@@ -247,11 +251,33 @@ export function baueGeschossSzene(raeume: readonly RaumInfo[]): Szene {
       };
       if (g.loecher.length > 0) fl.loecher = g.loecher;
       flaechen.push(fl);
+      const t = fotos?.get(raum.raumKey)?.get(f.flaecheKey);
+      if (t?.length) bilder.push(...fotoBilder(g, t));
     }
     if (raum.polygon.length >= 3) {
       const s = schwerpunkt(raum.polygon);
       marken.push({ id: raum.raumKey, ort: { x: s.x, y: s.y, z: 0 }, farbe: "var(--ink)", radius_px: 0, text: raum.name });
     }
   }
-  return { flaechen, linien: [], marken };
+  return bilder.length > 0 ? { flaechen, linien: [], marken, bilder } : { flaechen, linien: [], marken };
+}
+
+/**
+ * Nur die Fotos der Räume, ohne Flächen (Unterlage z. B. in der Installation). Wie in der
+ * Geschossansicht ohne Decken: von oben würden sie den Blick auf Leitungen verdecken.
+ */
+export function fotoSzene(raeume: readonly RaumInfo[], fotos: FotoTexturen): Szene {
+  const bilder: Bild3[] = [];
+  for (const raum of raeume) {
+    const je = fotos.get(raum.raumKey);
+    if (!je) continue;
+    for (const f of raum.flaechen) {
+      if (f.art === "decke") continue;
+      const t = je.get(f.flaecheKey);
+      if (!t?.length) continue;
+      const g = flaecheImRaum(raum, f);
+      if (g) bilder.push(...fotoBilder(g, t));
+    }
+  }
+  return { flaechen: [], linien: [], marken: [], bilder };
 }

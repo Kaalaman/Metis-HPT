@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.30.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Räume: Fotos auch in der 3D-Ansicht aller Räume eines Geschosses",
+        "beschreibung": "Die Geschossansicht in 3D (alle Räume, oben offen) zeigt die sichtbaren, ausgerichteten Fotos an Wänden und Böden. Deckenfotos erscheinen dort wie die Decken selbst nicht.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Installation: Fotos der Räume in 3D zuschaltbar",
+        "beschreibung": "Unter der 3D-Ansicht der Installation gibt es den Haken „Fotos der Räume zeigen“ (Vorgabe aus, der Browser merkt sich die Wahl). Dann liegen die Fotos von Wänden und Böden entzerrt unter den Leitungen und Symbolen – zum Vergleichen, ob die gezeichnete Installation zu den Fotos passt. Gezeichnet wird weiterhin in 2D.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/installation"
+      }
+    ]
+  },
+  {
     "version": "0.29.0",
     "datum": "2026-12-10",
     "eintraege": [

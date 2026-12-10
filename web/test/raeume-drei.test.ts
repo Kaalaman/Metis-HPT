@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { bildNetz } from "../src/drei/netz.ts";
 import type { Flaeche3, V3 } from "../src/drei/typen.ts";
 import { berechneRaeume, type RaumInfo } from "../src/modell/raumdaten.ts";
-import { baueGeschossSzene, baueRaumSzene } from "../src/views/raeume/drei.ts";
+import { baueGeschossSzene, baueRaumSzene, fotoSzene } from "../src/views/raeume/drei.ts";
 
 // Nur künstliche Testwerte. Alle Sollwerte von Hand gerechnet (siehe Kommentare).
 
@@ -384,4 +384,16 @@ test("Fotos: entzerrtes Bild liegt auf seiner Wand, oben im Bild = oben an der W
   const decke = new Map([["decke:0", [t]]]);
   assert.equal(baueRaumSzene(r, { fotos: decke, deckeAusblenden: true }).bilder, undefined);
   assert.equal(baueRaumSzene(r, { fotos: decke, deckeAusblenden: true, gewaehlteFlaeche: "decke:0" }).bilder?.length, 1);
+});
+
+test("Fotos in der Geschossansicht und als reine Fotoszene (Installation): Wände ja, Decke nein", () => {
+  const r = raumAus(viereckraum(RECHTECK));
+  const t = { url: "blob:w", x0: 0, y0: 0, x1: 100, y1: 100, deckkraft: 1 };
+  const fotos = new Map([[r.raumKey, new Map([["wand:w1", [t]], ["decke:0", [t]]])]]);
+  assert.equal(baueGeschossSzene([r]).bilder, undefined);
+  assert.equal(baueGeschossSzene([r], fotos).bilder?.length, 1, "Geschoss ohne Decke");
+  const nur = fotoSzene([r], fotos);
+  assert.deepEqual(nur.flaechen, []);
+  assert.equal(nur.bilder?.length, 1);
+  assert.equal(fotoSzene([r], new Map()).bilder?.length, 0);
 });

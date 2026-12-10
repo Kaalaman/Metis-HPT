@@ -581,7 +581,8 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
 /** Alle Räume des Geschosses als Körper; ein Klick wählt den Raum. */
 function Geschoss3D() {
   const alle = raeume.value;
-  const szene = useMemo(() => baueGeschossSzene(alle), [alle]);
+  const fotos = useFotoTexturen(alle);
+  const szene = useMemo(() => baueGeschossSzene(alle, fotos), [alle, fotos]);
   const ohneHoehe = alle.filter((r) => !hatHoehe(r));
   return (
     <Karte pfad={["Räume", geschossName(aktuellesGeschoss.value)]} rechts={<Umschalter3D merkKey={MERK} />}>
@@ -590,7 +591,7 @@ function Geschoss3D() {
         <Ansicht3D szene={szene} merkKey={`${MERK}:${aktuellesGeschoss.value?.id ?? ""}`} onWahl={(id) => (id ? waehleRaum(id) : undefined)} leerText="In diesem Geschoss gibt es noch keinen Raum." />
       </div>
       <Sec>
-        <Klein>Alle Räume des Geschosses, oben offen. Einen Raum anklicken, um ihn mit Decke und Flächen zu sehen.</Klein>
+        <Klein>Alle Räume des Geschosses, oben offen, mit den sichtbaren Fotos an Wänden und Böden. Einen Raum anklicken, um ihn mit Decke und Flächen zu sehen.</Klein>
       </Sec>
     </Karte>
   );
@@ -662,8 +663,9 @@ function Raum3D(p: { r: RaumInfo; f: FlaecheInfo | null }) {
   const s = schicht.value;
   const ohneDecke = deckeAusblenden.value;
   const key = f?.flaecheKey ?? null;
-  const fotos = useFotoTexturen(r);
-  const szene = useMemo(() => baueRaumSzene(r, { gewaehlteFlaeche: key, deckeAusblenden: ohneDecke, fotos }), [r, key, ohneDecke, fotos]);
+  const alleFotos = useFotoTexturen([r]);
+  const fotos = alleFotos.get(r.raumKey);
+  const szene = useMemo(() => baueRaumSzene(r, { gewaehlteFlaeche: key, deckeAusblenden: ohneDecke, ...(fotos ? { fotos } : {}) }), [r, key, ohneDecke, fotos]);
   const auswahl = useMemo(() => (key ? [key] : []), [key]);
   const mitHoehe = hatHoehe(r);
   const pfad = pfadTeile(r, f);

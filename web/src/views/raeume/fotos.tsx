@@ -21,7 +21,7 @@ import {
   waehleFoto,
 } from "./foto-daten.ts";
 import { bereichVon, flaechenPunkte, gezeigteFotos, imFoto, passpunkteFehler, passpunktMit, punktSchluessel, standardPasspunkte, type FotoEl } from "./foto-logik.ts";
-import type { FotoTextur } from "./drei.ts";
+import type { FotoTextur, FotoTexturen } from "./drei.ts";
 import { punkteText } from "./logik.ts";
 
 /**
@@ -106,18 +106,23 @@ export function FotoEbene(p: { f: FlaecheInfo }) {
 }
 
 /**
- * Entzerrte Fotos aller Flächen eines Raums für die 3D-Ansicht, je `flaecheKey`. Rechnet im
- * Hintergrund (dieselben Bilder wie in der Flächenansicht, aus dem Zwischenspeicher) und liefert
- * bis dahin die schon fertigen; ein Foto, das sich nicht entzerren lässt, fehlt einfach.
+ * Entzerrte Fotos aller Flächen der gegebenen Räume für die 3D-Ansichten, je `raumKey` und
+ * `flaecheKey`. Rechnet im Hintergrund (dieselben Bilder wie in der Flächenansicht, aus dem
+ * Zwischenspeicher); ein Foto, das sich nicht entzerren lässt, fehlt einfach. `an = false`
+ * rechnet nichts (leere Karte).
  */
-export function useFotoTexturen(r: RaumInfo): ReadonlyMap<string, FotoTextur[]> {
+export function useFotoTexturen(raeume: readonly RaumInfo[], an = true): FotoTexturen {
   const elemente = sync.byType(FOTO).value;
-  const auftraege = r.flaechen.flatMap((f) => {
-    const bereich = bereichVon(f.polygon);
-    return gezeigteFotos(elemente, f).map((foto) => ({ key: f.flaecheKey, foto, bereich }));
-  });
-  const schluessel = JSON.stringify(auftraege.map((a) => [a.key, a.foto.id, a.foto.data.datei, a.foto.data.passpunkte, a.foto.data.deckkraft, a.bereich]));
-  const [karte, setKarte] = useState<ReadonlyMap<string, FotoTextur[]>>(new Map());
+  const auftraege = an
+    ? raeume.flatMap((r) =>
+        r.flaechen.flatMap((f) => {
+          const bereich = bereichVon(f.polygon);
+          return gezeigteFotos(elemente, f).map((foto) => ({ raum: r.raumKey, key: f.flaecheKey, foto, bereich }));
+        }),
+      )
+    : [];
+  const schluessel = JSON.stringify(auftraege.map((a) => [a.raum, a.key, a.foto.id, a.foto.data.datei, a.foto.data.passpunkte, a.foto.data.deckkraft, a.bereich]));
+  const [karte, setKarte] = useState<FotoTexturen>(new Map());
   useEffect(() => {
     if (auftraege.length === 0) {
       setKarte(new Map());
@@ -127,13 +132,15 @@ export function useFotoTexturen(r: RaumInfo): ReadonlyMap<string, FotoTextur[]> 
     const uhr = setTimeout(() => {
       void Promise.allSettled(auftraege.map((a) => entzerrtesBild(a.foto.data.datei, a.foto.data.passpunkte!, a.bereich))).then((ergebnisse) => {
         if (aus) return;
-        const neu = new Map<string, FotoTextur[]>();
+        const neu = new Map<string, Map<string, FotoTextur[]>>();
         ergebnisse.forEach((e, i) => {
           if (e.status !== "fulfilled") return;
           const a = auftraege[i]!;
           const r = e.value.raster;
           const t: FotoTextur = { url: e.value.url, x0: r.x0, y0: r.y0, x1: r.x0 + r.breite / r.pxProCm, y1: r.y0 + r.hoehe / r.pxProCm, deckkraft: a.foto.data.deckkraft };
-          neu.set(a.key, [...(neu.get(a.key) ?? []), t]);
+          const je = neu.get(a.raum) ?? new Map<string, FotoTextur[]>();
+          je.set(a.key, [...(je.get(a.key) ?? []), t]);
+          neu.set(a.raum, je);
         });
         setKarte(neu);
       });

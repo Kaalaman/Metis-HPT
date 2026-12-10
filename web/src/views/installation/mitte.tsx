@@ -12,6 +12,7 @@ import { Karte, Klein, Knopf, Sec, type PfadTeil } from "../../ui/index.ts";
 import {
   ansicht,
   anzeige,
+  fotosZeigen,
   auswahlInst,
   gewerk,
   instImGeschoss,
@@ -19,11 +20,15 @@ import {
   raeume,
   raumBei,
   rueckgaengig,
+  setzeFotosZeigen,
   sichtbar,
   verlaufInfo,
   wiederholen,
   wz,
 } from "./daten.ts";
+import { raeume as raeumeMitFlaechen } from "../raeume/daten.ts";
+import { fotoSzene } from "../raeume/drei.ts";
+import { useFotoTexturen } from "../raeume/fotos.tsx";
 import { baueInstallationSzene } from "./drei.ts";
 import { elementName, fmtLaengeCm, pfadStufen, stuetzpunkte, svgPunkte, symbolTransform, treffe, type Treffer } from "./logik.ts";
 import { boxAus, fangGeometrie, grundrissBox, grundrissSzene, GrundrissUnterlage, tipptInFeld, Zeichenflaeche, zeigeAlles, zuBildschirm, type ZeigerInfo } from "./unterlage.tsx";
@@ -204,10 +209,17 @@ function wahl3D(id: string | null, ev: { umschalt: boolean }): void {
   else setzeAuswahl(alt.includes(id) ? alt.filter((x) => x !== id) : [...alt, id]);
 }
 
-/** Installation räumlich: Grundriss blass und stumm als Unterlage, darüber die sichtbaren Gewerke. */
+/**
+ * Installation räumlich: Grundriss blass und stumm als Unterlage, auf Wunsch die Fotos der Räume
+ * (Wände und Böden, entzerrt wie im Reiter „Räume“), darüber die sichtbaren Gewerke.
+ */
 function Raumbild(p: { geschossId: string }) {
   const inst = instSzene.value;
-  const szene = vereine(grundrissSzene(p.geschossId, { blass: true, stumm: true }), inst);
+  const mitFotos = fotosZeigen.value;
+  const alle = raeumeMitFlaechen.value;
+  const fotos = useFotoTexturen(alle, mitFotos);
+  const anzahl = [...fotos.values()].reduce((n, je) => n + [...je.values()].reduce((m, l) => m + l.length, 0), 0);
+  const szene = vereine(grundrissSzene(p.geschossId, { blass: true, stumm: true }), ...(mitFotos ? [fotoSzene(alle, fotos)] : []), inst);
   return (
     <>
       <div class="canvas inst-canvas inst-drei">
@@ -227,6 +239,10 @@ function Raumbild(p: { geschossId: string }) {
           <i class="hohl" /> ohne Höhe{inst.symboleOhneHoehe > 0 ? ` (${inst.symboleOhneHoehe})` : ""}: liegt auf dem Boden
         </span>
         Leitungen auf der Höhe ihrer Punkte{inst.leitungenOhneHoehe > 0 ? `; ohne Höhe (${inst.leitungenOhneHoehe}) auf dem Boden` : ""}. Bearbeiten in 2D, Höhen rechts.
+        <label class="inst-legende inst-fotos">
+          <input type="checkbox" checked={mitFotos} onChange={(e) => setzeFotosZeigen((e.currentTarget as HTMLInputElement).checked)} />
+          Fotos der Räume zeigen{mitFotos ? ` (${anzahl})` : ""}
+        </label>
       </p>
     </>
   );
