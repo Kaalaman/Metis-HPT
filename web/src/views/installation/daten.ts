@@ -235,7 +235,7 @@ export function entferneGriff(el: InstElement, teil: StuetzTeil, index: number):
   if (d) aendere(el, d, "Stützpunkt entfernen");
 }
 
-function namenImGeschoss(): string[] {
+export function namenImGeschoss(): string[] {
   return instImGeschoss.peek().map((e) => (typeof e.data.name === "string" ? e.data.name : ""));
 }
 

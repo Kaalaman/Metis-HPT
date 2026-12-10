@@ -1,6 +1,6 @@
 import type { JSX } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { waehle } from "./auswahl.ts";
+import { flaechenPunkt, waehle } from "./auswahl.ts";
 import { berechneBild, bereiteVor, rasterLinien } from "./bild.ts";
 import type { BildTeil, Vorbereitet } from "./bild.ts";
 import "./drei.css";
@@ -15,7 +15,7 @@ import type { Netz } from "./netz.ts";
 import { projiziere, sichtVon } from "./projektion.ts";
 import type { Sicht } from "./projektion.ts";
 import { vorderstes } from "./treffer.ts";
-import type { Marke3, Szene } from "./typen.ts";
+import type { Marke3, Szene, V3 } from "./typen.ts";
 
 /**
  * Einfache 3D-Ansicht einer Szene: nur ansehen und auswählen, kein Bearbeiten.
@@ -179,6 +179,8 @@ interface Zustand {
   /** Der letzte Druck der rechten Taste hat die Ansicht verschoben: dann kein Kontextmenü. */
   rechtsGezogen: boolean;
   onWahl: ((id: string | null, ev: { umschalt: boolean }) => void) | undefined;
+  onPunkt: ((t: PunktTreffer | null) => void) | undefined;
+  onDoppelklick: (() => void) | undefined;
 
   // ---- WebGL
   gl: GlBild | null;
@@ -202,11 +204,23 @@ interface Zustand {
   eilig: boolean;
 }
 
+/** Klick auf eine Fläche: ihre id und der getroffene Punkt im Raum (cm). */
+export interface PunktTreffer {
+  id: string | undefined;
+  punkt: V3;
+}
+
 export function Ansicht3D(props: {
   szene: Szene;
   merkKey: string;
   auswahl?: readonly string[];
   onWahl?: (id: string | null, ev: { umschalt: boolean }) => void;
+  /**
+   * Zeichenmodus: Ein Klick (ohne Ziehen) meldet die getroffene Fläche mit dem Punkt im Raum statt
+   * einer Auswahl; null = keine Fläche getroffen oder kein WebGL (der Rückfall kennt keine Tiefe).
+   */
+  onPunkt?: (t: PunktTreffer | null) => void;
+  onDoppelklick?: () => void;
   leerText?: string;
 }): JSX.Element {
   const huelle = useRef<HTMLDivElement>(null);
@@ -240,6 +254,8 @@ export function Ansicht3D(props: {
       anklickbar: false,
       rechtsGezogen: false,
       onWahl: props.onWahl,
+      onPunkt: props.onPunkt,
+      onDoppelklick: props.onDoppelklick,
       gl: alt?.gl ?? null,
       rueckfall: alt?.rueckfall ?? null,
       glNetz: null,
@@ -259,6 +275,8 @@ export function Ansicht3D(props: {
   z.quelle = props.szene;
   z.wahl = wahl;
   z.onWahl = props.onWahl;
+  z.onPunkt = props.onPunkt;
+  z.onDoppelklick = props.onDoppelklick;
 
   // Alle Handgriffe arbeiten auf `zustand.current`, damit sie beim Wechsel des Schlüssels weiter stimmen.
   const werk = useMemo(() => {
@@ -488,10 +506,10 @@ export function Ansicht3D(props: {
       const s = st();
       const c = ev.currentTarget as HTMLElement | null;
       if (!c) return;
-      const an = s.onWahl != null && typeof unterZeiger(ev) === "string";
+      const an = s.onPunkt != null || (s.onWahl != null && typeof unterZeiger(ev) === "string");
       if (an !== s.anklickbar || (c.style.cursor === "pointer") !== an) {
         s.anklickbar = an;
-        c.style.cursor = an ? "pointer" : "";
+        c.style.cursor = an ? (s.onPunkt ? "crosshair" : "pointer") : "";
       }
     };
 
@@ -534,7 +552,10 @@ export function Ansicht3D(props: {
       if (c?.hasPointerCapture(ev.pointerId)) c.releasePointerCapture(ev.pointerId);
       huelle.current?.classList.remove("zieht");
       if (s.eilig) fordere();
-      if (ev.type === "pointerup" && !zug.gezogen && zug.taste === 0 && s.onWahl) {
+      if (ev.type === "pointerup" && !zug.gezogen && zug.taste === 0 && s.onPunkt) {
+        const p = ort(ev);
+        s.onPunkt(!s.rueckfall && s.gl && s.sicht ? flaechenPunkt(s.netz, s.sicht, p.x, p.y) : null);
+      } else if (ev.type === "pointerup" && !zug.gezogen && zug.taste === 0 && s.onWahl) {
         s.onWahl(unterZeiger(ev) ?? null, { umschalt: ev.shiftKey });
       }
       if (zug.taste === 2) {
@@ -666,7 +687,12 @@ export function Ansicht3D(props: {
     onPointerMove: werk.bewegt,
     onPointerUp: werk.auf,
     onPointerCancel: werk.auf,
-    onDblClick: werk.zurueck,
+    // Doppelklick setzt die Kamera zurück; im Zeichenmodus beendet er stattdessen die Kette.
+    onDblClick: () => {
+      const d = zustand.current?.onDoppelklick;
+      if (d) d();
+      else werk.zurueck();
+    },
     onKeyDown: werk.taste,
     onContextMenu: (ev: MouseEvent) => {
       // Nach dem Verschieben mit der rechten Taste kein Menü; sonst Einträge der 3D-Ansicht

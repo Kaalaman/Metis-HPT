@@ -76,6 +76,18 @@ export function waehle(netz: Netz, s: Sicht, x: number, y: number, toleranz = 4)
   return best;
 }
 
+/**
+ * Vorderste nicht stumme Fläche an der Bildstelle mit dem getroffenen Punkt im Raum (cm).
+ * Linien und Marken zählen hier nicht. null = keine Fläche getroffen.
+ */
+export function flaechenPunkt(netz: Netz, s: Sicht, x: number, y: number): { id: string | undefined; punkt: V3 } | null {
+  const { richtung } = sehstrahl(s, { x, y });
+  const start = { x: s.auge.x + richtung.x * s.nah, y: s.auge.y + richtung.y * s.nah, z: s.auge.z + richtung.z * s.nah };
+  const fl = strahlTreffer(netz, start, richtung, (f) => !f.stumm);
+  if (!fl) return null;
+  return { id: fl.flaeche.id, punkt: { x: start.x + richtung.x * fl.t, y: start.y + richtung.y * fl.t, z: start.z + richtung.z * fl.t } };
+}
+
 /** id des vordersten getroffenen, nicht stummen Teils; null bei Klick ins Leere oder auf ein Teil ohne id. */
 export function wahlId(netz: Netz, s: Sicht, x: number, y: number, toleranz = 4): string | null {
   return waehle(netz, s, x, y, toleranz)?.id ?? null;

@@ -27,9 +27,11 @@ import {
   wz,
 } from "./daten.ts";
 import { raeume as raeumeMitFlaechen } from "../raeume/daten.ts";
-import { fotoSzene } from "../raeume/drei.ts";
+import { flaecheImRaum, fotoSzene } from "../raeume/drei.ts";
 import { useFotoTexturen } from "../raeume/fotos.tsx";
 import { baueInstallationSzene } from "./drei.ts";
+import { beende3D, brich3DAb, kette3D, klick3D, leitungsKennung, nimm3DZurueck } from "./drei-daten.ts";
+import { kettenVorschau, zielFlaechen, type ZielEingang } from "./drei-zeichnen.ts";
 import { elementName, fmtLaengeCm, pfadStufen, stuetzpunkte, svgPunkte, symbolTransform, treffe, type Treffer } from "./logik.ts";
 import { boxAus, fangGeometrie, grundrissBox, grundrissSzene, GrundrissUnterlage, tipptInFeld, Zeichenflaeche, zeigeAlles, zuBildschirm, type ZeigerInfo } from "./unterlage.tsx";
 import { istKettenWerkzeug, kettenLaenge, kettenStart, zugZiel, type Werkzeug } from "./werkzeug.ts";
@@ -151,8 +153,19 @@ function zeigerBewegt(z: ZeigerInfo): void {
 function taste(ev: KeyboardEvent): void {
   if (tipptInFeld()) return;
   if (ist3D(MERK_3D)) {
-    // In 3D wird nicht bearbeitet: nur Esc (Auswahl aufheben) bleibt.
-    if (ev.key === "Escape") setzeAuswahl([]);
+    // In 3D wird nur mit dem Leitungswerkzeug gezeichnet (Kette in drei-daten.ts); sonst nur Esc.
+    const zeichnet = leitungsKennung() != null;
+    if (ev.key === "Escape") {
+      if (kette3D.peek().length) brich3DAb();
+      else if (zeichnet) melde({ art: "werkzeug", werkzeug: { art: "auswahl" } });
+      else setzeAuswahl([]);
+    } else if (zeichnet && ev.key === "Enter" && kette3D.peek().length) {
+      ev.preventDefault();
+      beende3D();
+    } else if (zeichnet && ev.key === "Backspace" && kette3D.peek().length) {
+      ev.preventDefault();
+      nimm3DZurueck();
+    }
     return;
   }
   const strg = ev.ctrlKey || ev.metaKey;
@@ -232,7 +245,24 @@ function Raumbild(p: { geschossId: string }) {
   const alle = raeumeMitFlaechen.value;
   const fotos = useFotoTexturen(alle, mitFotos, true);
   const anzahl = [...fotos.values()].reduce((n, je) => n + [...je.values()].reduce((m, l) => m + l.length, 0), 0);
-  const szene = vereine(grundrissSzene(p.geschossId, { blass: true, stumm: true }), ...(mitFotos ? [fotoSzene(alle, fotos)] : []), inst);
+  const zeichnet = leitungsKennung() != null;
+  const farbe = `var(${GEWERKE[gewerk.value].farbe})`;
+  const kette = kette3D.value;
+  const ziele: ZielEingang[] = zeichnet
+    ? alle.flatMap((r) =>
+        r.flaechen.flatMap((f) => {
+          const g = flaecheImRaum(r, f);
+          return g ? [{ raumKey: r.raumKey, flaecheKey: f.flaecheKey, art: f.art, punkte: g.punkte, loecher: g.loecher }] : [];
+        }),
+      )
+    : [];
+  const vorschau = kettenVorschau(kette, farbe);
+  const szene = vereine(
+    grundrissSzene(p.geschossId, { blass: true, stumm: true }),
+    ...(mitFotos ? [fotoSzene(alle, fotos)] : []),
+    inst,
+    ...(zeichnet ? [{ flaechen: zielFlaechen(ziele, farbe), linien: vorschau.linien, marken: vorschau.marken }] : []),
+  );
   return (
     <>
       <div class="canvas inst-canvas inst-drei">
@@ -241,9 +271,22 @@ function Raumbild(p: { geschossId: string }) {
           merkKey={MERK_3D}
           auswahl={auswahl.value}
           onWahl={wahl3D}
-          leerText="In diesem Geschoss ist noch nichts gezeichnet. Gezeichnet wird in 2D."
+          {...(zeichnet ? { onPunkt: klick3D, onDoppelklick: beende3D } : {})}
+          leerText="In diesem Geschoss ist noch nichts gezeichnet."
         />
       </div>
+      {zeichnet ? (
+        <p class="note inst-hinweis" role="status">
+          {kette.length === 0
+            ? "Leitung in 3D: auf Wände und Böden klicken – jeder Punkt wird in die Installationsebene des Aufbaus der Fläche gelegt. Ziehen dreht die Ansicht."
+            : `${kette.length} Punkt${kette.length === 1 ? "" : "e"} gesetzt. Weiter klicken; Doppelklick oder Enter legt die Leitung an, Rücktaste nimmt den letzten Punkt weg, Esc bricht ab.`}{" "}
+          {kette.length >= 2 ? (
+            <Knopf klein art="pri" onClick={beende3D}>
+              Leitung anlegen
+            </Knopf>
+          ) : null}
+        </p>
+      ) : null}
       <p class="cap inst-hinweis">
         <span class="inst-legende">
           <i /> Symbol auf Montagehöhe, mit Lot zum Boden
@@ -251,7 +294,7 @@ function Raumbild(p: { geschossId: string }) {
         <span class="inst-legende">
           <i class="hohl" /> ohne Höhe{inst.symboleOhneHoehe > 0 ? ` (${inst.symboleOhneHoehe})` : ""}: liegt auf dem Boden
         </span>
-        Leitungen auf der Höhe ihrer Punkte{inst.leitungenOhneHoehe > 0 ? `; ohne Höhe (${inst.leitungenOhneHoehe}) auf dem Boden` : ""}. Bearbeiten in 2D, Höhen rechts.
+        Leitungen auf der Höhe ihrer Punkte{inst.leitungenOhneHoehe > 0 ? `; ohne Höhe (${inst.leitungenOhneHoehe}) auf dem Boden` : ""}. Links eine Leitungsart wählen, um in 3D zu zeichnen; alles andere in 2D.
         <label class="inst-legende inst-fotos">
           <input type="checkbox" checked={mitFotos} onChange={(e) => setzeFotosZeigen((e.currentTarget as HTMLInputElement).checked)} />
           Fotos der Räume zeigen{mitFotos ? ` (${anzahl})` : ""}
@@ -282,9 +325,12 @@ export function Mitte() {
   useEffect(() => {
     if (g && hatFlaeche) alleZeigen();
   }, [g, hatFlaeche]);
-  // Beim Wechsel nach 3D das Zeichnen beenden: dort gibt es nur die Auswahl.
+  // Beim Wechsel zwischen 2D und 3D die angefangene Kette verwerfen; in 3D gibt es nur Auswahl und Leitungen.
   useEffect(() => {
-    if (drei) melde({ art: "werkzeug", werkzeug: { art: "auswahl" } });
+    brich3DAb();
+    const w = wz.peek().werkzeug;
+    if (drei && w.art !== "auswahl" && w.art !== "leitung") melde({ art: "werkzeug", werkzeug: { art: "auswahl" } });
+    else if (w.art !== "auswahl") melde({ art: "werkzeug", werkzeug: w });
   }, [drei]);
 
   // Pfadleiste: Geschoss führt zur Übersicht des Geschosses, das Gewerk hebt die Auswahl auf.

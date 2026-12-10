@@ -61,16 +61,17 @@ function gleich(a: Werkzeug, b: Werkzeug): boolean {
 }
 
 function WzKnopf(p: { werkzeug: Werkzeug; name: string; symbol?: string; farbe: string }) {
-  // In 3D wird nur angesehen und ausgewählt: die Werkzeuge sind ausgegraut.
+  // In 3D gibt es nur Auswahl und Leitungen (auf Wand und Boden in der Installationsebene); der Rest ist ausgegraut.
   const drei = ist3D(MERK_3D);
-  const an = !drei && gleich(wz.value.werkzeug, p.werkzeug);
+  const geht = !drei || p.werkzeug.art === "auswahl" || p.werkzeug.art === "leitung";
+  const an = geht && gleich(wz.value.werkzeug, p.werkzeug);
   return (
     <button
       type="button"
       class={"li inst-wz" + (an ? " on" : "")}
       aria-pressed={an}
-      disabled={drei}
-      title={drei ? "Bearbeiten in 2D" : undefined}
+      disabled={!geht}
+      title={!geht ? "Nur in 2D" : drei && p.werkzeug.art === "leitung" ? "In 3D auf Wände und Böden klicken: die Leitung liegt in der Installationsebene des Aufbaus" : undefined}
       onClick={() => setzeWerkzeug(p.werkzeug)}
     >
       {p.symbol ? <SymbolIcon symbol={p.symbol} farbe={p.farbe} /> : <span class="inst-ico leer" aria-hidden="true" />}
@@ -89,7 +90,11 @@ function Werkzeuge() {
   const drei = ist3D(MERK_3D);
   return (
     <Sec titel={`Werkzeuge ${GEWERKE[g].name}`} class={drei ? "inst-wz-aus" : ""}>
-      {drei ? <Klein style="margin-bottom:6px">Bearbeiten in 2D. In 3D wählt ein Klick ein Element der markierten Ebene aus.</Klein> : null}
+      {drei ? (
+        <Klein style="margin-bottom:6px">
+          In 3D: Auswahl per Klick, oder eine Leitungsart wählen und auf Wände und Böden klicken – die Punkte liegen in der Installationsebene des Aufbaus der Fläche. Symbole und Heizkreise in 2D.
+        </Klein>
+      ) : null}
       <Liste>
         <WzKnopf werkzeug={{ art: "auswahl" }} name="Auswahl" farbe={farbe} />
       </Liste>

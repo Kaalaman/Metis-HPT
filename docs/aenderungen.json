@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.33.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Installation: Leitungen in 3D zeichnen",
+        "beschreibung": "In der 3D-Ansicht der Installation lässt sich eine Leitungsart wählen. Ein Klick auf eine Wand oder einen Boden setzt einen Punkt, der senkrecht in die Mitte der Installationsebene des Aufbaus dieser Fläche geschoben wird (Wand: vom Raum weg in die Wand, Boden: nach unten). Doppelklick, Enter oder „Leitung anlegen“ legt die Leitung mit Höhe je Stützpunkt an; Rücktaste nimmt den letzten Punkt weg, Esc bricht ab. Hat die Fläche keinen Aufbau oder hat der Aufbau keine Installationsebene, erscheint eine Meldung mit dem Weg dorthin. An Decken geht es noch nicht.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/installation"
+      },
+      {
+        "titel": "Installation: Höhen im Bodenaufbau",
+        "beschreibung": "Die Höhe eines Stützpunkts darf negativ sein (unter der Oberkante des Bodens, im Bodenaufbau).",
+        "art": "geaendert",
+        "link": "#/p/{projekt}/s/{stand}/installation"
+      }
+    ]
+  },
+  {
     "version": "0.32.0",
     "datum": "2026-12-10",
     "eintraege": [

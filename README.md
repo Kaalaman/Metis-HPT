@@ -108,6 +108,10 @@ Nach den ersten Tests ergänzt:
   Schichten lassen sich in der Bibliothek als Installationsebene kennzeichnen), mehrere Fotos je Fläche werden von der
   hintersten Schicht zur Oberfläche übereinander gezeichnet, eine Ebene ist einzeln wählbar. Dazu Fotos an Material, Aufbau und Einrichtung in der Bibliothek. Bilder werden im Browser
   verkleinert, sind nicht im Export und werden nach einem Tag ohne Verwendung beim Serverstart entfernt.
+- Leitungen in der 3D-Ansicht der Installation zeichnen: Leitungsart wählen, auf Wände und Böden klicken; jeder Punkt
+  wird senkrecht in die Mitte der Installationsebene des Aufbaus der Fläche gelegt (Wand: vom Raum weg, Boden: nach
+  unten, Höhe dann negativ). Doppelklick oder Enter legt die Leitung an. Ohne Aufbau oder ohne Installationsebene kommt
+  eine Meldung; Decken noch nicht (Rechnung in `web/src/views/installation/drei-zeichnen.ts`).
 - Reiter „Technik“ (`shared/auslegung/`, `web/src/views/technik/`) zwischen „Räume“ und „Material“, in Teilbereichen:
   Heizlast je Raum (Transmission je Fläche mit „grenzt an“ und U-Wert aus Aufbau oder Eingabe, dazu Lüftung),
   Heizung (Heizkreise aus der Installation: Wärmeabgabe, Leistung, Durchfluss, Druckverlust, Abgleich je Verteiler,

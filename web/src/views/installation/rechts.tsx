@@ -182,11 +182,11 @@ function LeitungHoehen(p: { el: LeitungEl }) {
   return (
     <div class="inst-hoehen">
       <h3>Höhen der Stützpunkte</h3>
-      <Klein>Über dem Boden des Geschosses. Leer = keine Höhe, der Abschnitt zählt dann nur im Plan. „+ senkrecht“ setzt an derselben Stelle einen weiteren Punkt, dessen Höhe du danach einträgst.</Klein>
+      <Klein>Über dem Boden des Geschosses (Oberkante Boden = 0, im Bodenaufbau negativ). Leer = keine Höhe, der Abschnitt zählt dann nur im Plan. „+ senkrecht“ setzt an derselben Stelle einen weiteren Punkt, dessen Höhe du danach einträgst.</Klein>
       {d.punkte.map((_, i) => (
         <div class="inst-hoehe" key={`${i}:${d.punkte.length}`}>
           <span class="n">Punkt {i + 1}</span>
-          <ZahlEingabe wert={hoehen[i] ?? null} groesse="laenge" leerErlaubt min={0} onCommit={(n) => setze(setzeHoehe(d, i, n), "Höhe ändern")} />
+          <ZahlEingabe wert={hoehen[i] ?? null} groesse="laenge" leerErlaubt onCommit={(n) => setze(setzeHoehe(d, i, n), "Höhe ändern")} />
           <Knopf klein title="Senkrechtes Stück an diesem Punkt einfügen" onClick={() => setze(fuegeSenkrechtEin(d, i, hoehen[i] ?? null), "Senkrechtes Stück einfügen")}>
             + senkrecht
           </Knopf>

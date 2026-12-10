@@ -931,5 +931,14 @@
     "beschreibung": "Angenommen ist für alle Flächen: Eine Schicht mit höherer Nummer liegt näher am Raum und wird über einer mit niedrigerer gezeichnet, die fertige Oberfläche zuoberst. Für Wand (außen nach innen) und Boden (unten nach oben) stimmt das; bei Decken ist die Schichtfolge „von außen bzw. unten nach innen bzw. oben“ nicht eindeutig – dort kann die Reihenfolge verkehrt sein. Außerdem noch nicht in der Oberfläche durchgeklickt (nur Tests der Logik, Typprüfung und Build). Bitte prüfen.",
     "link": "#/",
     "seit_version": "0.32.0"
+  },
+  {
+    "id": "inst-3d-ebene-annahmen",
+    "titel": "Annahmen prüfen: Leitungen in 3D in der Installationsebene",
+    "art": "pruefen",
+    "bereich": "Installation",
+    "beschreibung": "Angenommen: Die raumseitige Wandfläche im Modell ist die fertige Oberfläche des Aufbaus, die Oberkante des Bodens (Höhe 0) ist die Oberseite der obersten Bodenschicht; die letzte Schicht liegt bei Wand und Boden am Raum; bei mehreren Installationsebenen gilt die dem Raum nächste. Zwischen Punkten auf verschiedenen Flächen (Wand → Boden, Ecke) verläuft die Leitung gerade, Ecken werden nicht eingefügt. Decken sind ausgenommen (Schichtfolge nicht eindeutig). Im Browser nur an einer Wand durchgeklickt, Boden nur in Tests.",
+    "seit_version": "0.33.0",
+    "link": "#/p/{projekt}/s/{stand}/installation"
   }
 ]
