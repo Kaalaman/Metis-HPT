@@ -177,7 +177,7 @@ test("Randstreifen: laufende Meter über die Art, ohne Länge nur m; zweite Leis
   // Erste Leiste: aus dem Plan, dem Material zugeordnet → zählt in der Materialliste, hier nur gezeigt.
   assert.equal(p[2]!.zugeordnetesMaterialId, "t-leiste");
   assert.equal(p[2]!.inMaterialliste, true);
-  assert.equal(p[3]!.grund, "der Verlegeplan rechnet nur die erste Leiste des Regelsatzes");
+  assert.match(p[3]!.grund ?? "", /^weitere Leiste im Regelsatz/);
   assert.equal(p[3]!.inMaterialliste, false);
   // Stück je laufendem Meter ohne erkennbaren Bezug: nicht berechnet.
   assert.equal(p[4]!.grund, "Verbrauch je laufendem Meter („Stück/m“): nicht eindeutig, worauf sich die Länge bezieht");

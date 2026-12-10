@@ -305,3 +305,18 @@ test("gewaehlteRegel: gewählte Kennung, sonst der erste passende Regelsatz", ()
   assert.equal(gewaehlteRegel([a, b], "vr-weg"), a);
   assert.equal(gewaehlteRegel([], "vr-a"), null);
 });
+
+test("belegeFuerFeld: Zusatz in Klammern wird überlesen, Zubehör ohne Nummer gilt für jedes Zubehör", async () => {
+  const { belegeFuerFeld } = await import("./verlegeregeln.ts");
+  const regel = {
+    belege: [
+      { felder: ["hinweise (Spachtelfuge)"], url: null, titel: "A", zitat: null },
+      { felder: ["zubehoer.achsabstand_mm (Klammern 80–100 mm)"], url: null, titel: "B", zitat: null },
+      { felder: ["mindestversatz_mm"], url: null, titel: "C", zitat: null },
+    ],
+  } as never;
+  assert.deepEqual(belegeFuerFeld(regel, "hinweise").map((t) => t.index), [0]);
+  assert.deepEqual(belegeFuerFeld(regel, "zubehoer[2]").map((t) => t.index), [1]);
+  assert.deepEqual(belegeFuerFeld(regel, "zubehoer[0].achsabstand_mm").map((t) => t.index), [1]);
+  assert.deepEqual(belegeFuerFeld(regel, "randabstand_mm").map((t) => t.index), []);
+});

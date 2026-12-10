@@ -207,12 +207,13 @@ function rechne(zub: Obj, istPlanLeiste: boolean, s: ZubehoerSchicht): Rechnung 
         ? "der Verlegeplan dieser Schicht ist ein einfaches Raster – Leisten rechnet nur „Reihen mit Versatz“"
         : "der Verlegeplan dieser Schicht rechnet ohne Leisten";
   } else if (art === "leiste") {
-    leistenGrund = "der Verlegeplan rechnet nur die erste Leiste des Regelsatzes";
+    leistenGrund = "weitere Leiste im Regelsatz (andere Plattendicke oder Variante) – gerechnet wird nur die erste Leiste, damit Leisten nicht doppelt zählen";
   }
 
   // 2. Verbrauch
   const v = zub["verbrauch"];
-  if (!leer(v)) {
+  // Eine weitere Leiste wird auch nicht über ihren Verbrauch gerechnet (sonst zählten Leisten doppelt).
+  if (!leer(v) && !(art === "leiste" && !istPlanLeiste)) {
     if (!istObj(v)) return nicht("Verbrauch nicht auswertbar (erwartet: Wert und Einheit)");
     const wert = positiv(v["wert"]);
     const einheitText = txt(v["einheit"]);
@@ -359,7 +360,7 @@ export function summiereZubehoer(posten: readonly ZubehoerPosten[]): ZubehoerZei
   for (const p of posten) {
     let zeile = map.get(p.schluessel);
     if (!zeile) {
-      const belegText = p.belege.length === 0 ? "ohne Beleg" : p.belege.map((b) => `Beleg ${b.nr}${b.titel ? `: ${b.titel}` : ""}`).join(", ");
+      const belegText = p.belege.length === 0 ? "ohne Beleg" : p.belege.slice(0, 3).map((b) => `Beleg ${b.nr}${b.titel ? `: ${b.titel}` : ""}`).join(", ") + (p.belege.length > 3 ? ` und ${p.belege.length - 3} weitere` : "");
       zeile = {
         schluessel: p.schluessel,
         name: p.name,

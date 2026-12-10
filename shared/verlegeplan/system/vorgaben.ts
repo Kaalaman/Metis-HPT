@@ -98,7 +98,7 @@ export function kanteAusText(wert: unknown): Kantenart | null {
   const t = text(wert).toLowerCase();
   if (!t) return null;
   if (t.includes("stumpf")) return "stumpf";
-  if (t.includes("nut") || t.includes("feder") || t.includes("falz") || t === "nf") return "nut-feder";
+  if (t.includes("nut") || t.includes("feder") || t.includes("falz") || /^n\s*[+&\/-]?\s*f$/.test(t)) return "nut-feder";
   return null;
 }
 
@@ -141,7 +141,8 @@ export function parameterAusRegel(regel: RegelEingang | null | undefined, materi
   let deck = mass(regel.deckmass);
   let deckFeld = "deckmass";
   const dicke = positiv(material?.dicke_mm);
-  if (!deck && istObj(regel.deckmass_je_dicke_mm) && dicke != null) {
+  // Nennt die Regel ein Deckmaß für genau diese Schichtdicke, geht es dem allgemeinen Deckmaß vor.
+  if (istObj(regel.deckmass_je_dicke_mm) && dicke != null) {
     for (const [k, v] of Object.entries(regel.deckmass_je_dicke_mm)) {
       if (Math.abs(Number(k.trim().replace(",", ".")) - dicke) < 1e-9 && mass(v)) {
         deck = mass(v);

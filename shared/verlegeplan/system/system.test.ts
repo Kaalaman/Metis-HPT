@@ -381,3 +381,22 @@ test("vorgabenAusRegel nimmt einen Regelsatz in der Form von shared/verlegeregel
   assert.equal(v.parameter.leistenbreite_mm, 40);
   assert.equal(v.parameter.mitLeisten, true);
 });
+
+test("vorgabenAusRegel: Kante \"N+F\" gilt als Nut und Feder; Deckmaß je Dicke geht dem allgemeinen vor", () => {
+  // Künstliche Rechenwerte (Testhersteller), keine Herstellerangaben.
+  const regel: RegelEingang = {
+    kante: "N+F",
+    deckmass: { l_mm: 1000, b_mm: 400 },
+    deckmass_je_dicke_mm: { "40": { l_mm: 1000, b_mm: 400 }, "60": { l_mm: 990, b_mm: 390 } },
+    belege: [],
+  };
+  const v40 = vorgabenAusRegel(regel, undefined, { dicke_mm: 40 });
+  assert.equal(v40.parameter.kante, "nut-feder");
+  assert.equal(v40.parameter.plattenlaenge_mm, 1000);
+  const v60 = vorgabenAusRegel(regel, undefined, { dicke_mm: 60 });
+  assert.equal(v60.parameter.plattenlaenge_mm, 990);
+  assert.equal(v60.parameter.plattenbreite_mm, 390);
+  // Dicke ohne eigenen Eintrag: allgemeines Deckmaß.
+  const v50 = vorgabenAusRegel(regel, undefined, { dicke_mm: 50 });
+  assert.equal(v50.parameter.plattenbreite_mm, 400);
+});

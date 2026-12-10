@@ -384,7 +384,14 @@ export function gewaehlteRegel<T extends Pick<Verlegeregel, "id">>(passende: rea
   return (regelId ? passende.find((r) => r.id === regelId) : undefined) ?? passende[0] ?? null;
 }
 
-function feldPasst(belegFeld: string, feld: string): boolean {
+function feldPasst(belegFeldRoh: string, feldRoh: string): boolean {
+  // Die Belege nennen Felder auch mit Zusatz in Klammern ("hinweise (Spachtelfuge)") und Zubehör ohne
+  // Nummer ("zubehoer.achsabstand_mm"). Der Zusatz wird überlesen, die Nummer zählt nicht: Ein Beleg für
+  // "zubehoer…" gilt deshalb für jedes Zubehör des Satzes (welches gemeint ist, sagt die Datei nicht).
+  // Nennt der Beleg selbst eine Nummer ("zubehoer[0]…"), gilt er nur für dieses Zubehör.
+  const belegFeld = belegFeldRoh.replace(/\s*\(.*$/, "").trim();
+  const feld = /\[\d+\]/.test(belegFeld) ? feldRoh.trim() : feldRoh.replace(/\[\d+\]/g, "").trim();
+  if (belegFeld === "") return false;
   if (belegFeld === feld) return true;
   // "deckmass" belegt auch "deckmass.l_mm" und umgekehrt; ebenso "zubehoer" ↔ "zubehoer[0].name".
   const beginnt = (lang: string, kurz: string): boolean =>
