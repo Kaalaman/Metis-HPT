@@ -298,11 +298,11 @@
   {
     "id": "raeume-aussparungen-polygon",
     "titel": "Aussparungen als Polygon",
-    "art": "offen",
+    "art": "pruefen",
     "bereich": "Räume",
-    "beschreibung": "In Arbeit. Bisher legt die Oberfläche eigene Aussparungen als Rechteck an.",
+    "beschreibung": "Im Browser gesehen: Dreieck mit drei Klicks gezeichnet und auf der ersten Ecke geschlossen, Kantenlängen stehen an der Form, Netto sinkt um die Dreiecksfläche (120 × 110 cm / 2 = 0,66 m²), der Verlegeplan schneidet schräg und klinkt aus. Noch nicht von Hand geprüft: getippte Länge und Winkel, Ecke ziehen (Form bleibt rechtwinklig, Löser lädt beim ersten Mal), feste Maße rechts samt Ablehnung überzähliger Maße, Ecke einfügen und löschen, Verschieben, Rückgängig, Hinweise bei Überstand und Überlappung, 3D, Wand mit Aussparung teilen, Größe der Griffe bei sehr kleinen und großen Flächen. Grenzen: Abstände gehen nur zum umschließenden Rechteck der Fläche; Fang an Rand oder anderer Aussparung bleibt nicht als Bedingung gespeichert; ändert sich die Fläche, werden feste Maße nur gemeldet, nicht neu gelöst; kein Zoom, keine Winkelmaße, keine Bögen; beim Einfachen Raster bleiben Stückmaße schräger Zuschnitte das umschließende Rechteck.",
     "link": "#/p/{projekt}/s/{stand}/raum",
-    "seit_version": "0.5.0"
+    "seit_version": "0.11.0"
   },
   {
     "id": "raeume-raum-identitaet",

@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.11.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Aussparungen als beliebiges Vieleck zeichnen und bemaßen",
+        "beschreibung": "In der Flächenansicht (Boden, Wand, Decke) lässt sich eine Aussparung Ecke für Ecke zeichnen: mit Fang, getippter Länge und Winkel, Schluss auf der ersten Ecke, per Doppelklick oder Enter. Danach Ecken ziehen, Ecken einfügen oder löschen, Kantenlängen und Abstände zum Rand rechts fest eintragen, Rückgängig und Wiederholen. Hinweise bei Überstand, Überlappung und Selbstüberschneidung. Das Rechteck-Formular bleibt als Schnellweg.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      }
+    ]
+  },
+  {
     "version": "0.10.3",
     "datum": "2026-12-10",
     "eintraege": [
