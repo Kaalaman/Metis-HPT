@@ -26,6 +26,7 @@ import { fmt, fmtEingabe } from "../../ui/zahl.ts";
 import { raeumeAus, type RaumInfo } from "./daten.ts";
 import { massBild } from "./masslage.ts";
 import { Fest } from "./Zeichenflaeche.tsx";
+import { laengeKurz } from "../../ui/einheit.ts";
 
 /**
  * Zeichnet den Grundriss eines Geschosses rein darstellend aus einer Skizze:
@@ -283,7 +284,7 @@ export function GrundrissEbene(p: GrundrissEbeneProps) {
 
   const massText = (m: MassElement): string => {
     const wert = m.data.treibend ? m.data.wert : (massIstwert(s, m.data) ?? m.data.wert);
-    const t = fmtEingabe(wert, 1) + (m.data.art === "winkel" ? "°" : "");
+    const t = m.data.art === "winkel" ? fmtEingabe(wert, 1) + "°" : laengeKurz(wert, 1);
     return m.data.treibend ? t : `(${t})`;
   };
 

@@ -44,11 +44,12 @@ export interface ZeichenZiel {
 }
 
 /** Wohin der nächste Punkt ginge (für Vorschau und Klick). */
-export function zeichenZiel(lage: ZeichenLage, cursor: Pkt, eingabe: MassEingabe, opt: FangOptionen): ZeichenZiel {
+/** `cmJe`: cm je angezeigte Längeneinheit für die getippte Länge (Einstellungen). */
+export function zeichenZiel(lage: ZeichenLage, cursor: Pkt, eingabe: MassEingabe, opt: FangOptionen, cmJe = 1): ZeichenZiel {
   const start = lage.offen[lage.offen.length - 1] ?? null;
   const fang = fange(cursor, fangKontextFlaeche(lage.umriss, lage.formen, lage.offen), opt);
   const getippt = start !== null && !eingabeLeer(eingabe);
-  const punkt = start && getippt ? zielAusEingabe(start, fang.punkt, eingabe) : { x: fang.punkt.x, y: fang.punkt.y };
+  const punkt = start && getippt ? zielAusEingabe(start, fang.punkt, eingabe, cmJe) : { x: fang.punkt.x, y: fang.punkt.y };
   const erster = lage.offen[0];
   const schliesst = lage.offen.length >= 3 && !!erster && ((!getippt && fang.art === "endpunkt" && fang.punktId === `${NEU}:e0`) || abstand(punkt, erster) < MIN_LAENGE_CM);
   const lang = start ? abstand(start, punkt) : 0;

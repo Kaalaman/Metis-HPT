@@ -36,7 +36,7 @@ import {
   ZahlFeld,
 } from "../ui/index.ts";
 import { LIMITS } from "../../../shared/protocol.ts";
-import { GRENZEN, WAEHRUNGEN, type Waehrung } from "../werte.ts";
+import { DICKEN_EINHEITEN, GRENZEN, LAENGEN_EINHEITEN, WAEHRUNGEN, type DickenEinheit, type LaengenEinheit, type Waehrung } from "../werte.ts";
 import type { Ansicht } from "./typ.ts";
 
 /** Einstellungen: alles an einer Stelle, erreichbar von der Startseite. */
@@ -120,7 +120,7 @@ function Zeichnen() {
   return (
     <>
       <Zeile titel="Raster" text="Abstand der Rasterpunkte und des Rasterfangs.">
-        <ZahlEingabe label="Raster in cm" wert={z.raster_cm} einheit="cm" min={0.1} max={1000} onCommit={(n) => n != null && setzeZeichnen({ raster_cm: n })} />
+        <ZahlEingabe label="Raster" wert={z.raster_cm} groesse="laenge" min={0.1} max={1000} onCommit={(n) => n != null && setzeZeichnen({ raster_cm: n })} />
       </Zeile>
       <Zeile titel="Winkelfang" text="Schritt, auf den Winkel beim Zeichnen rasten.">
         <ZahlEingabe label="Winkelfang in Grad" wert={z.winkelfang_grad} einheit="°" min={0.1} max={90} onCommit={(n) => n != null && setzeZeichnen({ winkelfang_grad: n })} />
@@ -158,13 +158,27 @@ function Werte() {
   const G = GRENZEN;
   return (
     <>
-      <Zeile titel="Längen" text="Einheit für Maße im Grundriss und an Flächen. Zurzeit fest: Zentimeter." spaeter />
-      <Zeile titel="Schichtdicken" text="Einheit für Aufbauten. Zurzeit fest: Millimeter." spaeter />
+      <Zeile titel="Längen" text="Einheit für Maße und Eingaben in Grundriss, Räumen, Installation und hier bei den Vorgaben, auch für die beim Zeichnen getippte Länge. Gespeichert wird weiter in Zentimetern.">
+        <Auswahl<LaengenEinheit>
+          label="Einheit für Längen"
+          optionen={(Object.keys(LAENGEN_EINHEITEN) as LaengenEinheit[]).map((k) => [k, `${LAENGEN_EINHEITEN[k].name} (${k})`] as const)}
+          wert={w.laengen}
+          onChange={(laengen) => setzeWerte({ laengen })}
+        />
+      </Zeile>
+      <Zeile titel="Schichtdicken" text="Einheit für die Dicke der Schichten in Aufbauten (Bibliothek, Räume, Materialübersicht). Gespeichert wird weiter in Millimetern.">
+        <Auswahl<DickenEinheit>
+          label="Einheit für Schichtdicken"
+          optionen={(Object.keys(DICKEN_EINHEITEN) as DickenEinheit[]).map((k) => [k, `${DICKEN_EINHEITEN[k].name} (${k})`] as const)}
+          wert={w.dicken}
+          onChange={(dicken) => setzeWerte({ dicken })}
+        />
+      </Zeile>
       <Zeile titel="Raumhöhe" text="Vorgabe für neue Geschosse, auch für das Erdgeschoss eines neuen Projekts. Bestehende Geschosse änderst du in der Geschosswahl.">
         <ZahlEingabe
-          label="Raumhöhe in cm"
+          label="Raumhöhe"
           wert={w.raumhoehe_cm}
-          einheit="cm"
+          groesse="laenge"
           min={G.raumhoehe_cm[0]}
           max={G.raumhoehe_cm[1]}
           onCommit={(n) => n != null && setzeWerte({ raumhoehe_cm: n })}
@@ -175,7 +189,7 @@ function Werte() {
           <ZahlFeld
             label="Außenwand"
             wert={w.wand_aussen_cm}
-            einheit="cm"
+            groesse="laenge"
             min={G.wand_cm[0]}
             max={G.wand_cm[1]}
             onCommit={(n) => n != null && setzeWerte({ wand_aussen_cm: n })}
@@ -183,7 +197,7 @@ function Werte() {
           <ZahlFeld
             label="Innenwand"
             wert={w.wand_innen_cm}
-            einheit="cm"
+            groesse="laenge"
             min={G.wand_cm[0]}
             max={G.wand_cm[1]}
             onCommit={(n) => n != null && setzeWerte({ wand_innen_cm: n })}
@@ -327,7 +341,7 @@ const INHALT: Record<Kategorie, () => ComponentChildren> = {
 const UNTERTITEL: Record<Kategorie, string> = {
   darstellung: "",
   zeichnen: "Wird auf diesem Gerät gemerkt und gilt für den Grundriss-Editor.",
-  werte: "Wird auf diesem Gerät gemerkt und gilt für neue Geschosse, neue Wände und die Materialübersicht.",
+  werte: "Wird auf diesem Gerät gemerkt. Einheiten ändern nur Anzeige und Eingabe, gespeichert wird immer gleich.",
   nutzer: "",
   daten: "",
 };

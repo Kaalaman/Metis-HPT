@@ -3,6 +3,7 @@ import type { AussparungData, FlaechenRand } from "../../../../shared/raum/model
 import type { FlaecheInfo } from "../../modell/raumdaten.ts";
 import { nutzerAussparungen } from "./daten.ts";
 import { istHilfslinie, punkteText, UMRISS, z } from "./logik.ts";
+import { laengenEinheit, laengeText, laengeZahl } from "../../ui/einheit.ts";
 import {
   eingabe,
   FLAECHEN_WERKZEUGE,
@@ -122,7 +123,7 @@ function Gewaehlte(p: { f: FlaecheInfo; a: AussparungData; fs: number }) {
             <text style={{ fontSize: `${fs}px` }} x={t.x} y={t.y} dy={-fs * 0.3} text-anchor="middle" transform={`rotate(${grad} ${t.x} ${t.y})`}>
               {z(Math.hypot(w.x - q.x, w.y - q.y), 1)}
             </text>
-            <title>{`Diagonale Ecke ${m.von + 1} – ${m.bis + 1}, fest: ${z(m.wert_cm, 1, "cm")}`}</title>
+            <title>{`Diagonale Ecke ${m.von + 1} – ${m.bis + 1}, fest: ${laengeText(m.wert_cm, 1)}`}</title>
           </g>
         );
       })}
@@ -139,7 +140,7 @@ function Gewaehlte(p: { f: FlaecheInfo; a: AussparungData; fs: number }) {
             <text style={{ fontSize: `${fs}px` }} x={t.x} y={t.y} dx={senkrecht ? fs * 0.3 : 0} dy={senkrecht ? 0 : -fs * 0.3} text-anchor={senkrecht ? "start" : "middle"}>
               {z(randAbstand(q, m.rand, r), 1)}
             </text>
-            <title>{`Fester Abstand von ${RAND_NAME[m.rand]}: ${z(m.wert_cm, 1, "cm")}`}</title>
+            <title>{`Fester Abstand von ${RAND_NAME[m.rand]}: ${laengeText(m.wert_cm, 1)}`}</title>
           </g>
         );
       })}
@@ -219,7 +220,7 @@ function Vorschau(p: { f: FlaecheInfo; fs: number }) {
       {zl ? <circle class="ziel" cx={zl.punkt.x} cy={zl.punkt.y} r={griff * 0.6} /> : null}
       {zl?.start && zl.laenge > 0.5 ? (
         <text class="rm-kmass" style={{ fontSize: `${p.fs}px` }} x={zl.punkt.x + p.fs} y={zl.punkt.y - p.fs} text-anchor="start">
-          {`${z(zl.laenge, 1, "cm")} · ${z(zl.winkel, 1)}°`}
+          {`${laengeText(zl.laenge, 1)} · ${z(zl.winkel, 1)}°`}
         </text>
       ) : null}
     </g>
@@ -286,7 +287,7 @@ export function ZeichenLeiste() {
       {w === "auswahl" || w === "mass" || melde ? "" : " Alt setzt den Fang aus."}
       {zeichenModus.value && n > 0 ? (
         <span class="rm-tipps">
-          {feld("laenge", "Länge", zl ? z(zl.laenge, 1) : "–", "cm")}
+          {feld("laenge", "Länge", zl ? laengeZahl(zl.laenge, 1) : "–", laengenEinheit())}
           {feld("winkel", "Winkel", zl ? z(zl.winkel, 1) : "–", "°")}
         </span>
       ) : null}

@@ -46,6 +46,7 @@ import { GrundrissEbene, ObjektBild, OeffnungBild, trefferVon, type FremdeAuswah
 import { andereGeschosseZeigen, grundrissSzene, grundrissSzeneMitGeschossen } from "./szene.ts";
 import { ketteAktiv } from "./wandwerkzeug.ts";
 import { Fest, tipptInFeld, Zeichenflaeche } from "./Zeichenflaeche.tsx";
+import { laengeKurz, laengenEinheit } from "../../ui/einheit.ts";
 
 /** Schlüssel, unter dem der Umschalter 2D/3D dieser Ansicht gemerkt wird. */
 export const MERK_3D = "grundriss";
@@ -148,7 +149,7 @@ function Vorschau() {
               <rect x={0} y={0} width={176} height={22} rx={6} />
               <text x={8} y={15}>
                 <tspan class={e.feld === "laenge" ? "aktiv" : ""}>
-                  {e.laenge !== "" ? e.laenge : fmtEingabe(ziel.laenge, 1)} cm{e.feld === "laenge" && !eingabeLeer(e) ? "▏" : ""}
+                  {e.laenge !== "" ? e.laenge : laengeKurz(ziel.laenge, 1)} {laengenEinheit()}{e.feld === "laenge" && !eingabeLeer(e) ? "▏" : ""}
                 </tspan>
                 <tspan dx={10} class={e.feld === "winkel" ? "aktiv" : ""}>
                   {e.winkel !== "" ? e.winkel : fmtEingabe(ziel.winkel, 1)}°{e.feld === "winkel" ? "▏" : ""}
@@ -173,7 +174,7 @@ function Vorschau() {
           <g class="gr-hud" transform="translate(14 -30)">
             <rect x={0} y={0} width={150} height={22} rx={6} />
             <text x={8} y={15}>
-              {fmtEingabe(ziel.geometrie.abstand_cm, 1)} cm vom Wandanfang
+              {laengeKurz(ziel.geometrie.abstand_cm, 1)} {laengenEinheit()} vom Wandanfang
             </text>
           </g>
         </Fest>
@@ -313,7 +314,7 @@ function Kopf() {
   return (
     <>
       <span class="cap gr-kopf-info">
-        {w?.name} · Raster {fmtEingabe(e.raster_cm, 1)} cm{beschaeftigt.value ? " · Löser lädt …" : ""}
+        {w?.name} · Raster {laengeKurz(e.raster_cm, 1)} {laengenEinheit()}{beschaeftigt.value ? " · Löser lädt …" : ""}
       </span>
       <StatusChip />
       <Knopf klein disabled={v.undo === null} onClick={macheRueckgaengig} title={v.undo === null ? "Nichts rückgängig zu machen (Strg+Z)" : `Rückgängig: ${v.undo} (Strg+Z)`}>

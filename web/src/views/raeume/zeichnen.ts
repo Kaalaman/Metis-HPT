@@ -37,6 +37,7 @@ import { aufmassVon, aussparungRueckgaengig, aussparungWiederholen, flaeche, hil
 import { erzeugeAnsicht, tipptInFeld, zeigeAlles } from "../grundriss/Zeichenflaeche.tsx";
 import { aufmassBasis, aufmassMitForm, aufmassGrundlageNeu, HL, istHilfslinie, kanteZwischen, linieAlsForm, linieMitLaenge, naechsterRand, neuesAufmass, stelleBei, UMRISS, umrissAlsForm, wandFolgen } from "./logik.ts";
 import { freierName, neueAussparung, schliesseVieleck, setzeZeichenPunkt, zeichenZiel, type ZeichenSchritt, type ZeichenZiel } from "./zeichenlogik.ts";
+import { einheitFuer } from "../../ui/einheit.ts";
 
 type Pkt = { x: number; y: number };
 
@@ -191,6 +192,7 @@ export const ziel = computed<ZeichenZiel | null>(() => {
     z.modell,
     eingabe.value,
     fangOptionen(z.alt),
+    einheitFuer("laenge").faktor,
   );
 });
 
@@ -771,7 +773,7 @@ export function taste(ev: KeyboardEvent): void {
     const e = eingabe.peek();
     if (k === "Enter") {
       ev.preventDefault();
-      const werte = eingabeWerte(e);
+      const werte = eingabeWerte(e, einheitFuer("laenge").faktor);
       const z = ziel.peek();
       if (werte.laenge != null || (werte.winkel != null && z != null && z.laenge > 0.5)) setzePunkt();
       else if (w === "aussparung") schliesseZeichnung();

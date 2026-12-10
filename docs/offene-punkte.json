@@ -417,7 +417,7 @@
     "titel": "Einstellungen mit dem Vermerk „kommt später“ haben keine Wirkung",
     "art": "einschraenkung",
     "bereich": "Einstellungen",
-    "beschreibung": "Ohne Eingabefeld sind: Standard für 3D, Einheiten für Längen und Schichtdicken (zurzeit fest cm bzw. mm), eigene Farbe, Sicherung, Wiederherstellen, automatische Sicherung. Raumhöhe, Wanddicken, Verschnitt und Währung sind seit 0.17.0 einstellbar.",
+    "beschreibung": "Ohne Eingabefeld sind: Standard für 3D, eigene Farbe, Sicherung, Wiederherstellen, automatische Sicherung. Raumhöhe, Wanddicken, Verschnitt und Währung sind seit 0.17.0 einstellbar, die Einheiten für Längen und Schichtdicken seit 0.18.0.",
     "link": "#/einstellungen",
     "seit_version": "0.2.0"
   },
@@ -619,10 +619,10 @@
   },
   {
     "id": "standardwerte-geraet",
-    "titel": "Standardwerte gelten je Gerät, Währung ist nur ein Zeichen",
+    "titel": "Einheiten und Standardwerte gelten je Gerät, Währung ist nur ein Zeichen",
     "art": "einschraenkung",
     "bereich": "Einstellungen",
-    "beschreibung": "Raumhöhe, Wanddicken, Verschnitt und Währung merkt sich der Browser wie die Zeichen-Einstellungen; zwei Nutzer können also verschiedene Vorgaben haben. Die Währung ändert nur das angezeigte Zeichen in Materialübersicht und Export, rechnet nichts um und ändert keine Preiseinheit der Bibliothek (dort steht weiter, was eingetragen ist, z. B. „€/m²“). Ob die Währung besser je Projekt oder für alle gelten soll, ist zu entscheiden. Vorbelegung nur aus bisher festen Werten (Raumhöhe 250 cm, Wanddicke 20 cm für Außen- und Innenwand, kein Verschnittzuschlag, Euro), keine Norm- oder Herstellerwerte.",
+    "beschreibung": "Einheiten, Raumhöhe, Wanddicken, Verschnitt und Währung merkt sich der Browser wie die Zeichen-Einstellungen; zwei Nutzer können also verschiedene Vorgaben haben. Die Währung ändert nur das angezeigte Zeichen in Materialübersicht und Export, rechnet nichts um und ändert keine Preiseinheit der Bibliothek (dort steht weiter, was eingetragen ist, z. B. „€/m²“). Ob die Währung besser je Projekt oder für alle gelten soll, ist zu entscheiden. Vorbelegung nur aus bisher festen Werten (Raumhöhe 250 cm, Wanddicke 20 cm für Außen- und Innenwand, kein Verschnittzuschlag, Euro), keine Norm- oder Herstellerwerte.",
     "link": "#/einstellungen",
     "seit_version": "0.17.0"
   },
@@ -634,5 +634,23 @@
     "beschreibung": "Im Browser geprüft: Werte eintragen und merken, neues Projekt mit eingestellter Raumhöhe des Erdgeschosses, „Neues Geschoss“ mit eingestellter Raumhöhe, Wandwerkzeug mit Wahl Außen-/Innenwand und gespeicherter Dicke. Nicht durchgespielt: Verschnitt-Vorgabe und Währungszeichen in der Materialübersicht und im Export (nur durch Tests geprüft). Neu: Ein weiteres Geschoss bekommt die eingestellte Raumhöhe statt der des Geschosses darunter.",
     "link": "#/einstellungen",
     "seit_version": "0.17.0"
+  },
+  {
+    "id": "einheiten-reichweite",
+    "titel": "Einheiten für Längen und Schichtdicken: wo sie noch nicht greifen",
+    "art": "einschraenkung",
+    "bereich": "Einstellungen",
+    "beschreibung": "Gespeichert wird weiter in cm bzw. mm; umgerechnet werden Eingabefelder, Maßzahlen im Grundriss, die beim Zeichnen getippte Länge, Klartexte von Bedingungen und Maßen sowie die Längen- und Dickenangaben in Räumen, Bibliothek (Schichten) und Materialübersicht. Noch fest in cm: Hinweistexte, die die Rechenkerne selbst schreiben (z. B. Raumhöhe und Decke in den Hinweisen der Räume, „Punkt liegt mit … cm über der Geschosshöhe“ und der Schnecken-Hinweis bei Heizkreisen). Bewusst in mm geblieben: Materialeigenschaften (Format, lieferbare Dicken, Fuge), Verlegeregeln, die Einstellungen des Verlegeplans (Plattenmaß, Fuge, Versatz, Sägeschnitt) und die Tabellen im Abschnitt Bauphysik.",
+    "link": "#/einstellungen",
+    "seit_version": "0.18.0"
+  },
+  {
+    "id": "einheiten-browser",
+    "titel": "Einheiten im Browser nur teilweise geprüft",
+    "art": "pruefen",
+    "bereich": "Einstellungen",
+    "beschreibung": "Im Browser geprüft (Längen in m, Schichtdicken in cm): Felder im Grundriss links und rechts, Raster in der Kopfzeile, beim Zeichnen getippte Länge „2,5“ ergibt 250 cm, Klartext „Bedingung waagrecht an Wand (2,5 m)“, Gesamtdicke und Schichtdicken eines Aufbaus in der Bibliothek. Nur durch Tests geprüft: Einheit mm für Längen, Fläche bearbeiten in den Räumen (Maße, getippte Länge), Installation, Materialübersicht. Rundung: Felder zeigen in m bis zu 5 Nachkommastellen, in mm 2.",
+    "link": "#/einstellungen",
+    "seit_version": "0.18.0"
   }
 ]

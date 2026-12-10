@@ -46,6 +46,7 @@ import {
 import { AmDatensatz } from "./anwesend.tsx";
 import { BauphysikKarte } from "./bauphysik.tsx";
 import { RegelMitte, VerlegungAmMaterial } from "./verlegung.tsx";
+import { dickeKurz, dickenEinheit } from "../../ui/einheit.ts";
 
 /** Mittlere Spalte der Bibliothek: ein Material oder ein Aufbau zum Lesen. */
 
@@ -342,7 +343,7 @@ function AufbauMitte(p: { a: AufbauRecord }) {
           </Reihe>
         </div>
         <div class="stats bib-stats">
-          <Kachel name="Gesamtdicke" text={fmtWert(k.dicke_mm, 2)} einheit="mm" />
+          <Kachel name="Gesamtdicke" text={dickeKurz(k.dicke_mm, 2) || LEER} einheit={dickenEinheit()} />
           <Kachel name="Flächengewicht" text={fmtWert(k.flaechengewicht.wert, 1)} einheit="kg/m²" vermerk={vermerke[0] || undefined} />
           <Kachel name="Wärmedurchlasswiderstand R" text={fmtWert(k.r.wert, 3)} einheit="m²K/W" vermerk={vermerke[1] || undefined} />
           <Kachel name="sd-Wert" text={fmtSpanne(k.sd.min, k.sd.max, 2)} einheit="m" vermerk={vermerke[2] || undefined} />
@@ -371,7 +372,7 @@ function AufbauMitte(p: { a: AufbauRecord }) {
                   </span>
                   <Chip punkt="bad">fehlt in der Bibliothek</Chip>
                   <span class="n">R {LEER}</span>
-                  <span class="n">{fmtWert(s.dicke_mm)} mm</span>
+                  <span class="n">{dickeKurz(s.dicke_mm, 4) || LEER} {dickenEinheit()}</span>
                 </div>
               );
             }
@@ -387,7 +388,7 @@ function AufbauMitte(p: { a: AufbauRecord }) {
                   <Chip>{VERLEGEART_NAME[m.verlegeart]}</Chip>
                 ) : null}
                 <span class="n">R {r == null ? LEER : fmtWert(r, 3)}</span>
-                <span class="n">{fmtWert(s.dicke_mm)} mm</span>
+                <span class="n">{dickeKurz(s.dicke_mm, 4) || LEER} {dickenEinheit()}</span>
               </button>
             );
           })}

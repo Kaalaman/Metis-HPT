@@ -102,7 +102,7 @@ export function GeschossWahl(p: { /** false = nur umschalten, nicht verwalten. *
           <ZahlFeld
             label="Raumhöhe"
             wert={d.hoehe_cm}
-            einheit="cm"
+            groesse="laenge"
             min={1}
             max={2000}
             onCommit={(n) => n != null && geschossAendern(aktuell.id, { hoehe_cm: n })}

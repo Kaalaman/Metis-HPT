@@ -21,6 +21,7 @@ import { ladeBibliothek, MaterialAuswahl, materialVon, zeigeMaterial } from "../
 import { aendere, auswahlInst, dupliziere, gewerk, instImGeschoss, loesche, raumFlaechen, raumName, setzeWerkzeug, wz } from "./daten.ts";
 import { artName, artVonElement, elementName, fmtZahl, fuegeSenkrechtEin, LEER, normWinkel, setzeAlleHoehen, setzeHoehe } from "./logik.ts";
 import { wandVielecke } from "./unterlage.tsx";
+import { laengeText } from "../../ui/einheit.ts";
 
 type PunktEl = Extract<InstElement, { type: typeof INST_PUNKT }>;
 type LeitungEl = Extract<InstElement, { type: typeof INST_LEITUNG }>;
@@ -37,7 +38,15 @@ function KatalogFelder(p: { felder: readonly Feld[]; werte: Eigenschaften; onCha
       {p.felder.map((f) => {
         const v = p.werte[f.key] ?? null;
         if (f.art === "zahl") {
-          return <ZahlFeld key={f.key} label={f.name} wert={typeof v === "number" ? v : null} einheit={f.einheit} leerErlaubt onCommit={(n) => setze(f.key, n)} />;
+          return <ZahlFeld
+              key={f.key}
+              label={f.name}
+              wert={typeof v === "number" ? v : null}
+              einheit={f.einheit}
+              groesse={f.einheit === "cm" ? "laenge" : undefined}
+              leerErlaubt
+              onCommit={(n) => setze(f.key, n)}
+            />;
         }
         if (f.art === "auswahl") {
           const optionen: Option[] = [["", LEER], ...(f.optionen ?? []).map((o) => [o, o] as const)];
@@ -143,7 +152,7 @@ function PunktEigenschaften(p: { el: PunktEl }) {
           ↻ 90°
         </Knopf>
       </Reihe>
-      <ZahlFeld label="Montagehöhe" wert={d.hoehe_cm ?? null} einheit="cm" leerErlaubt min={0} onCommit={(n) => setze({ hoehe_cm: n })} />
+      <ZahlFeld label="Montagehöhe" wert={d.hoehe_cm ?? null} groesse="laenge" leerErlaubt min={0} onCommit={(n) => setze({ hoehe_cm: n })} />
       <F label="Kreis" value={d.kreis ?? ""} maxLength={60} onCommit={(t) => setze({ kreis: textOderNull(t) })} />
       <KatalogFelder felder={artVonElement(el)?.felder ?? []} werte={d.eigenschaften} onChange={(eigenschaften) => setze({ eigenschaften })} />
       <Kv name="Raum">{raumFest ?? raumLage ?? LEER}</Kv>
@@ -177,7 +186,7 @@ function LeitungHoehen(p: { el: LeitungEl }) {
       {d.punkte.map((_, i) => (
         <div class="inst-hoehe" key={`${i}:${d.punkte.length}`}>
           <span class="n">Punkt {i + 1}</span>
-          <ZahlEingabe wert={hoehen[i] ?? null} einheit="cm" leerErlaubt min={0} onCommit={(n) => setze(setzeHoehe(d, i, n), "Höhe ändern")} />
+          <ZahlEingabe wert={hoehen[i] ?? null} groesse="laenge" leerErlaubt min={0} onCommit={(n) => setze(setzeHoehe(d, i, n), "Höhe ändern")} />
           <Knopf klein title="Senkrechtes Stück an diesem Punkt einfügen" onClick={() => setze(fuegeSenkrechtEin(d, i, hoehen[i] ?? null), "Senkrechtes Stück einfügen")}>
             + senkrecht
           </Knopf>
@@ -189,7 +198,7 @@ function LeitungHoehen(p: { el: LeitungEl }) {
         </Knopf>
         {decke != null ? (
           <Knopf klein onClick={() => setze(setzeAlleHoehen(d, decke), "Alle Höhen: Decke")}>
-            Alle an Decke ({fmtZahl(decke, 0)} cm)
+            Alle an Decke ({laengeText(decke, 0)})
           </Knopf>
         ) : null}
         <Knopf klein onClick={() => setze(setzeAlleHoehen(d, null), "Höhen leeren")}>
@@ -215,7 +224,7 @@ function LeitungEigenschaften(p: { el: LeitungEl }) {
       <F label="Verlegung" value={d.verlegung ?? ""} maxLength={80} onCommit={(t) => setze({ verlegung: textOderNull(t) })} />
       <F label="Kreis" value={d.kreis ?? ""} maxLength={60} onCommit={(t) => setze({ kreis: textOderNull(t) })} />
       <LeitungHoehen el={el} />
-      <ZahlFeld label="Zusätzlich senkrecht" wert={d.senkrecht_cm ?? null} einheit="cm" leerErlaubt min={0} onCommit={(n) => setze({ senkrecht_cm: n })} />
+      <ZahlFeld label="Zusätzlich senkrecht" wert={d.senkrecht_cm ?? null} groesse="laenge" leerErlaubt min={0} onCommit={(n) => setze({ senkrecht_cm: n })} />
       <ZahlFeld label="Zuschlag" wert={d.zuschlag_prozent ?? null} einheit="%" leerErlaubt min={0} onCommit={(n) => setze({ zuschlag_prozent: n })} />
       <KatalogFelder felder={artVonElement(el)?.felder ?? []} werte={d.eigenschaften} onChange={(eigenschaften) => setze({ eigenschaften })} />
       <MaterialFeld el={el} />
@@ -261,8 +270,8 @@ function HeizkreisEigenschaften(p: { el: HeizkreisEl }) {
   return (
     <P art={artName(el)} titel={elementName(el)} aktionen={<Aktionen el={el} />}>
       <F label="Name" value={d.name} maxLength={80} onCommit={(t) => setze({ name: t.trim() }, "Umbenennen")} />
-      <ZahlFeld label="Verlegeabstand" wert={d.verlegeabstand_cm} einheit="cm" leerErlaubt min={0.1} onCommit={(n) => setze({ verlegeabstand_cm: n })} />
-      <ZahlFeld label="Randabstand" wert={d.randabstand_cm} einheit="cm" leerErlaubt min={0} onCommit={(n) => setze({ randabstand_cm: n })} />
+      <ZahlFeld label="Verlegeabstand" wert={d.verlegeabstand_cm} groesse="laenge" leerErlaubt min={0.1} onCommit={(n) => setze({ verlegeabstand_cm: n })} />
+      <ZahlFeld label="Randabstand" wert={d.randabstand_cm} groesse="laenge" leerErlaubt min={0} onCommit={(n) => setze({ randabstand_cm: n })} />
       <Sel label="Muster" optionen={MUSTER} wert={d.muster} onChange={(muster) => setze({ muster })} />
       {/* Der Winkel richtet nur die Bahnen des Mäanders aus; bei der Schnecke hat er keine Wirkung. */}
       {d.muster === "schnecke" ? null : (

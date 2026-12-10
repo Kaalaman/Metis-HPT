@@ -23,6 +23,7 @@ import {
 } from "./editor.ts";
 import { MERK_3D } from "./mitte.tsx";
 import { andereGeschosseZeigen } from "./szene.ts";
+import { laengeText } from "../../ui/einheit.ts";
 
 const BEZUG: readonly (readonly [WandBezug, string])[] = [
   ["innen", "Innenkante"],
@@ -54,7 +55,7 @@ function WerkzeugVorgaben() {
         <ZahlFeld
           label="Dicke"
           wert={wandDicke.value}
-          einheit="cm"
+          groesse="laenge"
           min={1}
           max={200}
           leerErlaubt
@@ -63,14 +64,14 @@ function WerkzeugVorgaben() {
         <ZahlFeld
           label="Höhe"
           wert={v.wand.hoehe_cm}
-          einheit="cm"
+          groesse="laenge"
           min={1}
           max={2000}
           leerErlaubt
           onCommit={(n) => setzeVorgaben({ wand: { ...v.wand, hoehe_cm: n } })}
         />
         <Klein>
-          Dicke leer = Vorgabe für {v.wand.art === "aussen" ? "Außenwände" : "Innenwände"} aus den Einstellungen ({werte.value[v.wand.art === "aussen" ? "wand_aussen_cm" : "wand_innen_cm"]} cm).
+          Dicke leer = Vorgabe für {v.wand.art === "aussen" ? "Außenwände" : "Innenwände"} aus den Einstellungen ({laengeText(werte.value[v.wand.art === "aussen" ? "wand_aussen_cm" : "wand_innen_cm"], 1)}).
         </Klein>
         <Klein>Höhe leer = Raumhöhe des Geschosses. Körper liegt {wandSeite.value === 1 ? "rechts" : "links"} der Zeichenrichtung, bis die Kette eine Ecke hat; die Leertaste kehrt um.</Klein>
       </>
@@ -78,16 +79,16 @@ function WerkzeugVorgaben() {
   } else if (w === "tuer") {
     felder = (
       <>
-        <ZahlFeld label="Breite" wert={v.tuer.breite_cm} einheit="cm" min={10} max={1000} onCommit={(n) => n != null && setzeVorgaben({ tuer: { ...v.tuer, breite_cm: n } })} />
-        <ZahlFeld label="Höhe" wert={v.tuer.hoehe_cm} einheit="cm" min={10} max={1000} onCommit={(n) => n != null && setzeVorgaben({ tuer: { ...v.tuer, hoehe_cm: n } })} />
+        <ZahlFeld label="Breite" wert={v.tuer.breite_cm} groesse="laenge" min={10} max={1000} onCommit={(n) => n != null && setzeVorgaben({ tuer: { ...v.tuer, breite_cm: n } })} />
+        <ZahlFeld label="Höhe" wert={v.tuer.hoehe_cm} groesse="laenge" min={10} max={1000} onCommit={(n) => n != null && setzeVorgaben({ tuer: { ...v.tuer, hoehe_cm: n } })} />
       </>
     );
   } else if (w === "fenster") {
     felder = (
       <>
-        <ZahlFeld label="Breite" wert={v.fenster.breite_cm} einheit="cm" min={10} max={2000} onCommit={(n) => n != null && setzeVorgaben({ fenster: { ...v.fenster, breite_cm: n } })} />
-        <ZahlFeld label="Höhe" wert={v.fenster.hoehe_cm} einheit="cm" min={10} max={1000} onCommit={(n) => n != null && setzeVorgaben({ fenster: { ...v.fenster, hoehe_cm: n } })} />
-        <ZahlFeld label="Brüstung" wert={v.fenster.bruestung_cm} einheit="cm" min={0} max={1000} onCommit={(n) => n != null && setzeVorgaben({ fenster: { ...v.fenster, bruestung_cm: n } })} />
+        <ZahlFeld label="Breite" wert={v.fenster.breite_cm} groesse="laenge" min={10} max={2000} onCommit={(n) => n != null && setzeVorgaben({ fenster: { ...v.fenster, breite_cm: n } })} />
+        <ZahlFeld label="Höhe" wert={v.fenster.hoehe_cm} groesse="laenge" min={10} max={1000} onCommit={(n) => n != null && setzeVorgaben({ fenster: { ...v.fenster, hoehe_cm: n } })} />
+        <ZahlFeld label="Brüstung" wert={v.fenster.bruestung_cm} groesse="laenge" min={0} max={1000} onCommit={(n) => n != null && setzeVorgaben({ fenster: { ...v.fenster, bruestung_cm: n } })} />
       </>
     );
   } else if (istObjektWerkzeug(w)) {
@@ -96,15 +97,15 @@ function WerkzeugVorgaben() {
     felder = (
       <>
         <F label="Name" value={o.name} maxLength={60} onCommit={(t) => setze({ name: t.trim() })} />
-        <ZahlFeld label="Breite" wert={o.breite_cm} einheit="cm" min={1} max={5000} onCommit={(n) => n != null && setze({ breite_cm: n })} />
-        <ZahlFeld label="Tiefe" wert={o.tiefe_cm} einheit="cm" min={1} max={5000} onCommit={(n) => n != null && setze({ tiefe_cm: n })} />
+        <ZahlFeld label="Breite" wert={o.breite_cm} groesse="laenge" min={1} max={5000} onCommit={(n) => n != null && setze({ breite_cm: n })} />
+        <ZahlFeld label="Tiefe" wert={o.tiefe_cm} groesse="laenge" min={1} max={5000} onCommit={(n) => n != null && setze({ tiefe_cm: n })} />
       </>
     );
   } else if (w === "auswahl" || w === "hilfslinie" || w === "mass") {
     const e = zeichnen.value;
     felder = (
       <>
-        <ZahlFeld label="Raster" wert={e.raster_cm} einheit="cm" min={0.1} max={1000} onCommit={(n) => n != null && setzeZeichnen({ raster_cm: n })} />
+        <ZahlFeld label="Raster" wert={e.raster_cm} groesse="laenge" min={0.1} max={1000} onCommit={(n) => n != null && setzeZeichnen({ raster_cm: n })} />
         <ZahlFeld label="Winkelfang" wert={e.winkelfang_grad} einheit="°" min={0.1} max={90} onCommit={(n) => n != null && setzeZeichnen({ winkelfang_grad: n })} />
       </>
     );

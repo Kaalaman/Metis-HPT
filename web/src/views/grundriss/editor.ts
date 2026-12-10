@@ -71,6 +71,7 @@ import { skizzenBox } from "./kamera.ts";
 import { versatzAus } from "./masslage.ts";
 import { ketteAktiv, kettenPunkte, kettenStart, ketteUmkehren, LEERE_KETTE, setzePunkt, vorschauSeite, type Kette, type KettenPunkt } from "./wandwerkzeug.ts";
 import { erzeugeAnsicht, tipptInFeld, zeigeAlles, type ZeigerInfo } from "./Zeichenflaeche.tsx";
+import { einheitFuer } from "../../ui/einheit.ts";
 
 // ---------------------------------------------------------------- Werkzeuge und Vorgaben
 
@@ -227,7 +228,7 @@ export const wandZiel = computed<WandZiel | null>(() => {
   const fang = fange(z.modell, fangKontext(s, start ?? undefined), fangOptionen(z.alt));
   const e = eingabe.value;
   const getippt = start !== null && !eingabeLeer(e);
-  const punkt = start && getippt ? zielAusEingabe(start, fang.punkt, e) : fang.punkt;
+  const punkt = start && getippt ? zielAusEingabe(start, fang.punkt, e, einheitFuer("laenge").faktor) : fang.punkt;
   const d = start ? sub(punkt, start) : { x: 0, y: 0 };
   return {
     start,
@@ -704,7 +705,7 @@ export function taste(ev: KeyboardEvent): void {
     const e = eingabe.peek();
     if (k === "Enter") {
       ev.preventDefault();
-      const werte = eingabeWerte(e);
+      const werte = eingabeWerte(e, einheitFuer("laenge").faktor);
       if (werte.laenge != null || (werte.winkel != null && wandZiel.peek() && wandZiel.peek()!.laenge > 0.5)) void setzeKettenPunkt();
       else beendeKette();
       return;

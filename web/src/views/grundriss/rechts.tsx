@@ -41,6 +41,11 @@ import { auswahl } from "../../state.ts";
 import * as sync from "../../sync.ts";
 import { F, Hinweis, Klein, Knopf, Kv, P, Reihe, Segment, Sel, ZahlFeld } from "../../ui/index.ts";
 import { fmt, fmtEingabe, parseZahl } from "../../ui/zahl.ts";
+import { einheitFuer, laengeKurz, laengenEinheit, laengeText } from "../../ui/einheit.ts";
+
+/** Längen in Klartexten (Bedingungen, Maße): in der eingestellten Einheit ohne überflüssige Nullen. */
+const laengeAnzeige = (cm: number): string => `${laengeKurz(cm, 2)} ${laengenEinheit()}`;
+import { ausAnzeige, inAnzeige, nachkommaFuer } from "../../werte.ts";
 import { BEDINGUNG_TEXT, bedingungsAngebote, MASS_TEXT, massAngebote } from "./angebote.ts";
 import { abgelehnt, fuehreAus, raeume, skizze, type AusfuehrOptionen, type RaumInfo } from "./daten.ts";
 import { fokusMass, legeMassAn, loescheAuswahl, raumAuswahl, waehle } from "./editor.ts";
@@ -73,9 +78,9 @@ function Abhaengige(p: { s: Sketch; ids: readonly string[] }) {
       {liste.map((el) => (
         <div key={el.id} class="gr-abh-zeile">
           <button type="button" class="li" onClick={() => waehle([el.id])} title="Auswählen">
-            <span class="t">{benenne(p.s, el.id)}</span>
+            <span class="t">{benenne(p.s, el.id, laengeAnzeige)}</span>
           </button>
-          <Knopf klein label={`${benenne(p.s, el.id)} löschen`} title="Löschen" onClick={() => tu("Bedingung löschen", loeschen(p.s, [el.id]), OHNE)}>
+          <Knopf klein label={`${benenne(p.s, el.id, laengeAnzeige)} löschen`} title="Löschen" onClick={() => tu("Bedingung löschen", loeschen(p.s, [el.id]), OHNE)}>
             ×
           </Knopf>
         </div>
@@ -116,8 +121,7 @@ function Angebote(p: { s: Sketch; ids: readonly string[] }) {
           <Reihe>
             {mas.map((a) => (
               <Knopf key={a.art} klein onClick={() => void legeMassAn(a.art, a.refs)} title="Legt ein Maß mit dem jetzigen Wert an; den Wert änderst du danach hier rechts.">
-                {a.text} {fmtEingabe(a.wert, 1)}
-                {a.art === "winkel" ? "°" : " cm"}
+                {a.text} {a.art === "winkel" ? `${fmtEingabe(a.wert, 1)}°` : `${laengeKurz(a.wert)} ${laengenEinheit()}`}
               </Knopf>
             ))}
           </Reihe>
@@ -151,16 +155,16 @@ function LiniePanel(p: { s: Sketch; l: LinieElement }) {
       {istWand ? (
         <F label="Name" value={w?.name ?? ""} maxLength={60} placeholder="ohne Namen" onCommit={(t) => tu("Wand benennen", linieAendern(s, id, { wand: { name: t.trim() || undefined } as Partial<NonNullable<typeof w>> }), OHNE)} />
       ) : null}
-      <ZahlFeld label="Länge" wert={lang} einheit="cm" min={0.1} max={100000} nachkomma={2} onCommit={(n) => n != null && setzeLaenge(n)} />
+      <ZahlFeld label="Länge" wert={lang} groesse="laenge" min={0.1} max={100000} nachkomma={2} onCommit={(n) => n != null && setzeLaenge(n)} />
       <Klein>{langMass ? "Die Länge ist durch ein Maß festgelegt; eine Eingabe ändert dieses Maß." : "Eine Eingabe legt ein Längenmaß an, das die Länge hält."}</Klein>
       <Kv name="Richtung">{fmt(linieWinkel(s, id) ?? 0, 1)}°</Kv>
       {istWand && w ? (
         <>
-          <ZahlFeld label="Dicke" wert={w.dicke_cm} einheit="cm" min={1} max={200} onCommit={(n) => n != null && tu("Wanddicke ändern", linieAendern(s, id, { wand: { dicke_cm: n } }), OHNE)} />
+          <ZahlFeld label="Dicke" wert={w.dicke_cm} groesse="laenge" min={1} max={200} onCommit={(n) => n != null && tu("Wanddicke ändern", linieAendern(s, id, { wand: { dicke_cm: n } }), OHNE)} />
           <ZahlFeld
             label="Höhe"
             wert={w.hoehe_cm}
-            einheit="cm"
+            groesse="laenge"
             min={1}
             max={2000}
             leerErlaubt
@@ -199,8 +203,8 @@ function PunktPanel(p: { s: Sketch; pt: PunktElement }) {
   const setze = (x: number, y: number) => tu("Punkt versetzen", punktVerschieben(s, id, x, y), { ziehen: [{ punktId: id, x, y }] });
   return (
     <P art="Punkt" titel="Punkt" aktionen={<Loeschen />}>
-      <ZahlFeld label="x" wert={pt.data.x} einheit="cm" nachkomma={2} onCommit={(n) => n != null && setze(n, pt.data.y)} />
-      <ZahlFeld label="y" wert={pt.data.y} einheit="cm" nachkomma={2} onCommit={(n) => n != null && setze(pt.data.x, n)} />
+      <ZahlFeld label="x" wert={pt.data.x} groesse="laenge" nachkomma={2} onCommit={(n) => n != null && setze(n, pt.data.y)} />
+      <ZahlFeld label="y" wert={pt.data.y} groesse="laenge" nachkomma={2} onCommit={(n) => n != null && setze(pt.data.x, n)} />
       <Klein>y zählt nach unten. Löschen entfernt auch die Linien an diesem Punkt.</Klein>
       <Angebote s={s} ids={[id]} />
       <Titel>Bedingungen und Maße</Titel>
@@ -238,7 +242,7 @@ function RaumPanel(p: { s: Sketch; r: RaumInfo }) {
       <div class="gr-abh">
         {r.wandIds.map((id) => (
           <button key={id} type="button" class="li" onClick={() => waehle([id])}>
-            <span class="t">{benenneGeometrie(s, id)}</span>
+            <span class="t">{benenneGeometrie(s, id, laengeAnzeige)}</span>
           </button>
         ))}
       </div>
@@ -275,17 +279,17 @@ function OeffnungPanel(p: { s: Sketch; o: OeffnungElement }) {
       <ZahlFeld
         label="Breite"
         wert={d.breite_cm}
-        einheit="cm"
+        groesse="laenge"
         min={1}
         max={5000}
         onCommit={(n) => n != null && tu("Breite ändern", oeffnungVerschieben(s, o.id, { breite_cm: n }), OHNE)}
       />
-      <ZahlFeld label="Höhe" wert={d.hoehe_cm} einheit="cm" min={1} max={2000} leerErlaubt onCommit={(n) => setze("Höhe ändern", { hoehe_cm: n })} />
-      <ZahlFeld label="Brüstung" wert={d.bruestung_cm} einheit="cm" min={0} max={2000} leerErlaubt onCommit={(n) => setze("Brüstung ändern", { bruestung_cm: n })} />
+      <ZahlFeld label="Höhe" wert={d.hoehe_cm} groesse="laenge" min={1} max={2000} leerErlaubt onCommit={(n) => setze("Höhe ändern", { hoehe_cm: n })} />
+      <ZahlFeld label="Brüstung" wert={d.bruestung_cm} groesse="laenge" min={0} max={2000} leerErlaubt onCommit={(n) => setze("Brüstung ändern", { bruestung_cm: n })} />
       <ZahlFeld
         label="Vom Wandanfang"
         wert={d.abstand_cm}
-        einheit="cm"
+        groesse="laenge"
         min={0}
         nachkomma={2}
         onCommit={(n) => n != null && tu("Öffnung verschieben", oeffnungVerschieben(s, o.id, { abstand_cm: n }), OHNE)}
@@ -293,7 +297,7 @@ function OeffnungPanel(p: { s: Sketch; o: OeffnungElement }) {
       <ZahlFeld
         label="Vom Wandende"
         wert={vomEnde}
-        einheit="cm"
+        groesse="laenge"
         min={0}
         nachkomma={2}
         onCommit={(n) => n != null && tu("Öffnung verschieben", oeffnungVerschieben(s, o.id, { abstand_cm: lang - d.breite_cm - n }), OHNE)}
@@ -308,9 +312,9 @@ function OeffnungPanel(p: { s: Sketch; o: OeffnungElement }) {
         wert={String(d.aufschlag) as "-1" | "0" | "1"}
         onChange={(a) => setze("Aufschlag ändern", { aufschlag: Number(a) as -1 | 0 | 1 })}
       />
-      <Kv name="Wand">{benenneGeometrie(s, d.wandId)}</Kv>
+      <Kv name="Wand">{benenneGeometrie(s, d.wandId, laengeAnzeige)}</Kv>
       <Klein>Abstände gelten entlang der gezeichneten Wandlinie bis zur Öffnungskante. Ändert sich die Wand, bleibt der Abstand vom Wandanfang.</Klein>
-      {d.breite_cm > lang + 1e-6 ? <Hinweis>Die Öffnung ist breiter als die Wand ({fmt(lang, 1)} cm).</Hinweis> : null}
+      {d.breite_cm > lang + 1e-6 ? <Hinweis>Die Öffnung ist breiter als die Wand ({laengeText(lang, 1)}).</Hinweis> : null}
     </P>
   );
 }
@@ -321,14 +325,14 @@ function ObjektPanel(p: { s: Sketch; o: ObjektElement }) {
   const { s, o } = p;
   const d = o.data;
   const setze = (name: string, teil: Partial<ObjektData>) => tu(name, [{ op: "put", id: o.id, type: OBJEKT, data: { ...d, ...teil } }], OHNE);
-  const wandOptionen: (readonly [string, string])[] = [["", "keine (Winkel absolut)"], ...waende(s).map((w) => [w.id, benenneGeometrie(s, w.id)] as const)];
+  const wandOptionen: (readonly [string, string])[] = [["", "keine (Winkel absolut)"], ...waende(s).map((w) => [w.id, benenneGeometrie(s, w.id, laengeAnzeige)] as const)];
   const artName = OBJEKT_ART.find(([k]) => k === d.art)?.[1] ?? "Objekt";
   return (
     <P art={artName} titel={d.name || artName} aktionen={<Loeschen />}>
       <F label="Name" value={d.name} maxLength={60} onCommit={(t) => setze("Objekt benennen", { name: t.trim() })} />
       <Sel label="Art" optionen={OBJEKT_ART} wert={d.art} onChange={(art) => setze("Art ändern", { art })} />
-      <ZahlFeld label="Breite" wert={d.breite_cm} einheit="cm" min={1} max={5000} onCommit={(n) => n != null && setze("Breite ändern", { breite_cm: n })} />
-      <ZahlFeld label="Tiefe" wert={d.tiefe_cm} einheit="cm" min={1} max={5000} onCommit={(n) => n != null && setze("Tiefe ändern", { tiefe_cm: n })} />
+      <ZahlFeld label="Breite" wert={d.breite_cm} groesse="laenge" min={1} max={5000} onCommit={(n) => n != null && setze("Breite ändern", { breite_cm: n })} />
+      <ZahlFeld label="Tiefe" wert={d.tiefe_cm} groesse="laenge" min={1} max={5000} onCommit={(n) => n != null && setze("Tiefe ändern", { tiefe_cm: n })} />
       <ZahlFeld label="Winkel" wert={d.winkel_grad} einheit="°" min={-360} max={360} nachkomma={2} onCommit={(n) => n != null && tu("Objekt drehen", objektDrehen(s, o.id, n), OHNE)} />
       <Sel label="Bezugswand" optionen={wandOptionen} wert={d.bezugWandId ?? ""} onChange={(id) => tu("Bezugswand ändern", objektBezugSetzen(s, o.id, id || undefined), OHNE)} />
       <Klein>
@@ -336,8 +340,8 @@ function ObjektPanel(p: { s: Sketch; o: ObjektElement }) {
           ? `Der Winkel zählt ab der Richtung dieser Wand; das Objekt dreht mit ihr mit. Im Plan: ${fmt(objektWinkelAbsolut(s, d), 1)}°.`
           : "0° = Breite waagrecht; positive Winkel drehen im Uhrzeigersinn."}
       </Klein>
-      <ZahlFeld label="Mitte x" wert={d.x} einheit="cm" nachkomma={2} onCommit={(n) => n != null && tu("Objekt verschieben", objektVerschieben(s, o.id, n, d.y), OHNE)} />
-      <ZahlFeld label="Mitte y" wert={d.y} einheit="cm" nachkomma={2} onCommit={(n) => n != null && tu("Objekt verschieben", objektVerschieben(s, o.id, d.x, n), OHNE)} />
+      <ZahlFeld label="Mitte x" wert={d.x} groesse="laenge" nachkomma={2} onCommit={(n) => n != null && tu("Objekt verschieben", objektVerschieben(s, o.id, n, d.y), OHNE)} />
+      <ZahlFeld label="Mitte y" wert={d.y} groesse="laenge" nachkomma={2} onCommit={(n) => n != null && tu("Objekt verschieben", objektVerschieben(s, o.id, d.x, n), OHNE)} />
     </P>
   );
 }
@@ -348,21 +352,25 @@ function MassPanel(p: { s: Sketch; m: MassElement }) {
   const { s, m } = p;
   const d = m.data;
   const ist = massIstwert(s, d);
-  const einheit = d.art === "winkel" ? "°" : "cm";
-  const wert = d.treibend ? d.wert : (ist ?? d.wert);
+  // Längen in der Einheit aus den Einstellungen; Winkel in Grad.
+  const u = d.art === "winkel" ? { einheit: "°", faktor: 1, stellen: 0 } : einheitFuer("laenge");
+  const einheit = u.einheit;
+  const wertModell = d.treibend ? d.wert : (ist ?? d.wert);
+  const wert = inAnzeige(wertModell, u);
   const fokus = fokusMass.value === m.id;
   return (
-    <P art="Maß" titel={`${MASS_TEXT[d.art]} ${fmtEingabe(wert, 2)} ${einheit}`} aktionen={<Loeschen />}>
+    <P art="Maß" titel={`${MASS_TEXT[d.art]} ${fmtEingabe(wert, nachkommaFuer(2, u))} ${einheit}`} aktionen={<Loeschen />}>
       <F
         key={m.id + (d.treibend ? "t" : "a")}
         label="Wert"
-        value={fmtEingabe(wert, 3)}
+        value={fmtEingabe(wert, nachkommaFuer(3, u))}
         einheit={einheit}
         zahl
         readOnly={!d.treibend}
         autoFocus={fokus && d.treibend}
         onCommit={(text) => {
-          const n = parseZahl(text);
+          const t = parseZahl(text);
+          const n = t == null ? null : ausAnzeige(t, u);
           if (n == null || (d.art !== "winkel" && n <= 0) || Math.abs(n) > 100000) return false;
           fokusMass.value = null;
           tu("Maß ändern", massAendern(s, m.id, { wert: n }));
@@ -387,7 +395,7 @@ function MassPanel(p: { s: Sketch; m: MassElement }) {
       <div class="gr-abh">
         {d.refs.map((id) => (
           <button key={id} type="button" class="li" onClick={() => waehle([id])}>
-            <span class="t">{benenneGeometrie(s, id)}</span>
+            <span class="t">{benenneGeometrie(s, id, laengeAnzeige)}</span>
           </button>
         ))}
       </div>
@@ -406,7 +414,7 @@ function BedingungPanel(p: { s: Sketch; b: BedingungElement }) {
       <div class="gr-abh">
         {b.data.refs.map((id) => (
           <button key={id} type="button" class="li" onClick={() => waehle([id])}>
-            <span class="t">{benenneGeometrie(s, id)}</span>
+            <span class="t">{benenneGeometrie(s, id, laengeAnzeige)}</span>
           </button>
         ))}
       </div>
@@ -463,7 +471,7 @@ export function Rechts() {
         {bekannt.map((id) => (
           <button key={id + n} type="button" class="li" onClick={() => waehle([id])}>
             <span class="t">
-              {s.oeffnungen.has(id) ? (s.oeffnungen.get(id)!.data.art === "tuer" ? "Tür" : "Fenster") : s.objekte.has(id) ? s.objekte.get(id)!.data.name || "Objekt" : benenne(s, id)}
+              {s.oeffnungen.has(id) ? (s.oeffnungen.get(id)!.data.art === "tuer" ? "Tür" : "Fenster") : s.objekte.has(id) ? s.objekte.get(id)!.data.name || "Objekt" : benenne(s, id, laengeAnzeige)}
             </span>
           </button>
         ))}

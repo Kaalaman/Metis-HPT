@@ -220,14 +220,18 @@ const MASS_NAME: Record<MassData["art"], string> = { laenge: "Länge", abstand: 
 
 const zahl = (v: number): string => String(Math.round(v * 100) / 100).replace(".", ",");
 
+/** Länge in cm als Text; Standard „620 cm“, die Oberfläche gibt die Einheit aus den Einstellungen mit. */
+export type LaengenText = (cm: number) => string;
+const cmText: LaengenText = (cm) => `${zahl(cm)} cm`;
+
 /** Punkt oder Linie in Klartext, z. B. „Wand Nord“, „Wand (620 cm)“, „Hilfslinie (300 cm)“, „Punkt (0 / 520)“. */
-export function benenneGeometrie(s: Sketch, id: string): string {
+export function benenneGeometrie(s: Sketch, id: string, laenge: LaengenText = cmText): string {
   const l = s.linien.get(id);
   if (l) {
     const art = l.data.art === "wand" ? "Wand" : "Hilfslinie";
     if (l.data.wand?.name) return `${art} ${l.data.wand.name}`;
     const e = linie(s, id);
-    return e ? `${art} (${zahl(abstand(e.a, e.b))} cm)` : art;
+    return e ? `${art} (${laenge(abstand(e.a, e.b))})` : art;
   }
   const p = s.punkte.get(id);
   if (p) return `Punkt (${zahl(p.data.x)} / ${zahl(p.data.y)})`;
@@ -235,13 +239,13 @@ export function benenneGeometrie(s: Sketch, id: string): string {
 }
 
 /** Bedingung oder Maß in Klartext, z. B. „Maß Länge 700 cm an Wand (620 cm)“ oder „Bedingung waagrecht an Wand Nord“. */
-export function benenne(s: Sketch, id: string): string {
+export function benenne(s: Sketch, id: string, laenge: LaengenText = cmText): string {
   const m = s.masse.get(id);
   if (m) {
-    const einheit = m.data.art === "winkel" ? "°" : " cm";
-    return `Maß ${MASS_NAME[m.data.art]} ${zahl(m.data.wert)}${einheit} an ${m.data.refs.map((r) => benenneGeometrie(s, r)).join(" und ")}`;
+    const wert = m.data.art === "winkel" ? `${zahl(m.data.wert)}°` : laenge(m.data.wert);
+    return `Maß ${MASS_NAME[m.data.art]} ${wert} an ${m.data.refs.map((r) => benenneGeometrie(s, r, laenge)).join(" und ")}`;
   }
   const b = s.bedingungen.get(id);
-  if (b) return `Bedingung ${BEDINGUNG_NAME[b.data.art]} an ${b.data.refs.map((r) => benenneGeometrie(s, r)).join(" und ")}`;
-  return benenneGeometrie(s, id);
+  if (b) return `Bedingung ${BEDINGUNG_NAME[b.data.art]} an ${b.data.refs.map((r) => benenneGeometrie(s, r, laenge)).join(" und ")}`;
+  return benenneGeometrie(s, id, laenge);
 }

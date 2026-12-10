@@ -76,8 +76,9 @@ Nach den ersten Tests ergänzt:
   denselben Tasten (Auswahl V, Hilfslinie H, Maß D; in der Fläche Aussparung A), Esc/Enter/Doppelklick/Rücktaste/Alt
   wie beim Wandzeichnen.
 - Einstellungen „Einheiten und Standardwerte“: Raumhöhe für neue Geschosse, Wanddicken für Außen- und Innenwände
-  (Wahl im Wandwerkzeug), Verschnitt-Vorgabe für Platten und übriges Material, Währungszeichen für Preise. Gemerkt je
-  Gerät (`web/src/werte.ts`). Die Einheiten für Längen (cm) und Schichtdicken (mm) sind noch fest.
+  (Wahl im Wandwerkzeug), Verschnitt-Vorgabe für Platten und übriges Material, Währungszeichen für Preise, Einheiten
+  für Längen (mm/cm/m) und Schichtdicken (mm/cm). Gemerkt je Gerät (`web/src/werte.ts`); das Modell bleibt in cm bzw. mm,
+  umgerechnet wird nur in der Oberfläche (Zahlenfelder mit `groesse`, Texte über `web/src/ui/einheit.ts`).
 - Installation in Wand und Decke: Leitungen tragen eine Höhe je Stützpunkt (gerechnet als Strecke im Raum,
   senkrechte Stücke an derselben Stelle), Senkrechte zu Symbolen mit Montagehöhe am Leitungsende werden ergänzt,
   Fang auf die Wandmitte, Hinweis bei Abschnitten frei im Raum; 3D zeigt die Leitungen auf ihrer Höhe.

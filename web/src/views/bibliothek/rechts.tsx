@@ -55,6 +55,7 @@ import {
   type BereichsFeld,
 } from "./logik.ts";
 import { RegelRechts } from "./verlegung.tsx";
+import { dickeKurz, dickenEinheit } from "../../ui/einheit.ts";
 
 /** Rechte Spalte der Bibliothek: Eigenschaften ändern. Jedes Feld speichert beim Verlassen oder mit Enter. */
 
@@ -382,10 +383,10 @@ function DickenVorschlaege(p: { dicken: readonly number[] | undefined; aktuell: 
   if (!p.dicken || p.dicken.length === 0) return null;
   return (
     <div class="bib-chips" role="group" aria-label="Lieferbare Dicken laut Bibliothek">
-      <span class="cap">Dicken laut Material:</span>
+      <span class="cap">Dicken laut Material ({dickenEinheit()}):</span>
       {p.dicken.map((d) => (
         <button key={d} type="button" class={"bib-chipknopf" + (d === p.aktuell ? " on" : "")} aria-pressed={d === p.aktuell} onClick={() => p.onWahl(d)}>
-          {fmtWert(d)}
+          {dickeKurz(d, 4)}
         </button>
       ))}
     </div>
@@ -425,7 +426,7 @@ function SchichtNeu(p: { onNeu: (s: Schicht) => void; onZu: () => void }) {
     <div class="bib-block">
       <span class="cap">Neue Schicht</span>
       <b class="bib-schichtname">{m.name}</b>
-      <ZahlFeld label="Dicke" wert={dicke} einheit="mm" leerErlaubt min={0.0001} nachkomma={4} onCommit={setze} />
+      <ZahlFeld label="Dicke" wert={dicke} groesse="dicke" leerErlaubt min={0.0001} nachkomma={4} onCommit={setze} />
       <DickenVorschlaege dicken={m.format?.dicken_mm} aktuell={dicke} onWahl={setze} />
       <Reihe>
         <Knopf klein art="pri" onClick={hinzu}>
@@ -674,7 +675,7 @@ function AufbauRechts(p: { a: AufbauRecord }) {
             <ZahlFeld
               label="Dicke"
               wert={s.dicke_mm}
-              einheit="mm"
+              groesse="dicke"
               min={0.0001}
               nachkomma={4}
               onCommit={(d) => {

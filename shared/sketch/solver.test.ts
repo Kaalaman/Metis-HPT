@@ -129,6 +129,8 @@ test("widersprüchliches Maß wird erkannt, benannt und nichts verändert", () =
   assert.ok(!r.konflikt.includes(v.mHoehe), "das Höhenmaß ist nicht beteiligt");
   // Klartext
   assert.match(benenne(vorlaeufig, m3.id), /^Maß Länge 700 cm an Wand \(620 cm\)$/);
+  // Mit Einheit aus den Einstellungen (hier Meter): Längen umgerechnet, Text sonst gleich.
+  assert.equal(benenne(vorlaeufig, m3.id, (cm) => `${String(cm / 100).replace(".", ",")} m`), "Maß Länge 7 m an Wand (6,2 m)");
   assert.match(r.meldung, /Widerspruch zwischen: .*Maß Länge 700 cm/);
   assert.match(r.meldung, /Nichts wurde verändert/);
   // Die gemeldeten Punktlagen sind die alten.

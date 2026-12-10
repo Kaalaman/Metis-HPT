@@ -1,5 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { ausAnzeige, inAnzeige, nachkommaFuer, type Groesse } from "../werte.ts";
+import { einheitFuer } from "./einheit.ts";
 import { fmtEingabe, parseZahl } from "./zahl.ts";
 
 /**
@@ -115,6 +117,28 @@ interface ZahlProps {
   nachkomma?: number;
   leerErlaubt?: boolean;
   id?: string;
+  /**
+   * Länge (Modell in cm) oder Schichtdicke (Modell in mm): Das Feld zeigt und liest dann in der
+   * Einheit aus den Einstellungen; `wert`, `min`, `max`, `nachkomma` und `onCommit` bleiben in der
+   * Modelleinheit. `einheit` wird dabei überschrieben.
+   */
+  groesse?: Groesse;
+}
+
+/** Felder mit `groesse` in die angezeigte Einheit umrechnen; sonst unverändert. */
+function inEinheit(p: ZahlProps): ZahlProps {
+  if (!p.groesse) return p;
+  const u = einheitFuer(p.groesse);
+  const an = (x: number | undefined) => (x == null ? undefined : inAnzeige(x, u));
+  return {
+    ...p,
+    wert: p.wert == null ? null : inAnzeige(p.wert, u),
+    einheit: u.einheit,
+    min: an(p.min),
+    max: an(p.max),
+    nachkomma: nachkommaFuer(p.nachkomma ?? 3, u),
+    onCommit: p.onCommit ? (n) => p.onCommit!(n == null ? null : ausAnzeige(n, u)) : undefined,
+  };
 }
 
 function zahlCommit(p: ZahlProps): (text: string) => boolean {
@@ -132,7 +156,8 @@ function zahlCommit(p: ZahlProps): (text: string) => boolean {
 }
 
 /** Nur das Zahlenfeld (.in). Deutsche Schreibweise, Eingabe mit Komma oder Punkt; Ungültiges wird verworfen. */
-export function ZahlEingabe(p: ZahlProps & { label?: string }) {
+export function ZahlEingabe(roh: ZahlProps & { label?: string }) {
+  const p = { ...inEinheit(roh), label: roh.label };
   return (
     <Eingabe
       id={p.id}

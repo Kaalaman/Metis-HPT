@@ -33,6 +33,7 @@ import { anzeigePunkte, AussparungEbene, aussparungHinweise, trefferVon, Zeichen
 import { Zeichenflaeche, type ZeigerInfo as ZfZeiger } from "../grundriss/Zeichenflaeche.tsx";
 import { effect } from "@preact/signals";
 import { zeichnen } from "../../state.ts";
+import { laengeText, laengeZahl } from "../../ui/einheit.ts";
 import {
   allesZeigen,
   ansicht,
@@ -110,7 +111,7 @@ function Hinweise(p: { texte: readonly string[] }) {
 
 function Kennleiste(p: { r: RaumInfo }) {
   const k = p.r.kennwerte;
-  const hoehe = k.hoeheMin_cm == null || k.hoeheMax_cm == null ? null : k.hoeheMin_cm === k.hoeheMax_cm ? z(k.hoeheMin_cm, 1, "cm") : `${z(k.hoeheMin_cm, 1)} – ${z(k.hoeheMax_cm, 1, "cm")}`;
+  const hoehe = k.hoeheMin_cm == null || k.hoeheMax_cm == null ? null : k.hoeheMin_cm === k.hoeheMax_cm ? laengeText(k.hoeheMin_cm, 1) : `${laengeZahl(k.hoeheMin_cm, 1)} – ${laengeText(k.hoeheMax_cm, 1)}`;
   return (
     <div class="strip">
       <Wert name="Bodenfläche">{z(k.bodenflaeche_m2, 2, "m²")}</Wert>
@@ -353,18 +354,18 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
   return (
     <Karte pfad={pfad} rechts={kopf}>
       <div class="strip">
-        <Wert name="Maß">{`${z(b, 1)} × ${z(h, 1)} cm`}</Wert>
+        <Wert name="Maß">{`${laengeZahl(b, 1)} × ${laengeText(h, 1)}`}</Wert>
         <Wert name="Brutto">{z(f.brutto_m2, 2, "m²")}</Wert>
         <Wert name="Netto">{z(f.netto_m2, 2, "m²")}</Wert>
         <Wert name="Aussparungen">{String(f.aussparungen.length)}</Wert>
         {d.art === "decke" && d.neigung_grad > 0 ? (
           <>
             <Wert name="Neigung">{z(d.neigung_grad, 1, "°")}</Wert>
-            <Wert name="schräge Länge">{z(d.schraegeLaenge_cm, 1, "cm")}</Wert>
+            <Wert name="schräge Länge">{laengeText(d.schraegeLaenge_cm, 1)}</Wert>
           </>
         ) : null}
         {d.art === "wand" && d.hoeheLinks_cm !== d.hoeheRechts_cm ? (
-          <Wert name="Höhe links / rechts">{`${z(d.hoeheLinks_cm, 1)} / ${z(d.hoeheRechts_cm, 1)} cm`}</Wert>
+          <Wert name="Höhe links / rechts">{`${laengeZahl(d.hoeheLinks_cm, 1)} / ${laengeText(d.hoeheRechts_cm, 1)}`}</Wert>
         ) : null}
         {re?.art === "platten" && !re.grund ? (
           <>
@@ -451,7 +452,7 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
                 <line class={"rm-hilfslinie" + (edit && wahl === id ? " on" : "")} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
                 {edit ? (
                   <line class="rm-linie-hit" data-aus={id} x1={a.x} y1={a.y} x2={b.x} y2={b.y}>
-                    <title>{`Hilfslinie ${z(Math.hypot(b.x - a.x, b.y - a.y), 1, "cm")}: anklicken, ziehen verschiebt`}</title>
+                    <title>{`Hilfslinie ${laengeText(Math.hypot(b.x - a.x, b.y - a.y), 1)}: anklicken, ziehen verschiebt`}</title>
                   </line>
                 ) : null}
               </g>
@@ -469,10 +470,10 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
           {edit ? null : (
             <>
               <text class="rm-lbl2" style={{ fontSize: `${fs}px` }} x={b / 2} y={h + fs * 1.5} text-anchor="middle">
-                {z(b, 1, "cm")}
+                {laengeText(b, 1)}
               </text>
               <text class="rm-lbl2" style={{ fontSize: `${fs}px` }} x={-fs * 0.6} y={h / 2} text-anchor="middle" transform={`rotate(-90 ${-fs * 0.6} ${h / 2})`}>
-                {z(h, 1, "cm")}
+                {laengeText(h, 1)}
               </text>
             </>
           )}

@@ -5,6 +5,7 @@ import { fmt, Klein, Knopf, Kv, P, ZahlFeld } from "../../ui/index.ts";
 import { aendereAuswahl, exportiere, exportMoeglich, gewaehlteZeile } from "./daten.ts";
 import { HERKUNFT_TEXT, ohneKostenText, plattenKennzeichen, setzeVerschnitt, VERSCHNITT_QUELLE_TEXT } from "./logik.ts";
 import { materialVon, zeigeMaterial } from "./quelle.ts";
+import { dickenEinheit, dickeText, dickeZahl } from "../../ui/einheit.ts";
 
 /** Rechte Spalte: Details zum angeklickten Material – woher jede Menge kommt, wo es liegt, Hinweise. */
 
@@ -65,7 +66,7 @@ export function Rechts() {
       }
     >
       <Kv name="Verlegeart">{m.verlegeart ? VERLEGEART_NAME[m.verlegeart] : "nicht festgelegt"}</Kv>
-      <Kv name="Schichtdicken">{m.dicken_mm.map((d) => fmt(d, 1)).join(" / ")} mm</Kv>
+      <Kv name="Schichtdicken">{m.dicken_mm.map((d) => dickeZahl(d, 1)).join(" / ")} {dickenEinheit()}</Kv>
       <Kv name="Fläche netto">{fmt(m.netto_m2, 2)} m²</Kv>
       <Kv name="Fläche mit Verschnitt">{fmt(m.brutto_m2, 2)} m²</Kv>
       <Kv name="Volumen netto">{fmt(m.volumen_m3, 3)} m³</Kv>
@@ -159,7 +160,7 @@ export function Rechts() {
               {p.raumName} · {p.flaechenName || ART_NAME[p.art] || p.art}
             </b>
             <span class="cap">
-              Schicht {p.schichtIndex + 1}, {fmt(p.dicke_mm, 1)} mm · {fmt(p.netto_m2, 2)} m² · {fmt(p.volumen_m3, 3)} m³
+              Schicht {p.schichtIndex + 1}, {dickeText(p.dicke_mm, 1)} · {fmt(p.netto_m2, 2)} m² · {fmt(p.volumen_m3, 3)} m³
               {p.ausVerlegeplan ? " · aus Verlegeplan" : ""}
             </span>
           </div>

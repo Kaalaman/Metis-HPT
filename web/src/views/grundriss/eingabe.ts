@@ -27,10 +27,13 @@ function zahl(text: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/** Getippte Werte als Zahlen; null = nicht (gültig) getippt. Eine Länge ≤ 0 gilt als nicht getippt. */
-export function eingabeWerte(e: MassEingabe): { laenge: number | null; winkel: number | null } {
+/**
+ * Getippte Werte als Zahlen; null = nicht (gültig) getippt. Eine Länge ≤ 0 gilt als nicht getippt.
+ * Die Länge wird in der angezeigten Einheit getippt; `cmJe` (cm je Einheit, 100 bei Metern) rechnet sie in cm um.
+ */
+export function eingabeWerte(e: MassEingabe, cmJe = 1): { laenge: number | null; winkel: number | null } {
   const l = zahl(e.laenge);
-  return { laenge: l != null && l > 0 ? l : null, winkel: zahl(e.winkel) };
+  return { laenge: l != null && l > 0 ? Math.round(l * cmJe * 1e9) / 1e9 : null, winkel: zahl(e.winkel) };
 }
 
 /**
@@ -61,8 +64,8 @@ export function eingabeTaste(e: MassEingabe, taste: string): MassEingabe | null 
  * Zielpunkt aus Startpunkt, (gefangenem) Cursor und Eingabe: getippte Werte
  * gelten exakt, nicht getippte kommen vom Cursor.
  */
-export function zielAusEingabe(start: Vec, cursor: Vec, e: MassEingabe): Vec {
-  const w = eingabeWerte(e);
+export function zielAusEingabe(start: Vec, cursor: Vec, e: MassEingabe, cmJe = 1): Vec {
+  const w = eingabeWerte(e, cmJe);
   if (w.laenge == null && w.winkel == null) return cursor;
   const d = sub(cursor, start);
   const winkel = w.winkel ?? (abstand(cursor, start) < 1e-9 ? 0 : richtungGrad(d));

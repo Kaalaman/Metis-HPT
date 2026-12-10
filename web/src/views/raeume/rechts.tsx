@@ -5,6 +5,7 @@ import { VERBAENDE, VERBAND_NAME, type Verband } from "../../../../shared/verleg
 import { berechneBahn, berechneSchuettung } from "../../../../shared/verlegeplan/schuettung.ts";
 import { HOEHE_HERKUNFT_NAME, type FlaecheInfo, type RaumInfo, type VerlegeRechnung } from "../../modell/raumdaten.ts";
 import { F, Hinweis, Klein, Knopf, Kv, P, Reihe, Segment, Sel, ZahlFeld, toast } from "../../ui/index.ts";
+import { dickeText, laengenEinheit, laengeText, laengeZahl } from "../../ui/einheit.ts";
 import { AufbauAuswahl, BauphysikKurz, bibliothekStand, materialVon, zeigeAufbau, zeigeMaterial } from "../bibliothek/index.tsx";
 import { fehlVermerk, kennzahlenAnzeige } from "../bibliothek/logik.ts";
 import {
@@ -127,7 +128,7 @@ function RaumEigenschaften(p: { r: RaumInfo }) {
   const profil = r.daten?.data.deckenprofil ?? null;
   const eigeneHoehe = r.daten?.data.hoehe_cm ?? null;
   const kante = bezugsKante(r, profil);
-  const kantenName = (i: number): string => `${r.kanten[i]?.wandName ?? `Wand ${i + 1}`} (${z(r.kanten[i]?.laenge_cm, 1, "cm")})`;
+  const kantenName = (i: number): string => `${r.kanten[i]?.wandName ?? `Wand ${i + 1}`} (${laengeText(r.kanten[i]?.laenge_cm, 1)})`;
 
   const schraeg = (): void => {
     if (r.hoehe_cm == null) {
@@ -142,12 +143,12 @@ function RaumEigenschaften(p: { r: RaumInfo }) {
     <P art="Raum" titel={r.name}>
       <F label="Name" value={r.benannt ? r.name : ""} placeholder={r.name} maxLength={60} onCommit={(t) => (t.trim() ? setzeRaumName(r, t) : false)} />
       <RaumPruefmarke r={r} />
-      <ZahlFeld label="Raumhöhe" wert={eigeneHoehe} einheit="cm" min={1} max={2000} leerErlaubt onCommit={(n) => setzeRaumHoehe(r, n)} />
+      <ZahlFeld label="Raumhöhe" wert={eigeneHoehe} groesse="laenge" min={1} max={2000} leerErlaubt onCommit={(n) => setzeRaumHoehe(r, n)} />
       <Klein>
         {eigeneHoehe != null
-          ? `Eigene Höhe dieses Raums. Leer lassen = Höhe des Geschosses (${z(r.geschosshoehe_cm, 1, "cm")}).`
+          ? `Eigene Höhe dieses Raums. Leer lassen = Höhe des Geschosses (${laengeText(r.geschosshoehe_cm, 1)}).`
           : r.geschosshoehe_cm != null
-            ? `Leer = Höhe des Geschosses: ${z(r.geschosshoehe_cm, 1, "cm")}.`
+            ? `Leer = Höhe des Geschosses: ${laengeText(r.geschosshoehe_cm, 1)}.`
             : "Im Geschoss ist keine Höhe hinterlegt – bitte hier eingeben."}
         {profil ? " Mit Dachschräge gelten die Höhen des Deckenprofils." : ""}
       </Klein>
@@ -186,7 +187,7 @@ function RaumEigenschaften(p: { r: RaumInfo }) {
                   <ZahlFeld
                     label={zwei ? "Abstand gegenüber" : `Abstand ${i + 1}`}
                     wert={pt.abstand_cm}
-                    einheit="cm"
+                    groesse="laenge"
                     min={0.1}
                     onCommit={(n) => n != null && setzeDeckenprofil(r, profilMitPunkt(profil, i, { abstand_cm: n }))}
                   />
@@ -194,7 +195,7 @@ function RaumEigenschaften(p: { r: RaumInfo }) {
                 <ZahlFeld
                   label={i === 0 ? "Höhe an der Bezugswand" : zwei ? "Höhe gegenüber" : `Höhe ${i + 1}`}
                   wert={pt.hoehe_cm}
-                  einheit="cm"
+                  groesse="laenge"
                   min={0}
                   max={5000}
                   onCommit={(n) => n != null && setzeDeckenprofil(r, profilMitPunkt(profil, i, { hoehe_cm: n }))}
@@ -218,11 +219,11 @@ function RaumEigenschaften(p: { r: RaumInfo }) {
           {k.decken.map((d) => (
             <div key={d.key} class="rm-block">
               <Kv name={`${d.name}: Dachneigung`}>{z(d.neigung_grad, 1, "°")}</Kv>
-              <Kv name={`${d.name}: schräge Länge`}>{z(d.schraegeLaenge_cm, 1, "cm")}</Kv>
+              <Kv name={`${d.name}: schräge Länge`}>{laengeText(d.schraegeLaenge_cm, 1)}</Kv>
               <Kv name={`${d.name}: Fläche`}>{z(d.flaeche_m2, 2, "m²")}</Kv>
             </div>
           ))}
-          {k.eckhoehen_cm ? <Kv name="Höhe an den Ecken">{k.eckhoehen_cm.map((h) => z(h, 1)).join(" · ")} cm</Kv> : null}
+          {k.eckhoehen_cm ? <Kv name="Höhe an den Ecken">{k.eckhoehen_cm.map((h) => laengeZahl(h, 1)).join(" · ")} {laengenEinheit()}</Kv> : null}
         </>
       ) : null}
 
@@ -282,10 +283,10 @@ function AussparungNeu(p: { f: FlaecheInfo }) {
   return (
     <div class="rm-block">
       <F label="Name" value={name} placeholder="z. B. Kamin" maxLength={40} onCommit={(t) => setName(t)} />
-      <ZahlFeld label="Abstand links" wert={links} einheit="cm" leerErlaubt onCommit={setLinks} />
-      <ZahlFeld label={wand ? "Unterkante über Boden" : "Abstand oben"} wert={lage} einheit="cm" leerErlaubt onCommit={setLage} />
-      <ZahlFeld label="Breite" wert={breite} einheit="cm" min={0.1} leerErlaubt onCommit={setBreite} />
-      <ZahlFeld label={wand ? "Höhe" : "Tiefe"} wert={hoehe} einheit="cm" min={0.1} leerErlaubt onCommit={setHoehe} />
+      <ZahlFeld label="Abstand links" wert={links} groesse="laenge" leerErlaubt onCommit={setLinks} />
+      <ZahlFeld label={wand ? "Unterkante über Boden" : "Abstand oben"} wert={lage} groesse="laenge" leerErlaubt onCommit={setLage} />
+      <ZahlFeld label="Breite" wert={breite} groesse="laenge" min={0.1} leerErlaubt onCommit={setBreite} />
+      <ZahlFeld label={wand ? "Höhe" : "Tiefe"} wert={hoehe} groesse="laenge" min={0.1} leerErlaubt onCommit={setHoehe} />
       <Reihe>
         <Knopf klein onClick={anlegen}>
           Rechteck anlegen
@@ -313,7 +314,7 @@ function HilfslinieBearbeiten(p: { a: AussparungData }) {
       <h3 class="rm-h">Hilfslinie</h3>
       <Klein>Nur zum Messen und Fangen; sie geht in keine Rechnung ein. Endpunkte ziehen, die Linie in der Mitte ziehen verschiebt sie.</Klein>
       <div data-fokus="linie">
-        <ZahlFeld label="Länge" wert={runde2(l)} einheit="cm" min={0.1} nachkomma={2} onCommit={(x) => (x != null ? setzeLinienLaenge(x) : undefined)} />
+        <ZahlFeld label="Länge" wert={runde2(l)} groesse="laenge" min={0.1} nachkomma={2} onCommit={(x) => (x != null ? setzeLinienLaenge(x) : undefined)} />
       </div>
       <Kv name="Winkel">{z(grad, 1, "°")}</Kv>
       <Reihe>
@@ -348,7 +349,7 @@ function Diagonalen(p: { a: AussparungData }) {
         const m = massZuDiagonale(a, i, j);
         return (
           <div key={`${i}-${j}`} class="rm-kante" data-fokus={`diag:${i}-${j}`}>
-            <ZahlFeld label={`Ecke ${i + 1} → ${j + 1}`} wert={runde2(l)} einheit="cm" min={0.1} nachkomma={2} onCommit={(x) => (x != null ? setzeDiagonale(i, j, x) : undefined)} />
+            <ZahlFeld label={`Ecke ${i + 1} → ${j + 1}`} wert={runde2(l)} groesse="laenge" min={0.1} nachkomma={2} onCommit={(x) => (x != null ? setzeDiagonale(i, j, x) : undefined)} />
             <div class="rm-zusatz">
               {m ? (
                 <>
@@ -438,7 +439,7 @@ function AussparungBearbeiten(p: { f: FlaecheInfo; a: AussparungData }) {
         const b = richtungVon(a, i);
         return (
           <div key={i} class="rm-kante" data-fokus={`kante:${i}`}>
-            <ZahlFeld label={`Kante ${i + 1} (Ecke ${i + 1} → ${((i + 1) % n) + 1})`} wert={l == null ? null : runde2(l)} einheit="cm" min={0.1} nachkomma={2} onCommit={(w) => (w != null ? setzeLaenge(i, w) : undefined)} />
+            <ZahlFeld label={`Kante ${i + 1} (Ecke ${i + 1} → ${((i + 1) % n) + 1})`} wert={l == null ? null : runde2(l)} groesse="laenge" min={0.1} nachkomma={2} onCommit={(w) => (w != null ? setzeLaenge(i, w) : undefined)} />
             <div class="rm-zusatz">
               {m ? (
                 <>
@@ -487,7 +488,7 @@ function AussparungBearbeiten(p: { f: FlaecheInfo; a: AussparungData }) {
             const ist = randAbstand(eckPunkt, rand, r);
             return (
               <div key={rand} class="rm-kante" data-fokus={`abstand:${rand}`}>
-                <ZahlFeld label={label} wert={runde2(ist)} einheit="cm" nachkomma={2} onCommit={(w) => (w != null ? setzeAbstand(ecke, rand, w) : undefined)} />
+                <ZahlFeld label={label} wert={runde2(ist)} groesse="laenge" nachkomma={2} onCommit={(w) => (w != null ? setzeAbstand(ecke, rand, w) : undefined)} />
                 <div class="rm-zusatz">
                   {m ? (
                     <>
@@ -562,8 +563,8 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
       }
     >
       <Pruefmarke f={f} />
-      <F label="Breite" value={z(d.breite_cm, 1)} einheit="cm" readOnly />
-      <F label={d.art === "wand" ? "Höhe" : d.art === "decke" && d.neigung_grad > 0 ? "Länge schräg" : "Tiefe"} value={z(d.hoehe_cm, 1)} einheit="cm" readOnly />
+      <F label="Breite" value={laengeZahl(d.breite_cm, 1)} einheit={laengenEinheit()} readOnly />
+      <F label={d.art === "wand" ? "Höhe" : d.art === "decke" && d.neigung_grad > 0 ? "Länge schräg" : "Tiefe"} value={laengeZahl(d.hoehe_cm, 1)} einheit={laengenEinheit()} readOnly />
       {f.hoeheHerkunft ? <F label="Höhe aus" value={HOEHE_HERKUNFT_NAME[f.hoeheHerkunft]} readOnly /> : null}
       {d.art === "wand" && d.eigeneHoehe_cm != null ? (
         <Klein>Die eigene Höhe ist an der Wand im Grundriss eingetragen und hat Vorrang vor Raumhöhe, Dachschräge und Geschosshöhe.</Klein>
@@ -613,7 +614,7 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
                     {s.planArt === "platten" ? <span class="dot rm-dot" title="Plattenmaterial – Verlegeplan möglich" /> : null}
                     <span class="cap rm-unter">{SchichtMenge({ f, s })}</span>
                   </span>
-                  <span class="n">{z(s.schicht.dicke_mm, 1, "mm")}</span>
+                  <span class="n">{dickeText(s.schicht.dicke_mm, 1)}</span>
                 </>
               );
               return s.planArt ? (
@@ -630,7 +631,7 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
           <Klein>Reihenfolge wie in der Bibliothek: von {f.art === "wand" ? "außen nach innen" : "unten nach oben"}.</Klein>
           {kz ? (
             <>
-              <Kv name="Gesamtdicke">{z(kz.dicke_mm, 1, "mm")}</Kv>
+              <Kv name="Gesamtdicke">{dickeText(kz.dicke_mm, 1)}</Kv>
               <Kv name="Flächengewicht">{z(kz.flaechengewicht.wert, 1, "kg/m²")}</Kv>
               <Kv name="sd">{kz.sd.min == null ? "–" : kz.sd.min === kz.sd.max ? z(kz.sd.min, 2, "m") : `${z(kz.sd.min, 2)} – ${z(kz.sd.max, 2, "m")}`}</Kv>
               {[
@@ -887,7 +888,7 @@ function PlanEigenschaften(p: { r: RaumInfo; f: FlaecheInfo; s: SchichtInfo }) {
     return (
       <P art={art} titel={titel} aktionen={aktionen}>
         <Klein>
-          Schicht {s.index + 1}, {z(s.schicht.dicke_mm, 1, "mm")}. Für diese Schicht gibt es noch keinen Verlegeplan; in der Materialliste wird sie überschlägig aus der Fläche gerechnet.
+          Schicht {s.index + 1}, {dickeText(s.schicht.dicke_mm, 1)}. Für diese Schicht gibt es noch keinen Verlegeplan; in der Materialliste wird sie überschlägig aus der Fläche gerechnet.
         </Klein>
         <Reihe>
           <Knopf
@@ -909,8 +910,8 @@ function PlanEigenschaften(p: { r: RaumInfo; f: FlaecheInfo; s: SchichtInfo }) {
   const start = re.einstellungen.start ?? { x: 0, y: 0 };
   const startFelder = (
     <>
-      <ZahlFeld label="Start X" wert={start.x} einheit="cm" onCommit={(n) => n != null && aendereEinstellungen({ start: { x: n, y: start.y } })} />
-      <ZahlFeld label="Start Y" wert={start.y} einheit="cm" onCommit={(n) => n != null && aendereEinstellungen({ start: { x: start.x, y: n } })} />
+      <ZahlFeld label="Start X" wert={start.x} groesse="laenge" onCommit={(n) => n != null && aendereEinstellungen({ start: { x: n, y: start.y } })} />
+      <ZahlFeld label="Start Y" wert={start.y} groesse="laenge" onCommit={(n) => n != null && aendereEinstellungen({ start: { x: start.x, y: n } })} />
       <Reihe>
         <Knopf klein art={startpunktModus.value ? "pri" : undefined} onClick={() => (startpunktModus.value = !startpunktModus.value)}>
           {startpunktModus.value ? "Klick in die Fläche … (abbrechen)" : "Startpunkt in der Fläche klicken"}
@@ -945,7 +946,7 @@ function PlanEigenschaften(p: { r: RaumInfo; f: FlaecheInfo; s: SchichtInfo }) {
     return (
       <P art={art} titel={titel} aktionen={aktionen}>
         <Klein>
-          Schicht {s.index + 1}, {z(s.schicht.dicke_mm, 1, "mm")} · {f.name}
+          Schicht {s.index + 1}, {dickeText(s.schicht.dicke_mm, 1)} · {f.name}
         </Klein>
         {verfahrenWahl}
         <SystemEinstellungen re={re} voreinstellung={s.plan.system?.voreinstellung ?? null} flaechenArt={f.art} />
@@ -963,7 +964,7 @@ function PlanEigenschaften(p: { r: RaumInfo; f: FlaecheInfo; s: SchichtInfo }) {
     return (
       <P art={art} titel={titel} aktionen={aktionen}>
         <Klein>
-          Schicht {s.index + 1}, {z(s.schicht.dicke_mm, 1, "mm")} · {f.name}
+          Schicht {s.index + 1}, {dickeText(s.schicht.dicke_mm, 1)} · {f.name}
         </Klein>
         {verfahrenWahl}
         <h3 class="rm-h">Format</h3>
@@ -1031,7 +1032,7 @@ function PlanEigenschaften(p: { r: RaumInfo; f: FlaecheInfo; s: SchichtInfo }) {
     return (
       <P art={art} titel={titel} aktionen={aktionen}>
         <Klein>
-          Schicht {s.index + 1}, {z(s.schicht.dicke_mm, 1, "mm")} · {f.name}
+          Schicht {s.index + 1}, {dickeText(s.schicht.dicke_mm, 1)} · {f.name}
         </Klein>
         <h3 class="rm-h">Achsabstand</h3>
         <Segment

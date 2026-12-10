@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.18.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Einstellungen: Einheit für Längen",
+        "beschreibung": "Millimeter, Zentimeter oder Meter für Maße und Eingaben in Grundriss, Räumen und Installation, auch für die beim Zeichnen getippte Länge (bei Metern ergibt „2,5“ eine Wand von 2,5 m) und die Maßzahlen in der Zeichnung. Gespeichert wird weiter in Zentimetern, bestehende Pläne bleiben unverändert.",
+        "art": "neu",
+        "link": "#/einstellungen"
+      },
+      {
+        "titel": "Einstellungen: Einheit für Schichtdicken",
+        "beschreibung": "Millimeter oder Zentimeter für die Dicke der Schichten in Aufbauten (Bibliothek, Räume, Materialübersicht). Gespeichert wird weiter in Millimetern. Materialeigenschaften wie Format oder Fuge und die Einstellungen des Verlegeplans bleiben in Millimetern.",
+        "art": "neu",
+        "link": "#/einstellungen"
+      }
+    ]
+  },
+  {
     "version": "0.17.0",
     "datum": "2026-12-10",
     "eintraege": [
