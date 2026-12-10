@@ -21,9 +21,14 @@ export interface Route {
   /** Beide gesetzt = ein Speicherstand ist geöffnet. */
   projektId: string | null;
   saveId: string | null;
+  /**
+   * Weitere Teile der Adresse hinter dem Reiter (nur im geöffneten Speicherstand), z. B. in den
+   * Räumen Geschoss/Raum/Fläche/Schicht. Was sie bedeuten, weiß die jeweilige Ansicht.
+   */
+  unter: readonly string[];
 }
 
-const START: Route = { ansicht: "start", projektId: null, saveId: null };
+const START: Route = { ansicht: "start", projektId: null, saveId: null, unter: [] };
 
 function istReiter(s: string | undefined): s is ProjektReiter {
   return (PROJEKT_REITER as readonly string[]).includes(s ?? "");
@@ -38,13 +43,14 @@ function dekodiere(s: string): string {
 }
 
 /**
- * Adressen:  #/  ·  #/einstellungen  ·  #/bibliothek  ·  #/p/<projektId>/s/<saveId>/<reiter>
- * Unbekanntes führt zur Startseite.
+ * Adressen:  #/  ·  #/einstellungen  ·  #/bibliothek  ·  #/p/<projektId>/s/<saveId>/<reiter>[/<unter>/...]
+ * Unbekanntes führt zur Startseite; ein unbekannter Reiter zum Grundriss (ohne Unterpfad).
  */
 export function parseHash(hash: string): Route {
   const teile = hash.replace(/^#/, "").split("/").filter(Boolean).map(dekodiere);
   if (teile[0] === "p" && teile[1] && teile[2] === "s" && teile[3]) {
-    return { ansicht: istReiter(teile[4]) ? teile[4] : "grundriss", projektId: teile[1], saveId: teile[3] };
+    if (!istReiter(teile[4])) return { ansicht: "grundriss", projektId: teile[1], saveId: teile[3], unter: [] };
+    return { ansicht: teile[4], projektId: teile[1], saveId: teile[3], unter: teile.slice(5) };
   }
   if (teile[0] === "einstellungen" || teile[0] === "bibliothek") return { ...START, ansicht: teile[0] };
   return START;
@@ -52,13 +58,34 @@ export function parseHash(hash: string): Route {
 
 export function hashVon(r: Route): string {
   if (r.projektId && r.saveId) {
-    return `#/p/${encodeURIComponent(r.projektId)}/s/${encodeURIComponent(r.saveId)}/${r.ansicht}`;
+    const unter = r.unter.filter(Boolean).map((t) => "/" + encodeURIComponent(t)).join("");
+    return `#/p/${encodeURIComponent(r.projektId)}/s/${encodeURIComponent(r.saveId)}/${r.ansicht}${unter}`;
   }
   return r.ansicht === "start" ? "#/" : `#/${r.ansicht}`;
 }
 
 function gleich(a: Route, b: Route): boolean {
-  return a.ansicht === b.ansicht && a.projektId === b.projektId && a.saveId === b.saveId;
+  return (
+    a.ansicht === b.ansicht &&
+    a.projektId === b.projektId &&
+    a.saveId === b.saveId &&
+    a.unter.length === b.unter.length &&
+    a.unter.every((t, i) => t === b.unter[i])
+  );
+}
+
+/**
+ * Unterpfad je Reiter merken, damit ein Wechsel des Reiters und zurück wieder an derselben Stelle
+ * landet. Gilt nur für den gerade geöffneten Speicherstand.
+ */
+export function merkeUnterpfad(gemerkt: Map<string, readonly string[]>, merkSave: string | null, r: Route): string | null {
+  if (!r.projektId || !r.saveId) {
+    gemerkt.clear();
+    return null;
+  }
+  if (merkSave !== r.saveId) gemerkt.clear();
+  gemerkt.set(r.ansicht, r.unter);
+  return r.saveId;
 }
 
 const hatFenster = typeof window !== "undefined";
@@ -70,10 +97,31 @@ export const saveId = computed(() => route.value.saveId);
 /** true, wenn ein Speicherstand geöffnet ist. */
 export const imProjekt = computed(() => route.value.saveId != null && route.value.projektId != null);
 
-function setzeRoute(r: Route): void {
-  if (!gleich(route.peek(), r)) route.value = r;
+const unterGemerkt = new Map<string, readonly string[]>();
+let unterGemerktSave: string | null = null;
+/** Woher die geltende Route stammt: aus der Adresse (Laden, Zurück/Vor, getippt) oder aus der Oberfläche. */
+let quelle: "browser" | "app" = "browser";
+if (hatFenster) unterGemerktSave = merkeUnterpfad(unterGemerkt, unterGemerktSave, route.peek());
+
+/** true = die geltende Route kam vom Browser (Neuladen, Zurück/Vor, Adresse getippt), nicht von einem Klick in der Oberfläche. */
+export function routeVomBrowser(): boolean {
+  return quelle === "browser";
+}
+
+/**
+ * Route setzen. Normal entsteht ein Eintrag im Verlauf des Browsers (Zurück führt dann zur
+ * vorigen Stelle); `ersetzen` berichtigt nur die Adresse des jetzigen Eintrags.
+ */
+function setzeRoute(r: Route, ersetzen = false): void {
+  if (!gleich(route.peek(), r)) {
+    quelle = "app";
+    route.value = r;
+  }
+  unterGemerktSave = merkeUnterpfad(unterGemerkt, unterGemerktSave, r);
   const h = hashVon(r);
-  if (hatFenster && location.hash !== h) location.hash = h;
+  if (!hatFenster || location.hash === h) return;
+  if (ersetzen) history.replaceState(history.state, "", h);
+  else location.hash = h;
 }
 
 /**
@@ -83,13 +131,23 @@ function setzeRoute(r: Route): void {
 export function geheZu(a: AnsichtId): void {
   const r = route.peek();
   if (a === "start" || a === "einstellungen") setzeRoute({ ...START, ansicht: a });
-  else if (r.projektId && r.saveId) setzeRoute({ ...r, ansicht: a });
+  else if (r.projektId && r.saveId) setzeRoute({ ...r, ansicht: a, unter: a === r.ansicht ? r.unter : (unterGemerkt.get(a) ?? []) });
   else if (a === "bibliothek") setzeRoute({ ...START, ansicht: a });
   // Andere Reiter ohne geöffneten Speicherstand: nichts tun.
 }
 
 export function oeffneSpeicherstand(projekt: string, save: string, reiter: ProjektReiter = "grundriss"): void {
-  setzeRoute({ ansicht: reiter, projektId: projekt, saveId: save });
+  setzeRoute({ ansicht: reiter, projektId: projekt, saveId: save, unter: [] });
+}
+
+/**
+ * Unterpfad der aktuellen Ansicht im geöffneten Speicherstand setzen (leere Teile fallen weg).
+ * Ohne `ersetzen` entsteht ein Eintrag im Verlauf: Die Zurück-Taste führt zur vorigen Stelle.
+ */
+export function setzeUnterpfad(teile: readonly string[], opt: { ersetzen?: boolean } = {}): void {
+  const r = route.peek();
+  if (!r.projektId || !r.saveId) return;
+  setzeRoute({ ...r, unter: teile.filter(Boolean) }, opt.ersetzen === true);
 }
 
 export function geheZurStartseite(): void {
@@ -99,7 +157,10 @@ export function geheZurStartseite(): void {
 if (hatFenster) {
   addEventListener("hashchange", () => {
     const r = parseHash(location.hash);
-    if (!gleich(route.peek(), r)) route.value = r;
+    if (gleich(route.peek(), r)) return;
+    quelle = "browser";
+    unterGemerktSave = merkeUnterpfad(unterGemerkt, unterGemerktSave, r);
+    route.value = r;
   });
 }
 

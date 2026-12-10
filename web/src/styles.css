@@ -112,6 +112,8 @@ main{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0;overfl
 .ctx .path b{color:var(--ink);font-weight:500}
 .ctx .path button{border:0;background:none;padding:0;color:inherit;cursor:pointer}
 .ctx .path button:hover{color:var(--ink)}
+.ctx .path button:hover,#crumbs button:hover{text-decoration:underline}
+.ctx .path button,#crumbs button{border-radius:4px}
 .ctx .cap{margin-left:auto}
 .stage{flex:1;display:flex;flex-direction:column;overflow:hidden}
 .canvas{flex:1;min-height:260px;padding:4px}

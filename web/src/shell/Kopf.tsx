@@ -47,7 +47,7 @@ export function Kopf() {
 
       <nav id="crumbs" aria-label="Pfad">
         {r.ansicht === "start" ? (
-          <b>Projekte</b>
+          <b aria-current="page">Projekte</b>
         ) : (
           <>
             <button type="button" onClick={geheZurStartseite}>
@@ -62,7 +62,7 @@ export function Kopf() {
                 </Chip>
               </>
             ) : (
-              <b>{r.ansicht === "bibliothek" ? "Materialbibliothek" : ANSICHTEN[r.ansicht].titel}</b>
+              <b aria-current="page">{r.ansicht === "bibliothek" ? "Materialbibliothek" : ANSICHTEN[r.ansicht].titel}</b>
             )}
           </>
         )}

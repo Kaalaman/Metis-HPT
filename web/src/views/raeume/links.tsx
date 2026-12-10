@@ -2,7 +2,7 @@ import { useEffect } from "preact/hooks";
 import { aktuellesGeschoss } from "../../geschosse.ts";
 import { GeschossWahl, Klein, Li, Liste, Sec } from "../../ui/index.ts";
 import { aufbauVon, bibliothekStand, ladeBibliothek } from "../bibliothek/index.tsx";
-import { flaeche, raeume, raum, schicht, schichten, waehleFlaeche, waehleRaum, waehleSchicht } from "./daten.ts";
+import { flaeche, geschossEbene, raeume, raum, schicht, schichten, waehleFlaeche, waehleRaum, waehleSchicht } from "./daten.ts";
 import { z } from "./logik.ts";
 
 /** Linke Spalte: Geschoss, Räume, darunter die Flächen des gewählten Raums und deren Verlegepläne. */
@@ -34,7 +34,8 @@ export function Links() {
         ) : (
           <Liste>
             {alle.map((x) => {
-              const an = x.raumKey === r?.raumKey;
+              // Auf der Ebene des Geschosses (Raumliste in der Mitte) ist kein Raum aufgeklappt.
+              const an = x.raumKey === r?.raumKey && !geschossEbene.value;
               return (
                 <>
                   <Li key={x.raumKey} titel={x.name} n={z(x.flaeche_m2, 2, "m²")} an={an && !f} onClick={() => waehleRaum(x.raumKey)} />

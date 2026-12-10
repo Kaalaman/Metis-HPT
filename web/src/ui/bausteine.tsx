@@ -133,10 +133,13 @@ export function Klein(p: { children: ComponentChildren; style?: string }) {
 
 /**
  * Karte der mittleren Spalte mit Kopfzeile (.card.stage > .ctx): Pfad links, Zusatz rechts.
- * `pfad` = Teile des Pfads; der erste wird hervorgehoben.
+ * `pfad` = Teile des Pfads; der erste wird hervorgehoben. Ein Teil mit `zu` ist ein Knopf, der zu
+ * dieser Stufe führt; der letzte Teil ist die aktuelle Stelle (`aria-current`) und nie ein Knopf.
  */
+export type PfadTeil = string | { text: string; zu?: () => void; title?: string };
+
 export function Karte(p: {
-  pfad?: readonly string[];
+  pfad?: readonly PfadTeil[];
   kopf?: ComponentChildren;
   rechts?: ComponentChildren;
   children?: ComponentChildren;
@@ -147,13 +150,27 @@ export function Karte(p: {
     <div class={"card" + (p.fuellt === false ? "" : " stage")}>
       <div class="ctx">
         {p.pfad ? (
-          <div class="path">
-            {p.pfad.map((t, i) => (
-              <>
-                {i > 0 ? <span aria-hidden="true">›</span> : null}
-                {i === 0 ? <b>{t}</b> : <span>{t}</span>}
-              </>
-            ))}
+          <div class="path" role="group" aria-label="Pfad">
+            {p.pfad.map((t, i) => {
+              const text = typeof t === "string" ? t : t.text;
+              const zu = typeof t === "string" ? undefined : t.zu;
+              const letzter = i === p.pfad!.length - 1;
+              const inhalt = i === 0 ? <b>{text}</b> : text;
+              return (
+                <>
+                  {i > 0 ? <span aria-hidden="true">›</span> : null}
+                  {zu && !letzter ? (
+                    <button type="button" onClick={zu} title={typeof t === "string" ? undefined : (t.title ?? `Zu „${text}“`)}>
+                      {inhalt}
+                    </button>
+                  ) : i === 0 ? (
+                    <b aria-current={letzter ? "page" : undefined}>{text}</b>
+                  ) : (
+                    <span aria-current={letzter ? "page" : undefined}>{text}</span>
+                  )}
+                </>
+              );
+            })}
           </div>
         ) : null}
         {p.kopf}

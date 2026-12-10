@@ -2,11 +2,13 @@ import type { ComponentChildren } from "preact";
 import { useMemo } from "preact/hooks";
 import type { FlaecheInfo, RaumInfo, VerlegeRechnung } from "../../modell/raumdaten.ts";
 import { aktuellesGeschoss, geschossName } from "../../geschosse.ts";
-import { Karte, Klein, Sec } from "../../ui/index.ts";
+import { Karte, Klein, Li, Liste, Sec, type PfadTeil } from "../../ui/index.ts";
 import { Ansicht3D, ist3D, Umschalter3D } from "../../drei/index.ts";
 import {
   deckeAusblenden,
   flaeche,
+  geheZuOrt,
+  geschossEbene,
   raeume,
   raum,
   raumGewaehlt,
@@ -20,6 +22,7 @@ import {
   waehleSchicht,
 } from "./daten.ts";
 import { baueGeschossSzene, baueRaumSzene, hatHoehe } from "./drei.ts";
+import { pfadStufen, type PfadEingabe } from "./pfad.ts";
 import { abwicklung, pfadText, punkteText, z } from "./logik.ts";
 import { SystemBild } from "./system.tsx";
 
@@ -30,6 +33,25 @@ import { SystemBild } from "./system.tsx";
 
 /** Merk-Schlüssel des Renderers für Umschalter und Kamera dieser Ansicht. */
 const MERK = "raum";
+
+/**
+ * Pfadleiste Geschoss › Raum › Fläche › Verlegeplan: Jede Stufe außer der letzten führt per Klick
+ * (oder Tab + Eingabe) zu ihrer Ebene.
+ */
+function pfadTeile(r: RaumInfo, f?: FlaecheInfo | null, plan?: PfadEingabe["plan"]): PfadTeil[] {
+  const g = aktuellesGeschoss.value;
+  const stufen = pfadStufen({
+    geschoss: g ? { id: g.id, name: geschossName(g) } : null,
+    raum: { key: r.raumKey, name: r.name },
+    flaeche: f ? { key: f.flaecheKey, name: f.name } : null,
+    plan,
+  });
+  return stufen.map((st) => ({
+    text: st.text,
+    zu: st.aktuell ? undefined : () => geheZuOrt(st.ort),
+    title: st.ebene === "geschoss" ? `Alle Räume: ${st.text}` : `Zu „${st.text}“`,
+  }));
+}
 
 function Wert(p: { name: string; children: ComponentChildren }) {
   return (
@@ -79,7 +101,7 @@ function Raumuebersicht(p: { r: RaumInfo }) {
   const ab = abwicklung(r.flaechen, Math.max(60, fs * 3.2));
   const rand = Math.max(ab.breite, ab.hoehe) * 0.04 + 10;
   return (
-    <Karte pfad={[geschossName(aktuellesGeschoss.value), r.name]} rechts={<Umschalter3D merkKey={MERK} />}>
+    <Karte pfad={pfadTeile(r)} rechts={<Umschalter3D merkKey={MERK} />}>
       <Kennleiste r={r} />
       <Hinweise texte={r.hinweise} />
       <div class="canvas">
@@ -199,8 +221,7 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
     setzeStart(ziel);
   };
 
-  const pfad: string[] = [geschossName(aktuellesGeschoss.value), r.name, f.name];
-  if (s) pfad.push(`${s.planArt === "platten" ? "Verlegeplan" : "Lattung"} ${s.material?.name ?? ""}`.trim());
+  const pfad = pfadTeile(r, f, s ? { index: s.index, name: `${s.planArt === "platten" ? "Verlegeplan" : "Lattung"} ${s.material?.name ?? ""}`.trim() } : null);
 
   const kopf = (
     <>
@@ -339,6 +360,25 @@ function Geschoss3D() {
   );
 }
 
+/** 2D, Ebene des Geschosses: die Räume als Liste; ein Klick öffnet den Raum. */
+function Raumliste() {
+  const alle = raeume.value;
+  return (
+    <Karte pfad={["Räume", geschossName(aktuellesGeschoss.value)]} rechts={<Umschalter3D merkKey={MERK} />}>
+      <Sec titel="Räume dieses Geschosses">
+        <Liste>
+          {alle.map((x) => (
+            <Li key={x.raumKey} titel={x.name} n={z(x.flaeche_m2, 2, "m²")} onClick={() => waehleRaum(x.raumKey)} />
+          ))}
+        </Liste>
+      </Sec>
+      <Sec>
+        <Klein>Einen Raum anklicken, um seine Abwicklung mit Boden, Decke und Wänden zu sehen.</Klein>
+      </Sec>
+    </Karte>
+  );
+}
+
 /** Der gewählte Raum als Körper; ein Klick auf eine Fläche wählt sie wie in der Abwicklung. */
 function Raum3D(p: { r: RaumInfo; f: FlaecheInfo | null }) {
   const { r, f } = p;
@@ -348,8 +388,7 @@ function Raum3D(p: { r: RaumInfo; f: FlaecheInfo | null }) {
   const szene = useMemo(() => baueRaumSzene(r, { gewaehlteFlaeche: key, deckeAusblenden: ohneDecke }), [r, key, ohneDecke]);
   const auswahl = useMemo(() => (key ? [key] : []), [key]);
   const mitHoehe = hatHoehe(r);
-  const pfad: string[] = [geschossName(aktuellesGeschoss.value), r.name];
-  if (f) pfad.push(f.name);
+  const pfad = pfadTeile(r, f);
   const kopf = (
     <>
       <button type="button" class="btn sm rm-zurueck" onClick={() => (f ? waehleFlaeche(null) : waehleKeinenRaum())}>
@@ -405,5 +444,6 @@ export function Mitte() {
       </Karte>
     );
   }
+  if (geschossEbene.value) return <Raumliste />;
   return f ? <Flaechenansicht r={r} f={f} /> : <Raumuebersicht r={r} />;
 }

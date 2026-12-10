@@ -1,4 +1,4 @@
-import { computed, signal } from "@preact/signals";
+import { computed, effect, signal } from "@preact/signals";
 import { newId } from "../../../../shared/id.ts";
 import type { Aufbau, Material, Schicht } from "../../../../shared/library.ts";
 import { FLAECHE, RAUM_DATEN, type AussparungData, type Deckenprofil } from "../../../../shared/raum/model.ts";
@@ -17,21 +17,35 @@ import {
 import { verlegeregelFuer, verlegeregelnFuer } from "../../modell/verlegeregeln.ts";
 import type { SystemParameter } from "../../../../shared/verlegeplan/system/parameter.ts";
 import type { VerlegeregelRecord } from "../../../../shared/verlegeregeln.ts";
-import { geschossId } from "../../state.ts";
+import { geschosse } from "../../geschosse.ts";
+import { geschossId, route, routeVomBrowser, setzeGeschoss, setzeUnterpfad, type Route } from "../../state.ts";
 import * as sync from "../../sync.ts";
 import { aufbauVon, materialVon } from "../bibliothek/index.tsx";
 import { toast } from "../../ui/index.ts";
+import { geschossAbgleich, KEIN_ORT, ortAusTeilen, ortImGeschoss, teileAusOrt, type RaumOrt } from "./pfad.ts";
 import { flaecheDatenMit, neuerLattungPlan, neuerPlattenPlan, rasterHinweise, raumDatenMit, verlegeplaeneMit } from "./logik.ts";
 
 /**
  * Zustand der Räume-Ansicht (Auswahl von Raum, Fläche und Schicht) und alles Speichern.
  * Gespeichert wird über `sync.put` als Elemente `raum` (Name), `raum_daten` (Höhe, Deckenprofil)
  * und `flaeche` (Aufbau, Aussparungen, Verlegepläne). Die Auswahl gilt nur auf diesem Gerät.
+ *
+ * Die Auswahl steht in der Adresse (Unterpfad der Route, siehe pfad.ts): Jeder Abstieg ist ein
+ * Eintrag im Verlauf des Browsers, Zurück führt eine Ebene zurück, Neuladen behält die Ebene.
+ * Gibt es ein Ziel nicht (mehr), fällt die Ansicht von selbst auf die nächsthöhere Ebene.
  */
 
-const raumWahl = signal<string | null>(null);
-const flaecheWahl = signal<string | null>(null);
-const schichtWahl = signal<number | null>(null);
+/** Der Ort aus der Adresse; gilt nur in der Räume-Ansicht und nur für das aktuelle Geschoss. */
+const ort = computed<RaumOrt>(() => {
+  const r = route.value;
+  if (r.ansicht !== "raum" || !r.saveId) return KEIN_ORT;
+  return ortImGeschoss(ortAusTeilen(r.unter), geschossId.value);
+});
+const raumWahl = computed<string | null>(() => ort.value.raumKey);
+const flaecheWahl = computed<string | null>(() => ort.value.flaecheKey);
+const schichtWahl = computed<number | null>(() => ort.value.schichtIndex);
+/** true = ausdrücklich die Ebene des Geschosses gewählt (Raumliste), nicht nur "noch nichts gewählt". */
+export const geschossEbene = computed<boolean>(() => ort.value.geschossId != null && ort.value.raumKey == null);
 /** true = der nächste Klick in die Fläche setzt den Startpunkt des Verlegeplans. */
 export const startpunktModus = signal(false);
 
@@ -117,32 +131,54 @@ export const rechnung = computed<VerlegeRechnung | null>(() => {
 
 // ---------- Auswahl ----------
 
-export function waehleRaum(key: string): void {
-  raumWahl.value = key;
-  flaecheWahl.value = null;
-  schichtWahl.value = null;
+/**
+ * Zu einem Ort der Räume-Ansicht gehen (Pfadleiste, Listen, Klick in die Zeichnung). Schreibt die
+ * Adresse; ohne `ersetzen` entsteht ein Eintrag im Verlauf (Zurück führt zur vorigen Stelle).
+ */
+export function geheZuOrt(o: RaumOrt, ersetzen = false): void {
+  if (route.peek().ansicht !== "raum") return;
   startpunktModus.value = false;
+  setzeUnterpfad(teileAusOrt(o), { ersetzen });
 }
 
-/** Raumwahl aufheben: Die 3D-Ansicht zeigt dann wieder alle Räume des Geschosses. */
+export function waehleRaum(key: string): void {
+  geheZuOrt({ ...KEIN_ORT, geschossId: geschossId.peek(), raumKey: key });
+}
+
+/** Raumwahl aufheben: Ebene des Geschosses (3D: alle Räume als Körper, 2D: Raumliste). */
 export function waehleKeinenRaum(): void {
-  raumWahl.value = null;
-  flaecheWahl.value = null;
-  schichtWahl.value = null;
-  startpunktModus.value = false;
+  geheZuOrt({ ...KEIN_ORT, geschossId: geschossId.peek() });
 }
 
 export function waehleFlaeche(key: string | null): void {
-  if (raum.peek()) raumWahl.value = raum.peek()!.raumKey;
-  flaecheWahl.value = key;
-  schichtWahl.value = null;
-  startpunktModus.value = false;
+  geheZuOrt({ ...KEIN_ORT, geschossId: geschossId.peek(), raumKey: raum.peek()?.raumKey ?? null, flaecheKey: key });
 }
 
 export function waehleSchicht(index: number | null): void {
-  schichtWahl.value = index;
-  startpunktModus.value = false;
+  const f = flaeche.peek();
+  if (!f) return;
+  geheZuOrt({ geschossId: geschossId.peek(), raumKey: raum.peek()?.raumKey ?? null, flaecheKey: f.flaecheKey, schichtIndex: index });
 }
+
+// Zurück/Vor im Browser ändert den Ort ohne die Funktionen oben: Startpunkt-Modus auch dann beenden.
+effect(() => {
+  ort.value;
+  startpunktModus.value = false;
+});
+
+// Geschoss in der Adresse und aktuelles Geschoss zusammenhalten (siehe `geschossAbgleich`).
+let abgeglichen: Route | null = null;
+effect(() => {
+  const r = route.value;
+  const g = geschossId.value;
+  if (r.ansicht !== "raum" || !r.saveId || !sync.geladen.value || g == null) return;
+  // Eine Adresse vom Browser bestimmt das Geschoss nur einmal; danach gilt wieder die Geschosswahl.
+  const frisch = routeVomBrowser() && abgeglichen !== r;
+  abgeglichen = r;
+  const tat = geschossAbgleich(ortAusTeilen(r.unter).geschossId, g, geschosse.peek().map((x) => x.id), frisch);
+  if (tat.art === "setze") setzeGeschoss(tat.id);
+  else if (tat.art === "leeren") setzeUnterpfad([], { ersetzen: true });
+});
 
 // ---------- Speichern ----------
 
@@ -168,7 +204,8 @@ export function setzeDeckenprofil(r: RaumInfo, deckenprofil: Deckenprofil | null
 
 export function setzeAufbau(f: FlaecheInfo, aufbauId: string | null): void {
   speichereFlaeche(f, { aufbauId });
-  schichtWahl.value = null;
+  // Der Schichtindex gehört zum alten Aufbau: zurück auf die Fläche, ohne neuen Eintrag im Verlauf.
+  if (schichtWahl.peek() != null) geheZuOrt({ ...ort.peek(), schichtIndex: null }, true);
 }
 
 export function aussparungAnlegen(f: FlaecheInfo, a: AussparungData): void {
