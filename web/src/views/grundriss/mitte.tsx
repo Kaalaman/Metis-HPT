@@ -42,6 +42,7 @@ import {
   allesZeigen,
 } from "./editor.ts";
 import { eingabeLeer } from "./eingabe.ts";
+import { oeffneGrundrissMenue } from "./kontextaktion.ts";
 import { GrundrissEbene, ObjektBild, OeffnungBild, trefferVon, type FremdeAuswahl } from "./GrundrissEbene.tsx";
 import { andereGeschosseZeigen, grundrissSzene, grundrissSzeneMitGeschossen } from "./szene.ts";
 import { ketteAktiv } from "./wandwerkzeug.ts";
@@ -435,6 +436,7 @@ export function Mitte() {
           onZeigerWeg={zeigerWeg}
           onDoppelklick={doppelklick}
           onLeertaste={leertaste}
+          onKontextmenue={(z, tastatur) => oeffneGrundrissMenue(z, trefferVon(z.ev.target), tastatur)}
           darueber={
             leer && gr.b > 0 ? (
               <text class="gr-leer" x={gr.b / 2} y={gr.h / 2} text-anchor="middle">

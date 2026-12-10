@@ -361,7 +361,7 @@ function MassPanel(p: { s: Sketch; m: MassElement }) {
   return (
     <P art="Maß" titel={`${MASS_TEXT[d.art]} ${fmtEingabe(wert, nachkommaFuer(2, u))} ${einheit}`} aktionen={<Loeschen />}>
       <F
-        key={m.id + (d.treibend ? "t" : "a")}
+        key={m.id + (d.treibend ? "t" : "a") + (fokus ? "f" : "")}
         label="Wert"
         value={fmtEingabe(wert, nachkommaFuer(3, u))}
         einheit={einheit}

@@ -15,8 +15,9 @@ import type { Box, Groesse, Kamera } from "./kamera.ts";
  *   und Griffe teilt der Inhalt selbst durch `ansicht.zoom.value` (siehe `Fest`).
  * - Mausrad zoomt auf den Cursor; mittlere Taste oder Leertaste + Ziehen verschiebt,
  *   mit `linksSchiebt` auch die linke Taste allein (reine Ansicht ohne Werkzeug).
- * - Zeiger-Ereignisse der linken (und rechten) Taste gehen mit Modellkoordinaten
- *   an den Aufrufer. Während die linke Taste gedrückt ist, hält die Fläche den
+ * - Zeiger-Ereignisse der linken Taste gehen mit Modellkoordinaten an den Aufrufer.
+ *   Die rechte Taste (und die Menütaste bzw. Umschalt+F10) ruft `onKontextmenue`; das
+ *   Menü des Browsers bleibt aus. Während die linke Taste gedrückt ist, hält die Fläche den
  *   Zeiger fest; welches Element getroffen wurde, steht deshalb nur beim
  *   Drücken in `ev.target`.
  * - Ein kurzer Druck auf die Leertaste ohne Ziehen ruft `onLeertaste`.
@@ -69,6 +70,11 @@ export interface ZeichenflaecheProps {
   onZeigerWeg?: () => void;
   onDoppelklick?: (z: ZeigerInfo) => void;
   onLeertaste?: () => void;
+  /**
+   * Rechte Maustaste. `tastatur`: mit Menütaste/Umschalt+F10 geöffnet – dann steht der Zeiger
+   * an seiner letzten Lage über der Fläche (sonst in der Mitte) und `ev.target` ist die Fläche selbst.
+   */
+  onKontextmenue?: (z: ZeigerInfo, tastatur: boolean) => void;
 }
 
 /** Tippt gerade jemand in ein Feld? Dann gehören Tasten nicht der Zeichenfläche. */
@@ -89,6 +95,8 @@ export function Zeichenflaeche(p: ZeichenflaecheProps) {
   const leertaste = useRef({ unten: false, gezogen: false });
   const schieben = useRef<{ x: number; y: number; zeiger: number } | null>(null);
   const greift = useMemo(() => signal(false), []);
+  // Letzte Zeigerlage über der Fläche (Bildschirm), für ein mit der Tastatur geöffnetes Menü.
+  const letzteLage = useRef<{ x: number; y: number } | null>(null);
 
   const info = (ev: PointerEvent | MouseEvent): ZeigerInfo => {
     const r = svg.current!.getBoundingClientRect();
@@ -117,6 +125,15 @@ export function Zeichenflaeche(p: ZeichenflaecheProps) {
     el.addEventListener("wheel", rad, { passive: false });
 
     const tasteAb = (ev: KeyboardEvent) => {
+      // Menütaste bzw. Umschalt+F10: Kontextmenü, solange der Fokus auf der Fläche oder auf keinem Bedienelement liegt.
+      if (ev.key === "ContextMenu" || (ev.key === "F10" && ev.shiftKey)) {
+        const f = document.activeElement;
+        if (f === el || f === document.body || f === null) {
+          ev.preventDefault();
+          menueRef.current(null);
+        }
+        return;
+      }
       if (ev.key !== " " || ev.ctrlKey || ev.metaKey || ev.altKey || tipptInFeld()) return;
       // Sonst rollt die Seite oder der zuletzt geklickte Knopf wird noch einmal ausgelöst.
       ev.preventDefault();
@@ -160,14 +177,15 @@ export function Zeichenflaeche(p: ZeichenflaecheProps) {
       el.setPointerCapture(ev.pointerId);
       return;
     }
-    if (ev.button !== 0 && ev.button !== 2) return;
+    if (ev.button !== 0) return;
     // Ein Feld, in dem noch getippt wird, übernimmt so seinen Wert, bevor gezeichnet wird.
     if (tipptInFeld()) (document.activeElement as HTMLElement).blur();
     const z = info(ev);
-    if (ev.button === 0) el.setPointerCapture(ev.pointerId);
+    el.setPointerCapture(ev.pointerId);
     props.current.onZeigerAb?.(z);
   };
   const bewegt = (ev: PointerEvent) => {
+    letzteLage.current = { x: ev.clientX, y: ev.clientY };
     const s = schieben.current;
     if (s && s.zeiger === ev.pointerId) {
       kamera.value = verschiebe(kamera.peek(), ev.clientX - s.x, ev.clientY - s.y);
@@ -188,6 +206,25 @@ export function Zeichenflaeche(p: ZeichenflaecheProps) {
     if (ev.button === 0) props.current.onZeigerAuf?.(info(ev));
   };
 
+  /** Kontextmenü melden; ohne Mausereignis (Tastatur) an der letzten Zeigerlage über der Fläche, sonst in der Mitte. */
+  const menue = (ev: MouseEvent | null) => {
+    const el = svg.current;
+    if (!el || !props.current.onKontextmenue || schieben.current) return;
+    if (ev) {
+      props.current.onKontextmenue(info(ev), false);
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    const l = letzteLage.current;
+    const drin = l && l.x >= r.left && l.x <= r.right && l.y >= r.top && l.y <= r.bottom;
+    const x = drin ? l.x : r.left + r.width / 2;
+    const y = drin ? l.y : r.top + r.height / 2;
+    props.current.onKontextmenue(info(new MouseEvent("contextmenu", { clientX: x, clientY: y })), true);
+  };
+
+  const menueRef = useRef(menue);
+  menueRef.current = menue;
+
   const transform = useMemo(() => computed(() => `translate(${kamera.value.tx} ${kamera.value.ty}) scale(${kamera.value.zoom})`), []);
   const raster = p.raster_cm ?? 0;
   const schritt = useMemo(() => computed(() => rasterSchritt(kamera.value.zoom, raster)), [raster]);
@@ -206,11 +243,18 @@ export function Zeichenflaeche(p: ZeichenflaecheProps) {
       onPointerMove={bewegt}
       onPointerUp={auf}
       onPointerCancel={auf}
-      onPointerLeave={() => props.current.onZeigerWeg?.()}
+      onPointerLeave={() => {
+        letzteLage.current = null;
+        props.current.onZeigerWeg?.();
+      }}
       onDblClick={(ev) => {
         if (!leertaste.current.unten) props.current.onDoppelklick?.(info(ev));
       }}
-      onContextMenu={(ev) => ev.preventDefault()}
+      onContextMenu={(ev) => {
+        ev.preventDefault();
+        // Maus: button 2. Menütaste/Umschalt+F10 (falls der Browser sie als contextmenu meldet): button 0.
+        menue(ev.button === 2 ? ev : null);
+      }}
       onAuxClick={(ev) => ev.preventDefault()}
     >
       {raster > 0 ? (

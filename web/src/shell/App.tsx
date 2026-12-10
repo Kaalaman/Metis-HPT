@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useErrorBoundary, useLayoutEffect } from "preact/hooks";
 import { einstellungen, geheZurStartseite, imProjekt, nutzerName, route } from "../state.ts";
 import * as sync from "../sync.ts";
-import { DialogHost, Karte, Klein, Knopf, P, Reihe, Sec, ToastHost } from "../ui/index.ts";
+import { DialogHost, Karte, Klein, KontextmenueHost, Knopf, P, Reihe, Sec, ToastHost } from "../ui/index.ts";
 import { ANSICHTEN } from "../views/index.ts";
 import { Kopf } from "./Kopf.tsx";
 import { Namenswahl } from "./Namenswahl.tsx";
@@ -98,6 +98,7 @@ export function App() {
         </Fang>
       </Seite>
       <ToastHost />
+      <KontextmenueHost />
       <DialogHost />
       <Namenswahl />
     </>

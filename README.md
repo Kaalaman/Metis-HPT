@@ -85,6 +85,10 @@ Nach den ersten Tests ergänzt:
 - Installation in Wand und Decke: Leitungen tragen eine Höhe je Stützpunkt (gerechnet als Strecke im Raum,
   senkrechte Stücke an derselben Stelle), Senkrechte zu Symbolen mit Montagehöhe am Leitungsende werden ergänzt,
   Fang auf die Wandmitte, Hinweis bei Abschnitten frei im Raum; 3D zeigt die Leitungen auf ihrer Höhe.
+- Kontextmenü mit der rechten Maustaste im Grundriss (`web/src/ui/kontextmenue.tsx`, Einträge als reine Logik in
+  `web/src/views/grundriss/kontext.ts`): Aktionen zum angeklickten Teil, Bedingungen und Maße, Tür/Fenster an der
+  Klickstelle, Zeichenwerkzeuge und Verlauf im Leeren, Kette beenden beim Zeichnen; auch mit Menütaste/Umschalt+F10.
+  Räume und Installation folgen.
 - Bauphysik je Aufbau (`shared/bauphysik/`): U-Wert mit Rechenweg, auch für Gefache (oberer/unterer Grenzwert),
   sd, Masse, Wärmespeicherfähigkeit, Temperaturverlauf. Überschlägige Berechnung zur Planung, kein Nachweis;
   Wärmeübergangswiderstände aus Sekundärquelle und je Aufbau überschreibbar.

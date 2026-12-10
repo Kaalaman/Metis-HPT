@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.23.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Grundriss: Kontextmenü mit der rechten Maustaste",
+        "beschreibung": "Rechtsklick auf ein Teil wählt es aus (eine bestehende Auswahl bleibt, wenn man auf sie klickt) und zeigt, was dazu passt: bei Wänden Seite umkehren, zur Hilfslinie machen, Tür oder Fenster genau an der Klickstelle einsetzen; bei Türen Aufschlag wechseln oder zum Fenster machen; Möbel um 90° drehen; bei Maßen Wert ändern und „steuert“ umschalten; dazu die passenden Bedingungen (gesetzte mit Haken) und Maße sowie Löschen. Ein Raum lässt sich direkt in „Räume“ öffnen. Rechtsklick ins Leere bietet die Zeichenwerkzeuge, Rückgängig/Wiederholen und „Alles zeigen“. Beim Zeichnen einer Wand oder Hilfslinie: Kette beenden, letzte Linie zurücknehmen, Wandseite umkehren, Werkzeug beenden.",
+        "art": "neu",
+        "link": null
+      },
+      {
+        "titel": "Kontextmenü mit der Tastatur",
+        "beschreibung": "Menütaste oder Umschalt+F10 öffnet das Menü an der Zeigerlage über der Zeichenfläche (sonst in der Mitte) für die aktuelle Auswahl. Pfeiltasten, Pos1/Ende und Enter wählen, Esc schließt. Ein Klick neben das Menü schließt es nur und zeichnet nichts.",
+        "art": "neu",
+        "link": null
+      }
+    ]
+  },
+  {
     "version": "0.22.0",
     "datum": "2026-12-10",
     "eintraege": [
