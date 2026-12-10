@@ -442,11 +442,11 @@
   {
     "id": "bibliothek-live-abgleich",
     "titel": "Live-Abgleich der Bibliothek",
-    "art": "offen",
+    "art": "pruefen",
     "bereich": "Bibliothek",
-    "beschreibung": "In Arbeit. Bisher lädt die Bibliothek neu, wenn man die Ansicht betritt oder das Fenster den Fokus bekommt; über den Live-Abgleich (WebSocket) laufen nur die Speicherstände.",
+    "beschreibung": "Die Bibliothek gleicht sich live ab (eigener Kanal). Mit zwei Fenstern gesehen: neues Material erscheint, Anzeige „bearbeitet gerade“, Feldänderungen kommen an, getipptes Feld bleibt stehen. Noch nicht geprüft: Löschen, Import und Verlegeregeln im Browser, Neuverbinden nach Serverneustart, Neurechnen der Projektansichten bei fremder Änderung, zwei verschiedene Namen. Grenze: Gespeichert wird der ganze Datensatz; speichern zwei Personen gleichzeitig verschiedene Felder desselben Datensatzes, gewinnt die spätere Fassung komplett.",
     "link": "#/bibliothek",
-    "seit_version": "0.4.0"
+    "seit_version": "0.10.1"
   },
   {
     "id": "betrieb-node-sqlite-nicht-stabil",

@@ -252,15 +252,16 @@ test("docs/offene-punkte.json: lesbar, Kennungen eindeutig, Links passen zu den 
   }
 });
 
-test("docs/aenderungen.json: lesbar, neueste Version 0.10.0, frühere aufsteigend ab 0.1.0", () => {
+test("docs/aenderungen.json: lesbar, neueste Version = package.json, absteigend bis 0.1.0", () => {
   const roh = JSON.parse(readFileSync(join(DOCS, AENDERUNGEN_DATEI), "utf8")) as unknown[];
   const { versionen, fehler } = leseAenderungen(roh);
   assert.deepEqual(fehler, []);
-  assert.equal(neuesteVersion(versionen), "0.10.0");
-  assert.deepEqual(
-    versionen.map((v) => v.version),
-    ["0.10.0", "0.9.0", "0.8.0", "0.7.0", "0.6.0", "0.5.0", "0.4.0", "0.3.0", "0.2.0", "0.1.0"],
-  );
+  const paket = JSON.parse(readFileSync(join(DOCS, "..", "package.json"), "utf8")) as { version: string };
+  assert.equal(neuesteVersion(versionen), paket.version);
+  const zahl = (v: string): number => v.split(".").reduce((s, x) => s * 1000 + Number(x), 0);
+  const liste = versionen.map((v) => v.version);
+  assert.equal(liste[liste.length - 1], "0.1.0");
+  for (let i = 1; i < liste.length; i++) assert.ok(zahl(liste[i - 1]!) > zahl(liste[i]!), `${liste[i - 1]} vor ${liste[i]}`);
   for (const v of versionen) {
     assert.match(v.datum, /^\d{4}-\d{2}-\d{2}$/, v.version);
     assert.ok(v.eintraege.length > 0, v.version);

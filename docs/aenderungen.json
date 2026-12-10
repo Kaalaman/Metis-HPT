@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.10.1",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Bibliothek live abgleichen",
+        "beschreibung": "Materialien, Aufbauten und Verlegeregeln gleichen sich zwischen allen offenen Fenstern ab, auch auf der Startseite und in einem Projekt. In der Liste und am Datensatz steht, wer ihn gerade offen hat; nach einer fremden Änderung erscheint kurz „Eben von … geändert“. Letzte gespeicherte Änderung gewinnt.",
+        "art": "neu",
+        "link": "#/bibliothek"
+      }
+    ]
+  },
+  {
     "version": "0.10.0",
     "datum": "2026-12-10",
     "eintraege": [
