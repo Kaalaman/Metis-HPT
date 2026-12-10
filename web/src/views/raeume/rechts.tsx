@@ -33,6 +33,7 @@ import {
 } from "./daten.ts";
 import {
   bezugsKante,
+  diagonalPaare,
   hatFormat,
   profilMitBezug,
   profilMitKnick,
@@ -40,11 +41,12 @@ import {
   profilZweiHoehen,
   rechteckAussparung,
   stueckliste,
+  UMRISS,
   z,
 } from "./logik.ts";
 
 import { SystemEinstellungen, SystemErgebnisAnzeige } from "./system.tsx";
-import { abweichendeMasse, bedingungName, kantenLaenge, massName, massZuEcke, massZuKante, pruefeAussparungen, randAbstand, richtungVon } from "../../../../shared/raum/aussparung.ts";
+import { abweichendeMasse, bedingungName, kantenLaenge, massName, massZuDiagonale, massZuEcke, massZuKante, pruefeAussparungen, randAbstand, richtungVon } from "../../../../shared/raum/aussparung.ts";
 import type { AussparungData, FlaechenRand } from "../../../../shared/raum/model.ts";
 import {
   abgelehnt,
@@ -53,14 +55,18 @@ import {
   fuegeEckeEin,
   gewaehlteAussparung,
   gewaehlteEcke,
+  legeAufmassAn,
   loescheEcke,
   loescheGewaehlte,
   loeseBedingung,
   rahmenVon,
   setzeAbstand,
+  setzeDiagonale,
   setzeLaenge,
   setzeRichtung,
   starteZeichnen,
+  uebernimmGrundriss,
+  verwerfeAufmass,
   waehleAussparung,
   wendeMasseAn,
   zeichenModus,
@@ -295,8 +301,75 @@ const runde2 = (v: number): number => Math.round(v * 100) / 100;
  * gewählten Ecke zum Flächenrand. Ein eingetragenes Maß ist fest (der Zeichenkern hält es beim
  * Ziehen); "lösen" gibt es wieder frei, ohne die Form zu ändern.
  */
+/** Diagonalen einer Form: gemessene Abstände von Ecke zu Ecke als feste Maße. */
+function Diagonalen(p: { a: AussparungData }) {
+  const { a } = p;
+  const n = a.punkte.length;
+  const [von, setVon] = useState("0");
+  const [bis, setBis] = useState("2");
+  if (n < 4) return null;
+  const fest = (a.masse ?? []).flatMap((m) => (m.art === "diagonale" ? [[Math.min(m.von, m.bis), Math.max(m.von, m.bis)] as [number, number]] : []));
+  // Bis sechs Ecken stehen alle Diagonalen da; bei mehr Ecken nur die festen, weitere über die Auswahl.
+  const paare = n <= 6 ? diagonalPaare(n) : fest;
+  const ecken = a.punkte.map((_, i) => [String(i), `Ecke ${i + 1}`] as const);
+  return (
+    <>
+      <h3 class="rm-h">Diagonalen</h3>
+      <Klein>Gemessene Abstände von Ecke zu Ecke. Zusammen mit den Kantenlängen legen sie die Winkel fest – etwa bei einem Boden ohne rechte Winkel.</Klein>
+      {paare.map(([i, j]) => {
+        const q = a.punkte[i];
+        const w = a.punkte[j];
+        if (!q || !w) return null;
+        const l = Math.hypot(w.x - q.x, w.y - q.y);
+        const m = massZuDiagonale(a, i, j);
+        return (
+          <div key={`${i}-${j}`} class="rm-kante">
+            <ZahlFeld label={`Ecke ${i + 1} → ${j + 1}`} wert={runde2(l)} einheit="cm" min={0.1} nachkomma={2} onCommit={(x) => (x != null ? setzeDiagonale(i, j, x) : undefined)} />
+            <div class="rm-zusatz">
+              {m ? (
+                <>
+                  <span class="fest">fest</span>
+                  <button type="button" onClick={() => setzeDiagonale(i, j, null)}>
+                    lösen
+                  </button>
+                </>
+              ) : (
+                <button type="button" onClick={() => setzeDiagonale(i, j, Math.round(l * 1000) / 1000)} title="Die jetzige Länge als festes Maß eintragen">
+                  festlegen
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+      {n > 6 ? (
+        <>
+          <Sel label="Von" optionen={ecken} wert={von} onChange={setVon} />
+          <Sel label="Bis" optionen={ecken} wert={bis} onChange={setBis} />
+          <Reihe>
+            <Knopf
+              klein
+              disabled={von === bis}
+              onClick={() => {
+                const i = Number(von);
+                const j = Number(bis);
+                const q = a.punkte[i];
+                const w = a.punkte[j];
+                if (q && w) setzeDiagonale(i, j, Math.round(Math.hypot(w.x - q.x, w.y - q.y) * 1000) / 1000);
+              }}
+            >
+              Diagonale festlegen
+            </Knopf>
+          </Reihe>
+        </>
+      ) : null}
+    </>
+  );
+}
+
 function AussparungBearbeiten(p: { f: FlaecheInfo; a: AussparungData }) {
   const { f, a } = p;
+  const umriss = a.id === UMRISS;
   const wand = f.detail.art === "wand";
   const r = rahmenVon(f);
   const n = a.punkte.length;
@@ -313,8 +386,12 @@ function AussparungBearbeiten(p: { f: FlaecheInfo; a: AussparungData }) {
   return (
     // Nach einer abgelehnten Eingabe neu aufbauen, damit wieder der gültige Wert im Feld steht.
     <div class="rm-aus-edit" key={abgelehnt.value}>
-      <F label="Name" value={a.name} maxLength={40} onCommit={(t) => (t.trim() ? benenneGewaehlte(t) : false)} />
-      {pr ? (
+      {umriss ? (
+        <Klein>Ecken ziehen, an der Kantenmitte ziehen für eine neue Ecke. Gemessene Längen und Diagonalen fest eintragen – die Form folgt den Maßen. Gestrichelt: Umriss laut Grundriss.</Klein>
+      ) : (
+        <F label="Name" value={a.name} maxLength={40} onCommit={(t) => (t.trim() ? benenneGewaehlte(t) : false)} />
+      )}
+      {pr && !umriss ? (
         <Kv name="Fläche">
           {z(pr.flaeche_cm2 / 1e4, 2, "m²")}
           {pr.lage !== "innen" ? ` (in der Fläche ${z(pr.wirksam_cm2 / 1e4, 2, "m²")})` : ""}
@@ -381,7 +458,7 @@ function AussparungBearbeiten(p: { f: FlaecheInfo; a: AussparungData }) {
       />
       {ecke != null && eckPunkt ? (
         <>
-          {RAND.map(([rand, label]) => {
+          {(umriss ? [] : RAND).map(([rand, label]) => {
             const m = massZuEcke(a, ecke, rand);
             const ist = randAbstand(eckPunkt, rand, r);
             return (
@@ -404,19 +481,20 @@ function AussparungBearbeiten(p: { f: FlaecheInfo; a: AussparungData }) {
               </div>
             );
           })}
-          <Klein>Abstände zählen zum umschließenden Rechteck der Fläche{wand ? " (unten = Boden)" : ""}.</Klein>
+          {umriss ? null : <Klein>Abstände zählen zum umschließenden Rechteck der Fläche{wand ? " (unten = Boden)" : ""}.</Klein>}
           <Reihe>
-            <Knopf klein disabled={n <= 3} onClick={() => loescheEcke(ecke)} title={n <= 3 ? "Eine Aussparung braucht mindestens drei Ecken" : undefined}>
+            <Knopf klein disabled={n <= 3} onClick={() => loescheEcke(ecke)} title={n <= 3 ? "Mindestens drei Ecken" : undefined}>
               Ecke löschen
             </Knopf>
           </Reihe>
         </>
       ) : (
-        <Klein>Eine Ecke in der Zeichnung anklicken oder hier wählen, um ihre Abstände zum Flächenrand einzutragen.</Klein>
+        <Klein>{umriss ? "Eine Ecke in der Zeichnung anklicken oder hier wählen, um sie zu löschen." : "Eine Ecke in der Zeichnung anklicken oder hier wählen, um ihre Abstände zum Flächenrand einzutragen."}</Klein>
       )}
+      <Diagonalen a={a} />
       <Reihe>
         <Knopf klein onClick={() => loescheGewaehlte()}>
-          Aussparung löschen
+          {umriss ? "Aufmaß verwerfen" : "Aussparung löschen"}
         </Knopf>
         <Knopf klein onClick={() => waehleAussparung(null)}>
           Fertig
@@ -469,6 +547,43 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
       <F label="Form" value={d.rechteckig ? "Rechteck" : `${f.polygon.length} Ecken`} readOnly />
       <F label="Brutto" value={z(f.brutto_m2, 2)} einheit="m²" readOnly />
       <F label="Netto" value={z(f.netto_m2, 2)} einheit="m²" readOnly />
+
+      <h3 class="rm-h">Umriss</h3>
+      {d.aufmass ? (
+        <>
+          <Kv name="Nach Aufmaß">{z(f.brutto_m2, 2, "m²")}</Kv>
+          <Kv name="Laut Grundriss">{z(d.aufmass.grundrissFlaeche_m2, 2, "m²")}</Kv>
+          <Klein>Brutto, Netto, Verlegeplan und Mengen dieser Fläche rechnen mit dem Aufmaß. Grundriss, Rauminhalt und die anderen Flächen bleiben wie geplant.</Klein>
+          {d.aufmass.veraltet ? (
+            <>
+              <Hinweis>Der Grundriss hat sich geändert, seit das Aufmaß angelegt wurde (gestrichelt: Umriss laut Grundriss). Gerechnet wird weiter mit dem Aufmaß.</Hinweis>
+              <Reihe>
+                <Knopf klein onClick={uebernimmGrundriss} title="Das Aufmaß stimmt weiter; die Meldung entfällt">
+                  Aufmaß bestätigen
+                </Knopf>
+              </Reihe>
+            </>
+          ) : null}
+          <Reihe>
+            <Knopf klein art={wahlAus?.id === UMRISS ? "pri" : undefined} onClick={() => waehleAussparung(wahlAus?.id === UMRISS ? null : UMRISS)}>
+              {wahlAus?.id === UMRISS ? "Bearbeiten beenden" : "Umriss bearbeiten"}
+            </Knopf>
+            <Knopf klein onClick={verwerfeAufmass} title="Wieder den Umriss aus dem Grundriss verwenden (Rückgängig möglich)">
+              Aufmaß verwerfen
+            </Knopf>
+          </Reihe>
+          {wahlAus?.id === UMRISS ? <AussparungBearbeiten f={f} a={wahlAus} /> : null}
+        </>
+      ) : (
+        <>
+          <Klein>Aus dem Grundriss abgeleitet. Für die Detailplanung lässt sich die Fläche neu ausmessen: Ecken ziehen, gemessene Kantenlängen und Diagonalen eintragen.</Klein>
+          <Reihe>
+            <Knopf klein onClick={legeAufmassAn}>
+              Aufmaß anlegen
+            </Knopf>
+          </Reihe>
+        </>
+      )}
 
       <h3 class="rm-h">Aufbau</h3>
       {a ? (
@@ -567,7 +682,7 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
           ) : null}
         </div>
       ))}
-      {wahlAus ? <AussparungBearbeiten f={f} a={wahlAus} /> : null}
+      {wahlAus && wahlAus.id !== UMRISS ? <AussparungBearbeiten f={f} a={wahlAus} /> : null}
       <Reihe>
         <Knopf klein art={zeichenModus.value ? "pri" : undefined} onClick={() => (zeichenModus.value ? beendeZeichnen() : starteZeichnen())} title="Beliebige Form Ecke für Ecke in die Fläche klicken">
           {zeichenModus.value ? "Zeichnen beenden" : "Aussparung zeichnen"}

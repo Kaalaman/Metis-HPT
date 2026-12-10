@@ -6,6 +6,8 @@
  * (`FlaecheInfo.detail` aus shared/raum), deren Flächenkoordinaten zurück in den Raum
  * gerechnet werden:
  *  - Boden: `flaecheZuPlan(abbildung)`, z = 0.
+ *  - Aufmaß (gemessener Umriss): Boden und Wand zeigen ihn; die Decke bleibt beim Umriss aus dem
+ *    Grundriss (ihre Ecken gehören zu `detail.grundriss`).
  *  - Decke: Umriss = `detail.grundriss`, z = Deckenhöhe am Punkt (`hoeheAnPunkt`, dieselbe
  *    Rechnung wie in shared/raum). Aussparungen: `flaecheZuPlan(abbildung)`, z aus der Ebene
  *    dieses Deckenstücks (damit ein Loch auch über einen Knick hinaus eben bleibt).
@@ -98,8 +100,11 @@ export function flaecheImRaum(raum: RaumInfo, f: FlaecheInfo): { punkte: V3[]; l
     if (!k) return null;
     const l = Math.hypot(k.b.x - k.a.x, k.b.y - k.a.y);
     if (!(l > 1e-9)) return null;
+    // Mit Aufmaß sind die Flächenkoordinaten um `versatz` verschoben (shared/raum/flaechen.ts).
+    const vx = d.aufmass?.versatz.x ?? 0;
     zu = (p) => {
-      const s = (d.xVonKantenEnde ? l - p.x : p.x) / l;
+      const x = p.x - vx;
+      const s = (d.xVonKantenEnde ? l - x : x) / l;
       return { x: k.a.x + (k.b.x - k.a.x) * s, y: k.a.y + (k.b.y - k.a.y) * s, z: d.bodenY_cm - p.y };
     };
     punkte = f.polygon.map(zu);

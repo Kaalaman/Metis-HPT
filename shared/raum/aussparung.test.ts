@@ -165,7 +165,7 @@ test("Maße: Istwerte, Abweichung, Ecke einfügen und löschen rückt die Verwei
   assert.equal(e.punkte.length, 5);
   assert.deepEqual(e.punkte[2], P(300, 100));
   assert.deepEqual(
-    e.masse!.map((m) => (m.art === "laenge" ? `${m.id}:k${m.kante}` : `${m.id}:e${m.ecke}`)),
+    e.masse!.map((m) => (m.art === "laenge" ? `${m.id}:k${m.kante}` : m.art === "abstand" ? `${m.id}:e${m.ecke}` : `${m.id}:d${m.von}-${m.bis}`)),
     ["m0:k0", "m2:k3", "ml:e0", "mu:e4", "mr:e1", "mo:e1"],
   );
   assert.deepEqual(e.bedingungen, [{ art: "waagrecht", kante: 0 }, { art: "waagrecht", kante: 3 }]);
@@ -175,14 +175,14 @@ test("Maße: Istwerte, Abweichung, Ecke einfügen und löschen rückt die Verwei
   const l = eckeLoeschen(e, 2);
   assert.deepEqual(l.punkte, a.punkte);
   assert.deepEqual(
-    l.masse!.map((m) => (m.art === "laenge" ? `${m.id}:k${m.kante}` : `${m.id}:e${m.ecke}`)),
+    l.masse!.map((m) => (m.art === "laenge" ? `${m.id}:k${m.kante}` : m.art === "abstand" ? `${m.id}:e${m.ecke}` : `${m.id}:d${m.von}-${m.bis}`)),
     ["m0:k0", "m2:k2", "ml:e0", "mu:e3", "mr:e1", "mo:e1"],
   );
   // Ecke 0 löschen: Kanten 3 und 0 fallen weg, Abstand von Ecke 0 auch.
   const l0 = eckeLoeschen(a, 0);
   assert.deepEqual(l0.punkte, [P(300, 50), P(300, 150), P(100, 150)]);
   assert.deepEqual(
-    l0.masse!.map((m) => (m.art === "laenge" ? `${m.id}:k${m.kante}` : `${m.id}:e${m.ecke}`)),
+    l0.masse!.map((m) => (m.art === "laenge" ? `${m.id}:k${m.kante}` : m.art === "abstand" ? `${m.id}:e${m.ecke}` : `${m.id}:d${m.von}-${m.bis}`)),
     ["m2:k1", "mu:e2", "mr:e0", "mo:e0"],
   );
   assert.deepEqual(l0.bedingungen, [{ art: "senkrecht", kante: 0 }, { art: "waagrecht", kante: 1 }]);

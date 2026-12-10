@@ -4,7 +4,7 @@
  * aus dem Material, Rechteck-Aussparung, Deckenprofil, Stückliste, Abwicklung.
  */
 import type { Material } from "../../../../shared/library.ts";
-import type { AussparungData, Deckenprofil, FlaecheData, ProfilPunkt, RaumDatenData } from "../../../../shared/raum/model.ts";
+import type { AufmassData, AussparungData, AussparungMass, Deckenprofil, FlaecheData, ProfilPunkt, RaumDatenData } from "../../../../shared/raum/model.ts";
 import type { LattungEinstellungen } from "../../../../shared/verlegeplan/lattung.ts";
 import type { PlattenStueck } from "../../../../shared/verlegeplan/layout.ts";
 import { einstellungenMitFormat, vorschlagAusMaterial } from "../../../../shared/verlegeplan/model.ts";
@@ -21,10 +21,98 @@ export function z(n: number | null | undefined, nachkomma = 2, einheit = ""): st
   return einheit ? `${t} ${einheit}` : t;
 }
 
+// ---------------------------------------------------------------- Aufmaß
+
+/**
+ * Kennung des Umrisses im Editor der Flächenansicht. Der gemessene Umriss wird dort wie eine
+ * Aussparung bearbeitet (gleicher Zeichenkern); gespeichert wird er in `FlaecheData.aufmass`.
+ * Aussparungen haben zufällige ids, die nie so heißen.
+ */
+export const UMRISS = "umriss";
+export const UMRISS_NAME = "Umriss (Aufmaß)";
+
+/** Neues Aufmaß aus dem abgeleiteten Umriss: zunächst genau dieser, ohne Maße und Bedingungen. */
+export function neuesAufmass(abgeleitet: readonly Pkt[]): AufmassData {
+  return { punkte: abgeleitet.map((p) => ({ x: p.x, y: p.y })), grundlage: abgeleitet.map((p) => ({ x: p.x, y: p.y })) };
+}
+
+/** Aufmaß als Form für den Zeichenkern. */
+export function umrissAlsForm(a: AufmassData): AussparungData {
+  const form: AussparungData = { id: UMRISS, name: UMRISS_NAME, punkte: a.punkte };
+  if (a.masse?.length) form.masse = a.masse;
+  if (a.bedingungen?.length) form.bedingungen = a.bedingungen;
+  return form;
+}
+
+/** Bearbeitete Form zurück ins Aufmaß (Grundlage und Versatz bleiben). */
+export function aufmassMitForm(alt: AufmassData, form: AussparungData): AufmassData {
+  const aus: AufmassData = { ...alt, punkte: form.punkte };
+  if (form.masse?.length) aus.masse = form.masse;
+  else delete aus.masse;
+  if (form.bedingungen?.length) aus.bedingungen = form.bedingungen;
+  else delete aus.bedingungen;
+  return aus;
+}
+
+const rund4 = (v: number): number => Math.round(v * 1e4) / 1e4 + 0;
+
+/**
+ * Liegt eine Ecke des Aufmaßes links oder oberhalb von 0, wird die ganze Fläche verschoben, bis
+ * wieder alle Koordinaten >= 0 sind: Aufmaß und Aussparungen des Nutzers, Abstände zum linken und
+ * oberen Rand mit. `versatz` zählt die Verschiebung mit (shared/raum/model.ts, `AufmassData`).
+ */
+export function normiereAufmass(a: AufmassData, aussparungen: readonly AussparungData[]): { aufmass: AufmassData; aussparungen: AussparungData[] } {
+  const sx = Math.max(0, -Math.min(...a.punkte.map((p) => p.x)));
+  const sy = Math.max(0, -Math.min(...a.punkte.map((p) => p.y)));
+  if (!(sx > 0) && !(sy > 0)) return { aufmass: a, aussparungen: [...aussparungen] };
+  const schiebe = (p: Pkt): Pkt => ({ x: rund4(p.x + sx), y: rund4(p.y + sy) });
+  const masse = (liste: AussparungMass[] | undefined): AussparungMass[] | undefined =>
+    liste?.map((m) => (m.art !== "abstand" ? m : m.rand === "links" ? { ...m, wert_cm: m.wert_cm + sx } : m.rand === "oben" ? { ...m, wert_cm: m.wert_cm + sy } : m));
+  const v = a.versatz ?? { x: 0, y: 0 };
+  return {
+    aufmass: { ...a, punkte: a.punkte.map(schiebe), versatz: { x: rund4(v.x + sx), y: rund4(v.y + sy) } },
+    aussparungen: aussparungen.map((x) => {
+      const neu: AussparungData = { ...x, punkte: x.punkte.map(schiebe) };
+      const m = masse(x.masse);
+      if (m) neu.masse = m;
+      return neu;
+    }),
+  };
+}
+
+/** Startpunkte der Verlegepläne um (dx, dy) verschieben (die Fläche selbst wurde verschoben). */
+export function verschobenePlanStarts(plaene: Record<string, unknown> | undefined, dx: number, dy: number): Record<string, unknown> | undefined {
+  if (!plaene || typeof plaene !== "object") return plaene;
+  const aus: Record<string, unknown> = {};
+  for (const [k, plan] of Object.entries(plaene)) {
+    const e = (plan as { einstellungen?: { start?: { x?: unknown; y?: unknown } } } | null)?.einstellungen;
+    const s = e?.start;
+    if (!s || typeof s.x !== "number" || typeof s.y !== "number") {
+      aus[k] = plan;
+      continue;
+    }
+    aus[k] = { ...(plan as object), einstellungen: { ...e, start: { x: rund4(s.x + dx), y: rund4(s.y + dy) } } };
+  }
+  return aus;
+}
+
+/** Die Änderung am Grundriss übernehmen: Grundlage = jetziger abgeleiteter Umriss (ohne Versatz); die Form bleibt. */
+export function aufmassGrundlageNeu(a: AufmassData, grundriss: readonly Pkt[]): AufmassData {
+  const v = a.versatz ?? { x: 0, y: 0 };
+  return { ...a, grundlage: grundriss.map((p) => ({ x: rund4(p.x - v.x), y: rund4(p.y - v.y) })) };
+}
+
+/** Paare nicht benachbarter Ecken (mögliche Diagonalen) eines Vielecks mit n Ecken. */
+export function diagonalPaare(n: number): [number, number][] {
+  const aus: [number, number][] = [];
+  for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) if (!(i === 0 && j === n - 1)) aus.push([i, j]);
+  return aus;
+}
+
 // ---------------------------------------------------------------- Speichern
 
 /** Daten des `flaeche`-Elements einer Fläche mit einer Änderung; Vorhandenes bleibt erhalten. */
-export function flaecheDatenMit(f: FlaecheInfo, teil: Partial<Pick<FlaecheData, "aufbauId" | "aussparungen" | "verlegeplaene">>): FlaecheData {
+export function flaecheDatenMit(f: FlaecheInfo, teil: Partial<Pick<FlaecheData, "aufbauId" | "aussparungen" | "verlegeplaene" | "aufmass">>): FlaecheData {
   const alt = f.element?.data;
   const data: FlaecheData = {
     ...alt,

@@ -6,6 +6,7 @@ import { punkteText, z } from "./logik.ts";
 import {
   eingabe,
   fangRadius,
+  formVon,
   gewaehlt,
   gewaehlteEcke,
   offen,
@@ -96,6 +97,23 @@ function Gewaehlte(p: { f: FlaecheInfo; a: AussparungData; fs: number }) {
   return (
     <g class="rm-zk">
       <polygon class="rm-aus-wahl" points={punkteText(punkte)} />
+      {(a.masse ?? []).map((m) => {
+        if (m.art !== "diagonale") return null;
+        const q = punkte[m.von];
+        const w = punkte[m.bis];
+        if (!q || !w) return null;
+        const t = mitteVon(q, w);
+        const grad = aufrecht((Math.atan2(w.y - q.y, w.x - q.x) * 180) / Math.PI);
+        return (
+          <g key={m.id} class="rm-diag">
+            <line x1={q.x} y1={q.y} x2={w.x} y2={w.y} />
+            <text style={{ fontSize: `${fs}px` }} x={t.x} y={t.y} dy={-fs * 0.3} text-anchor="middle" transform={`rotate(${grad} ${t.x} ${t.y})`}>
+              {z(Math.hypot(w.x - q.x, w.y - q.y), 1)}
+            </text>
+            <title>{`Diagonale Ecke ${m.von + 1} – ${m.bis + 1}, fest: ${z(m.wert_cm, 1, "cm")}`}</title>
+          </g>
+        );
+      })}
       {(a.masse ?? []).map((m) => {
         if (m.art !== "abstand") return null;
         const q = punkte[m.ecke];
@@ -200,7 +218,7 @@ function Vorschau(p: { f: FlaecheInfo; fs: number }) {
 export function AussparungEbene(p: { f: FlaecheInfo; fs: number }) {
   const { f, fs } = p;
   const id = gewaehlt.value;
-  const a = id ? nutzerAussparungen(f).find((x) => x.id === id) : undefined;
+  const a = id ? formVon(f, id) : null;
   const zf = ziehFang.value;
   return (
     <g>

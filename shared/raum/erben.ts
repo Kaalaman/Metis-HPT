@@ -32,6 +32,7 @@
  *    wandern mit; Abstände zum Flächenrand werden auf das Teilstück umgerechnet (`aufTeilstueck`).
  *  - Höhen: Hat das Teilstück eine andere größte Wandhöhe (Dachschräge), werden y-Werte um die
  *    Differenz verschoben, damit der Abstand zum Boden gleich bleibt.
+ *  - Aufmaß (gemessener Umriss): nein, es gilt für die ganze alte Wand und entfällt.
  *  - Jedes Teilstück bekommt `neuPruefen: true`.
  * Nicht überschrieben wird: ein Teilstück mit neuem Schlüssel, für das schon Daten gespeichert
  * sind; und das Stück mit dem alten Schlüssel, wenn seine gespeicherten Daten nicht mehr dem
@@ -140,6 +141,8 @@ export function datenFuerTeilstueck(
     aussparungen.push(aufTeilstueck(a, x0, x1, dy));
   }
   const neu: FlaecheData = { ...alt, flaecheKey: teil.flaecheKey, aufbauId: alt.aufbauId ?? null, aussparungen, neuPruefen: true };
+  // Ein Aufmaß gilt für die ganze alte Wand und lässt sich nicht auf ein Teilstück umrechnen: es entfällt.
+  delete neu.aufmass;
   if (istObjekt(alt.verlegeplaene)) {
     const plaene: Record<string, unknown> = {};
     for (const [k, plan] of Object.entries(alt.verlegeplaene)) {

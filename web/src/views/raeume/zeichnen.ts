@@ -3,6 +3,9 @@
  * ohne JSX. Vorschau und Ziehen leben nur lokal; gespeichert wird beim Schließen des Vielecks bzw.
  * beim Loslassen, immer über `setzeAussparungen` (daten.ts, mit Verlauf).
  *
+ * Der gemessene Umriss (Aufmaß) wird hier wie eine Aussparung mit der Kennung `UMRISS` bearbeitet
+ * (Ecken ziehen, einfügen, löschen, feste Maße, Diagonalen); gespeichert wird er über `setzeAufmass`.
+ *
  * Wiederverwendet aus dem Zeichenkern des Grundrisses: Fang (`fange`), Maßeingabe beim Zeichnen
  * (grundriss/eingabe.ts), automatische Bedingungen, Löser planegcs (über shared/raum/skizze.ts;
  * geladen wird derselbe Löser wie im Grundriss) und der Verlauf.
@@ -13,6 +16,7 @@ import {
   eckeEinfuegen,
   eckeLoeschen,
   formFehler,
+  massZuDiagonale,
   massZuEcke,
   massZuKante,
   mitRichtung,
@@ -29,7 +33,8 @@ import { zeichnen } from "../../state.ts";
 import { toast } from "../../ui/index.ts";
 import { geladenerSolver, ladeSolver } from "../grundriss/daten.ts";
 import { eingabeLeer, eingabeTaste, eingabeWerte, LEERE_EINGABE, type MassEingabe } from "../grundriss/eingabe.ts";
-import { aussparungRueckgaengig, aussparungWiederholen, flaeche, nutzerAussparungen, schicht, setzeAussparungen, startpunktModus } from "./daten.ts";
+import { aufmassVon, aussparungRueckgaengig, aussparungWiederholen, flaeche, nutzerAussparungen, schicht, setzeAufmass, setzeAussparungen, startpunktModus } from "./daten.ts";
+import { aufmassMitForm, aufmassGrundlageNeu, neuesAufmass, UMRISS, umrissAlsForm } from "./logik.ts";
 import { freierName, neueAussparung, schliesseVieleck, setzeZeichenPunkt, zeichenZiel, type ZeichenSchritt, type ZeichenZiel } from "./zeichenlogik.ts";
 
 type Pkt = { x: number; y: number };
@@ -73,13 +78,27 @@ function fangOptionen(f: FlaecheInfo, alt: boolean): FangOptionen {
 /** Bearbeitbar ist die Fläche selbst, nicht die Ansicht eines Verlegeplans. */
 export const bearbeitbar = computed<boolean>(() => flaeche.value != null && schicht.value == null);
 
-/** Die gewählte Aussparung aus den gespeicherten Daten; null, wenn es sie nicht (mehr) gibt. */
+/** Form mit der Kennung `id`: eine Aussparung des Nutzers oder (`UMRISS`) das Aufmaß. */
+export function formVon(f: FlaecheInfo, id: string): AussparungData | null {
+  if (id === UMRISS) {
+    const a = aufmassVon(f);
+    return a ? umrissAlsForm(a) : null;
+  }
+  return nutzerAussparungen(f).find((a) => a.id === id) ?? null;
+}
+
+/** Die gewählte Form (Aussparung oder Umriss) aus den gespeicherten Daten; null, wenn es sie nicht (mehr) gibt. */
 export const gewaehlteAussparung = computed<AussparungData | null>(() => {
   const f = flaeche.value;
   const id = gewaehlt.value;
   if (!f || !id || !bearbeitbar.value) return null;
-  return nutzerAussparungen(f).find((a) => a.id === id) ?? null;
+  return formVon(f, id);
 });
+
+/** Umriss aus dem Grundriss in den Koordinaten der Fläche (mit Aufmaß der Vergleichsumriss). */
+export function grundrissUmriss(f: FlaecheInfo): Pkt[] {
+  return f.detail.aufmass?.grundriss ?? f.polygon;
+}
 
 /** Wohin der nächste Punkt ginge (Vorschau und Klick). */
 export const ziel = computed<ZeichenZiel | null>(() => {
@@ -196,13 +215,59 @@ export function waehleAussparung(id: string | null, ecke: number | null = null):
 function ersetze(a: AussparungData, name: string): void {
   const f = flaeche.peek();
   if (!f) return;
+  if (a.id === UMRISS) {
+    const alt = aufmassVon(f);
+    if (alt) setzeAufmass(f, aufmassMitForm(alt, a), name);
+    return;
+  }
   setzeAussparungen(f, nutzerAussparungen(f).map((x) => (x.id === a.id ? a : x)), name);
 }
 
 function aktuelle(id: string): { f: FlaecheInfo; a: AussparungData } | null {
   const f = flaeche.peek();
-  const a = f ? nutzerAussparungen(f).find((x) => x.id === id) : undefined;
+  const a = f ? formVon(f, id) : null;
   return f && a ? { f, a } : null;
+}
+
+// ---------------------------------------------------------------- Aufmaß
+
+/** Aufmaß aus dem jetzigen Umriss anlegen und zum Bearbeiten wählen. */
+export function legeAufmassAn(): void {
+  const f = flaeche.peek();
+  if (!f || !bearbeitbar.peek() || aufmassVon(f)) return;
+  if (zeichenModus.peek()) beendeZeichnen();
+  setzeAufmass(f, neuesAufmass(f.polygon), "Aufmaß anlegen");
+  gewaehlt.value = UMRISS;
+  gewaehlteEcke.value = null;
+}
+
+/** Aufmaß verwerfen: Es gilt wieder der Umriss aus dem Grundriss. */
+export function verwerfeAufmass(): void {
+  const f = flaeche.peek();
+  if (!f || !aufmassVon(f)) return;
+  if (gewaehlt.peek() === UMRISS) waehleAussparung(null);
+  setzeAufmass(f, null, "Aufmaß verwerfen");
+}
+
+/** Änderung am Grundriss zur Kenntnis nehmen: Das Aufmaß bleibt, die Meldung entfällt. */
+export function uebernimmGrundriss(): void {
+  const f = flaeche.peek();
+  const a = f ? aufmassVon(f) : null;
+  const g = f?.detail.aufmass?.grundriss;
+  if (!f || !a || !g) return;
+  setzeAufmass(f, aufmassGrundlageNeu(a, g), "Grundriss-Änderung übernehmen");
+}
+
+/** Diagonale zwischen zwei Ecken als festes Maß eintragen; `null` löst sie wieder (die Form bleibt). */
+export function setzeDiagonale(von: number, bis: number, wert_cm: number | null): void {
+  const a = gewaehlteAussparung.peek();
+  if (!a || von === bis) return;
+  const alt = massZuDiagonale(a, von, bis);
+  if (wert_cm == null) {
+    if (alt) ersetze(ohneMass(a, alt.id), "Diagonale lösen");
+    return;
+  }
+  void setzeFestesMass(a.id, { id: alt?.id ?? newId(), art: "diagonale", von, bis, wert_cm }, "Diagonale setzen");
 }
 
 async function setzeFestesMass(id: string, m: AussparungMass, name: string): Promise<void> {
@@ -296,7 +361,7 @@ export function loescheEcke(ecke: number): void {
   const a = gewaehlteAussparung.peek();
   if (!a) return;
   if (a.punkte.length <= 3) {
-    toast("Eine Aussparung braucht mindestens drei Ecken.");
+    toast(a.id === UMRISS ? "Der Umriss braucht mindestens drei Ecken." : "Eine Aussparung braucht mindestens drei Ecken.");
     return;
   }
   const neu = eckeLoeschen(a, ecke);
@@ -313,6 +378,10 @@ export function loescheGewaehlte(): void {
   const f = flaeche.peek();
   const id = gewaehlt.peek();
   if (!f || !id) return;
+  if (id === UMRISS) {
+    verwerfeAufmass();
+    return;
+  }
   setzeAussparungen(f, nutzerAussparungen(f).filter((a) => a.id !== id), "Aussparung löschen");
   waehleAussparung(null);
 }
@@ -320,7 +389,7 @@ export function loescheGewaehlte(): void {
 export function benenneGewaehlte(name: string): void {
   const a = gewaehlteAussparung.peek();
   const n = name.trim();
-  if (a && n && n !== a.name) ersetze({ ...a, name: n }, "Aussparung benennen");
+  if (a && a.id !== UMRISS && n && n !== a.name) ersetze({ ...a, name: n }, "Aussparung benennen");
 }
 
 export function macheRueckgaengig(): void {
@@ -381,7 +450,7 @@ export function zeigerAb(z: ZeigerInfo, t: Treffer | null): void {
   let basis = jetzt.a;
   let ecke = t.art === "ecke" ? t.ecke : -1;
   let ergebnis: AussparungData | null = null;
-  let name = t.art === "form" ? "Aussparung verschieben" : "Ecke ziehen";
+  let name = t.art === "form" ? (t.id === UMRISS ? "Umriss verschieben" : "Aussparung verschieben") : "Ecke ziehen";
   if (t.art === "kante") {
     const p = basis.punkte[t.kante];
     const q = basis.punkte[(t.kante + 1) % basis.punkte.length];
@@ -410,8 +479,10 @@ export function zeigerBewegt(z: ZeigerInfo): void {
   let ziehen: { ecke: number; x: number; y: number }[];
   if (d.art === "ecke") {
     // Fang an Flächenrand und den anderen Aussparungen; die gezogene Form selbst bleibt außen vor.
+    // Beim Umriss ist der Rand der Umriss aus dem Grundriss.
     const formen = f.aussparungenInfo.filter((a) => a.id !== d.basis.id).map((a) => ({ id: a.id, punkte: a.punkte }));
-    const fang = fange(z.modell, fangKontextFlaeche(f.polygon, formen), fangOptionen(f, z.alt));
+    const rand = d.basis.id === UMRISS ? grundrissUmriss(f) : f.polygon;
+    const fang = fange(z.modell, fangKontextFlaeche(rand, formen), fangOptionen(f, z.alt));
     ziehFang.value = fang;
     ziehen = [{ ecke: d.ecke, x: fang.punkt.x, y: fang.punkt.y }];
   } else {

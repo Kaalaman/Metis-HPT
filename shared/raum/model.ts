@@ -86,7 +86,9 @@ export type FlaechenRand = "links" | "rechts" | "oben" | "unten";
  */
 export type AussparungMass =
   | { id: string; art: "laenge"; kante: number; wert_cm: number }
-  | { id: string; art: "abstand"; ecke: number; rand: FlaechenRand; wert_cm: number };
+  | { id: string; art: "abstand"; ecke: number; rand: FlaechenRand; wert_cm: number }
+  /** Abstand zweier Ecken (Diagonale), vor allem beim Aufmaß: legt die Winkel eines Vierecks fest. */
+  | { id: string; art: "diagonale"; von: number; bis: number; wert_cm: number };
 
 /**
  * Bedingung an die Form einer Aussparung (wie die Bedingungen des Grundrisses, nur mit Kanten-
@@ -114,6 +116,29 @@ export interface AussparungData {
   masse?: AussparungMass[];
   /** Formbedingungen (waagrecht, senkrecht, rechtwinklig, parallel). */
   bedingungen?: AussparungBedingung[];
+}
+
+/**
+ * Aufmaß einer Fläche: der vor Ort gemessene Umriss, der statt des aus dem Grundriss abgeleiteten
+ * gilt – für Brutto, Netto, Verlegeplan und Mengen dieser Fläche. Grundriss, Rauminhalt und andere
+ * Flächen bleiben unverändert.
+ *
+ * `punkte`, `masse`, `bedingungen` wie bei einer Aussparung (gleicher Zeichenkern, gleicher Löser);
+ * dazu Diagonalen (`art: "diagonale"`). Koordinaten in den Flächenkoordinaten der Fläche.
+ *
+ * `grundlage`: der abgeleitete Umriss beim Anlegen (ohne `versatz`). Weicht der jetzige davon ab,
+ * hat sich der Grundriss seitdem geändert: Das Aufmaß gilt weiter, die Fläche meldet das.
+ *
+ * `versatz`: Rückt eine Ecke beim Bearbeiten nach links oder oben über den Rand, wird die ganze
+ * Fläche (Aufmaß und Aussparungen) so verschoben, dass wieder alle Koordinaten >= 0 sind; `versatz`
+ * zählt diese Verschiebung gegenüber dem abgeleiteten Umriss. Fehlt er, ist er 0.
+ */
+export interface AufmassData {
+  punkte: Punkt[];
+  masse?: AussparungMass[];
+  bedingungen?: AussparungBedingung[];
+  grundlage: Punkt[];
+  versatz?: { x: number; y: number };
 }
 
 /**
@@ -148,6 +173,8 @@ export interface FlaecheData {
   /** Aufbau aus der Bibliothek; null = noch keiner gewählt. */
   aufbauId: string | null;
   aussparungen: AussparungData[];
+  /** Aufmaß: gemessener Umriss statt des abgeleiteten; null/fehlt = Umriss aus dem Grundriss. */
+  aufmass?: AufmassData | null;
   /** Verlegepläne je Plattenschicht; füllt Etappe 6. */
   verlegeplaene?: Record<string, unknown>;
   /**

@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.13.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Räume: Aufmaß einer Fläche",
+        "beschreibung": "Bei Boden, Wand und Decke lässt sich rechts unter „Umriss“ ein Aufmaß anlegen. Der Umriss aus dem Grundriss wird dabei übernommen und lässt sich wie eine Aussparung bearbeiten: Ecken ziehen, einfügen und löschen, gemessene Kantenlängen fest eintragen. Brutto, Netto, Verlegeplan und Mengen dieser Fläche rechnen danach mit dem Aufmaß; Grundriss, Rauminhalt und die anderen Flächen bleiben unverändert. Der Umriss laut Grundriss wird gestrichelt zum Vergleich gezeigt. „Aufmaß verwerfen“ kehrt zum Umriss aus dem Grundriss zurück (Rückgängig möglich).",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Räume: Diagonalen als feste Maße",
+        "beschreibung": "Zu Umriss und Aussparungen lassen sich Diagonalen (Abstand von Ecke zu Ecke) messen und fest eintragen. Zusammen mit den Kantenlängen legen sie die Winkel fest, etwa bei einem Boden ohne rechte Winkel in den Ecken.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Prüfliste: Grundriss nach dem Aufmaß geändert",
+        "beschreibung": "Ändert sich der Grundriss, nachdem für eine Fläche ein Aufmaß angelegt wurde, gilt das Aufmaß weiter; die Fläche zeigt einen Hinweis und erscheint in der Prüfliste. „Aufmaß bestätigen“ nimmt die Änderung zur Kenntnis.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      }
+    ]
+  },
+  {
     "version": "0.12.0",
     "datum": "2026-12-10",
     "eintraege": [

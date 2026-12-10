@@ -43,8 +43,8 @@
  *    aus Raumhöhe bzw. Deckenprofil: Der Rauminhalt folgt der Decke, nicht der Wandhöhe.
  */
 
-import type { AussparungData, Deckenprofil, FlaecheData, RaumDatenData } from "./model.ts";
-import { aussparungPunkte } from "./aussparung.ts";
+import type { AufmassData, AussparungData, Deckenprofil, FlaecheData, RaumDatenData } from "./model.ts";
+import { aussparungPunkte, formFehler } from "./aussparung.ts";
 import type { Punkt } from "./poly.ts";
 import {
   EPS,
@@ -103,7 +103,7 @@ export interface RaumEingang {
   /** Je Kante i (punkte[i] → punkte[i+1]) Wand und Öffnungen; fehlende Einträge = Kante ohne Wand. */
   kanten?: readonly (KanteEingang | null | undefined)[];
   /** Gespeicherte `flaeche`-Daten dieses Raums; Zuordnung über `flaecheKey`. */
-  flaechen?: readonly Pick<FlaecheData, "flaecheKey" | "aufbauId" | "aussparungen">[];
+  flaechen?: readonly (Pick<FlaecheData, "flaecheKey" | "aufbauId" | "aussparungen"> & Partial<Pick<FlaecheData, "aufmass">>)[];
 }
 
 // ---------------------------------------------------------------- Ergebnis
@@ -139,6 +139,18 @@ export interface Aussparung {
   flaeche_m2: number;
 }
 
+/** Angaben zum Aufmaß einer Fläche (siehe `AufmassData` in model.ts und `mitAufmass` unten). */
+export interface AufmassInfo {
+  /** Aus dem Grundriss abgeleiteter Umriss in den Koordinaten dieser Fläche, zum Vergleich. */
+  grundriss: Punkt[];
+  /** Brutto des abgeleiteten Umrisses. */
+  grundrissFlaeche_m2: number;
+  /** true = Der Grundriss hat sich geändert, seit das Aufmaß angelegt wurde (das Aufmaß gilt weiter). */
+  veraltet: boolean;
+  /** Verschiebung der Flächenkoordinaten gegenüber dem abgeleiteten Umriss. */
+  versatz: { x: number; y: number };
+}
+
 interface FlaecheGemeinsam {
   /** Schlüssel innerhalb des Raums, entspricht `FlaecheData.flaecheKey`. */
   key: string;
@@ -157,6 +169,11 @@ interface FlaecheGemeinsam {
   rechteckig: boolean;
   /** Gewählter Aufbau aus den gespeicherten `flaeche`-Daten, sonst null. */
   aufbauId: string | null;
+  /**
+   * Gesetzt, wenn die Fläche ein gültiges Aufmaß hat: Dann ist `punkte` der gemessene Umriss und
+   * alle Werte oben rechnen damit. null = Umriss aus dem Grundriss.
+   */
+  aufmass: AufmassInfo | null;
 }
 
 export interface BodenFlaeche extends FlaecheGemeinsam {
@@ -331,7 +348,62 @@ function gemeinsam(
     hoehe_cm: runde(r.maxY),
     rechteckig: punkte.length >= 3 && Math.abs(r.breite * r.hoehe - brutto) < 0.01,
     aufbauId: gespeichert?.aufbauId ?? null,
+    aufmass: null,
   };
+}
+
+// ---------------------------------------------------------------- Aufmaß
+
+/** Spielraum, in dem der abgeleitete Umriss noch als unverändert gegenüber `grundlage` gilt. */
+export const AUFMASS_TOL_CM = 0.5;
+
+const gueltigerPunkt = (p: unknown): p is Punkt =>
+  typeof p === "object" && p !== null && Number.isFinite((p as Punkt).x) && Number.isFinite((p as Punkt).y);
+
+/** Aufmaß in brauchbarer Form; null, wenn es fehlt oder keine einfache Form mit mindestens 3 Ecken ist. */
+export function gueltigesAufmass(a: AufmassData | null | undefined): (AufmassData & { versatz: { x: number; y: number } }) | null {
+  if (!a || !Array.isArray(a.punkte) || a.punkte.length < 3 || !a.punkte.every(gueltigerPunkt)) return null;
+  if (formFehler(a.punkte)) return null;
+  const grundlage = Array.isArray(a.grundlage) ? a.grundlage.filter(gueltigerPunkt) : [];
+  const v = a.versatz;
+  const versatz = v && Number.isFinite(v.x) && Number.isFinite(v.y) ? { x: v.x, y: v.y } : { x: 0, y: 0 };
+  return { ...a, grundlage, versatz };
+}
+
+/** Gleicher Umriss (gleiche Ecken in gleicher Reihenfolge, je bis AUFMASS_TOL_CM)? */
+export function gleicherUmriss(a: readonly Punkt[], b: readonly Punkt[]): boolean {
+  return a.length === b.length && a.every((p, i) => abstand(p, b[i]!) <= AUFMASS_TOL_CM);
+}
+
+/**
+ * Fläche mit Aufmaß: Der gemessene Umriss ersetzt den abgeleiteten; Brutto, Netto, Rahmen und Form
+ * rechnen damit. Öffnungen aus dem Grundriss und die Abbildung Grundriss ↔ Fläche rücken um den
+ * `versatz` mit (Aussparungen des Nutzers sind schon in diesen Koordinaten gespeichert). Ohne
+ * gültiges Aufmaß bleibt die Fläche, wie sie ist.
+ */
+export function mitAufmass<T extends Flaeche>(f: T, roh: AufmassData | null | undefined): T {
+  const a = gueltigesAufmass(roh);
+  if (!a) return f;
+  const v = a.versatz;
+  const schiebe = (p: Punkt): Punkt => ({ x: p.x + v.x, y: p.y + v.y });
+  const aussparungen = f.aussparungen.map((x) => (x.quelle === "nutzer" ? x : { ...x, punkte: rundePunkte(x.punkte.map(schiebe)) }));
+  const aus = {
+    ...f,
+    ...gemeinsam(f.key, f.name, rundePunkte(a.punkte), aussparungen, { aufbauId: f.aufbauId }),
+    aufmass: {
+      grundriss: rundePunkte(f.punkte.map(schiebe)),
+      grundrissFlaeche_m2: f.flaeche_m2,
+      veraltet: !gleicherUmriss(a.grundlage, f.punkte),
+      versatz: v,
+    },
+  } as T;
+  if (aus.art === "wand") {
+    aus.bodenY_cm = runde(aus.bodenY_cm + v.y);
+    aus.oberkante = aus.oberkante.map((p) => ({ ...p, x_cm: runde(p.x_cm + v.x) }));
+  } else {
+    aus.abbildung = { ...aus.abbildung, dx: aus.abbildung.dx + v.x, dy: aus.abbildung.dy + v.y };
+  }
+  return aus;
 }
 
 // ---------------------------------------------------------------- Decke
@@ -452,13 +524,13 @@ export function raumFlaechen(eingang: RaumEingang): RaumFlaechen {
   const punkte = eingang.punkte.map((p) => ({ x: p.x, y: p.y }));
   const n = punkte.length >= 3 ? punkte.length : 0;
   const decke = deckeVon(eingang);
-  const gespeichert = new Map<string, Pick<FlaecheData, "flaecheKey" | "aufbauId" | "aussparungen">>();
+  const gespeichert = new Map<string, Pick<FlaecheData, "flaecheKey" | "aufbauId" | "aussparungen"> & Partial<Pick<FlaecheData, "aufmass">>>();
   for (const f of eingang.flaechen ?? []) gespeichert.set(f.flaecheKey, f);
 
   // ---- Boden
   const rb = rahmen(punkte);
   const bodenAbb: PlanAbbildung = { xx: 1, xy: 0, yx: 0, yy: 1, dx: -rb.minX, dy: -rb.minY };
-  const boden: BodenFlaeche = {
+  const bodenAbgeleitet: BodenFlaeche = {
     ...gemeinsam(
       "boden",
       "Boden",
@@ -469,13 +541,14 @@ export function raumFlaechen(eingang: RaumEingang): RaumFlaechen {
     art: "boden",
     abbildung: bodenAbb,
   };
+  const boden = mitAufmass(bodenAbgeleitet, gespeichert.get("boden")?.aufmass);
 
   // ---- Decken
   const stuecke = n > 0 ? deckenStuecke(punkte, decke) : [];
   const { ex, ey } = deckenAchsen(decke.lage);
   const querAchse: "x" | "y" = decke.lage && Math.abs(decke.lage.n.x * ex.x + decke.lage.n.y * ex.y) > 0.5 ? "x" : "y";
   const jeAbschnitt = new Map<string, number>();
-  const decken: DeckenFlaeche[] = stuecke.map((st, nr) => {
+  const deckenAbgeleitet: DeckenFlaeche[] = stuecke.map((st, nr) => {
     const ab = st.abschnitt;
     const k = ab.streckung;
     const kx = querAchse === "x" ? k : 1;
@@ -535,6 +608,8 @@ export function raumFlaechen(eingang: RaumEingang): RaumFlaechen {
       volumen_m3: hoehenIntegral(st.grundriss, hoehen) * M3,
     };
   });
+
+  const decken = deckenAbgeleitet.map((d) => mitAufmass(d, gespeichert.get(d.key)?.aufmass));
 
   // ---- Wände
   const uhrzeiger = flaecheSigniert(punkte) >= 0;
@@ -606,7 +681,7 @@ export function raumFlaechen(eingang: RaumEingang): RaumFlaechen {
 
     const hA = hoeheBeiD(0);
     const hB = hoeheBeiD(laenge);
-    waende.push({
+    const wandAbgeleitet: WandFlaeche = {
       ...gemeinsam(key, name, wandPunkte, aussparungen, gespeichert.get(key)),
       art: "wand",
       kante: i,
@@ -622,7 +697,8 @@ export function raumFlaechen(eingang: RaumEingang): RaumFlaechen {
       xVonKantenEnde: !uhrzeiger,
       bodenY_cm: runde(bodenY),
       oberkante: verlauf.map((p) => ({ x_cm: runde(p.x), hoehe_cm: runde(p.h) })),
-    });
+    };
+    waende.push(mitAufmass(wandAbgeleitet, gespeichert.get(key)?.aufmass));
   }
 
   // ---- Kennwerte

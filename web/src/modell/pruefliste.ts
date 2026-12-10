@@ -59,6 +59,7 @@ export function flaechenFuerPruefliste(
         plaene,
       };
       if (istNeuPruefen(f)) zeile.neuPruefen = true;
+      if (f.detail.aufmass?.veraltet) zeile.aufmassVeraltet = true;
       flaechen.push(zeile);
     }
   }

@@ -1,7 +1,7 @@
 import { computed, effect, signal } from "@preact/signals";
 import type { ElementOp } from "../../../../shared/element.ts";
 import type { Aufbau, Material, Schicht } from "../../../../shared/library.ts";
-import { FLAECHE, RAUM_DATEN, type AussparungData, type Deckenprofil, type FlaecheData } from "../../../../shared/raum/model.ts";
+import { FLAECHE, RAUM_DATEN, type AufmassData, type AussparungData, type Deckenprofil, type FlaecheData } from "../../../../shared/raum/model.ts";
 import { Verlauf, type Zustand } from "../../../../shared/sketch/history.ts";
 import { RAUM, type RaumData } from "../../../../shared/sketch/model.ts";
 import {
@@ -30,7 +30,7 @@ import * as sync from "../../sync.ts";
 import { aufbauVon, materialVon } from "../bibliothek/index.tsx";
 import { toast } from "../../ui/index.ts";
 import { alteAdresse, geschossAbgleich, KEIN_ORT, ortAusTeilen, ortImGeschoss, teileAusOrt, type RaumOrt } from "./pfad.ts";
-import { flaecheDatenOhnePruefmarke, flaecheDatenMit, neuerLattungPlan, neuerPlattenPlan, rasterHinweise, raumDatenMit, verlegeplaeneMit } from "./logik.ts";
+import { flaecheDatenOhnePruefmarke, flaecheDatenMit, neuerLattungPlan, neuerPlattenPlan, normiereAufmass, rasterHinweise, raumDatenMit, verlegeplaeneMit, verschobenePlanStarts } from "./logik.ts";
 
 /**
  * Zustand der Räume-Ansicht (Auswahl von Raum, Fläche und Schicht) und alles Speichern.
@@ -285,7 +285,7 @@ const elementStand: Zustand = (id) => {
 };
 
 /**
- * Umkehren betrifft NUR die Aussparungen: Aufbau, Verlegepläne und Prüfmarke der Fläche bleiben,
+ * Umkehren betrifft NUR die Form der Fläche (Aussparungen und Aufmaß): Aufbau, Verlegepläne und Prüfmarke der Fläche bleiben,
  * wie sie jetzt sind (auch wenn sie nach dem Schritt geändert wurden). Ein dabei angelegtes
  * Raum-Element wird nie gelöscht oder überschrieben; eine Fläche wird nicht gelöscht, sondern
  * verliert nur ihre Aussparungen.
@@ -300,7 +300,8 @@ function nurAussparungen(ops: readonly ElementOp[]): ElementOp[] {
     }
     if (jetzt.type !== FLAECHE) continue;
     const ziel = op.op === "put" ? (op.data as FlaecheData).aussparungen : [];
-    aus.push({ op: "put", id: op.id, type: FLAECHE, data: { ...(jetzt.data as FlaecheData), aussparungen: Array.isArray(ziel) ? ziel : [] } });
+    const aufmass = op.op === "put" ? ((op.data as FlaecheData).aufmass ?? null) : null;
+    aus.push({ op: "put", id: op.id, type: FLAECHE, data: { ...(jetzt.data as FlaecheData), aussparungen: Array.isArray(ziel) ? ziel : [], aufmass } });
   }
   return aus;
 }
@@ -313,9 +314,51 @@ export function nutzerAussparungen(f: FlaecheInfo): AussparungData[] {
 
 /** Alle Aussparungen einer Fläche neu setzen; ein Schritt im Verlauf der Aussparungen. */
 export function setzeAussparungen(f: FlaecheInfo, aussparungen: AussparungData[], name: string): void {
+  setzeFlaechenform(f, { aussparungen }, name);
+}
+
+/** Gespeichertes Aufmaß einer Fläche; null = keins. */
+export function aufmassVon(f: FlaecheInfo): AufmassData | null {
+  const a = f.element?.data.aufmass;
+  return a && Array.isArray(a.punkte) ? a : null;
+}
+
+/**
+ * Aufmaß setzen (null = verwerfen, wieder Umriss aus dem Grundriss). Rückt eine Ecke über den
+ * linken oder oberen Rand, wird die Fläche verschoben (`normiereAufmass`); ein Schritt im Verlauf.
+ */
+export function setzeAufmass(f: FlaecheInfo, aufmass: AufmassData | null, name: string): void {
+  if (!aufmass) {
+    // Verwerfen: Aussparungen gehen in die Koordinaten des abgeleiteten Umrisses zurück.
+    const v = aufmassVon(f)?.versatz;
+    const zurueck = v && (v.x !== 0 || v.y !== 0) ? nutzerAussparungen(f).map((a) => ({ ...a, punkte: a.punkte.map((p) => ({ x: p.x - v.x, y: p.y - v.y })) })) : undefined;
+    setzeFlaechenform(
+      f,
+      zurueck && v ? { aufmass: null, aussparungen: zurueck, verlegeplaene: verschobenePlanStarts(f.element?.data.verlegeplaene, -v.x, -v.y) } : { aufmass: null },
+      name,
+    );
+    return;
+  }
+  const n = normiereAufmass(aufmass, nutzerAussparungen(f));
+  if (n.aufmass === aufmass) {
+    setzeFlaechenform(f, { aufmass }, name);
+    return;
+  }
+  const alt = aufmass.versatz ?? { x: 0, y: 0 };
+  const neu = n.aufmass.versatz ?? { x: 0, y: 0 };
+  setzeFlaechenform(f, { aufmass: n.aufmass, aussparungen: n.aussparungen, verlegeplaene: verschobenePlanStarts(f.element?.data.verlegeplaene, neu.x - alt.x, neu.y - alt.y) }, name);
+}
+
+/** Aussparungen und/oder Aufmaß einer Fläche setzen; ein Schritt im Verlauf der Flächenform. */
+export function setzeFlaechenform(
+  f: FlaecheInfo,
+  teil: { aussparungen?: AussparungData[]; aufmass?: AufmassData | null; verlegeplaene?: Record<string, unknown> | undefined },
+  name: string,
+): void {
+  if ("verlegeplaene" in teil && teil.verlegeplaene === undefined) delete teil.verlegeplaene;
   const ops: ElementOp[] = [
     ...raumOps(f.geschossId, f.raumKey),
-    { op: "put", id: f.element?.id ?? flaecheElementId(f.geschossId, f.raumKey, f.flaecheKey), type: FLAECHE, data: flaecheDatenMit(f, { aussparungen }) },
+    { op: "put", id: f.element?.id ?? flaecheElementId(f.geschossId, f.raumKey, f.flaecheKey), type: FLAECHE, data: flaecheDatenMit(f, teil) },
   ];
   aussparungVerlauf()?.ausfuehren(elementStand, ops, name);
   sync.send(ops);

@@ -429,6 +429,7 @@ export function berechneRaumStand(roh: readonly ElementEingang[], geschosse?: re
           flaecheKey: f.data.flaecheKey,
           aufbauId: f.data.aufbauId ?? null,
           aussparungen: Array.isArray(f.data.aussparungen) ? f.data.aussparungen : [],
+          aufmass: f.data.aufmass ?? null,
         })),
       });
 

@@ -11,6 +11,7 @@
  *                     Angelegt werden nur die Seiten, auf die sich ein Abstandsmaß bezieht.
  *   Bedingung j     → Bedingung "B:<j>" (waagrecht, senkrecht, rechtwinklig, parallel)
  *   Maß             → Maß "M:<id>", treibend: "laenge" [L:i], "abstand" [P:i, R:<rand>]
+ *   Diagonale       → Hilfslinie "D:<id>" von P:von nach P:bis und Maß "M:<id>" "laenge" [D:<id>]
  *
  * Der Abstand zum Rand ist im Löser ohne Vorzeichen (Abstand zur Geraden). Weil der Löser von der
  * jetzigen Lage ausgeht, bleibt die Ecke auf ihrer Seite des Rands.
@@ -74,15 +75,21 @@ export function skizzeAus(a: Pick<AussparungData, "punkte" | "masse" | "bedingun
   for (const m of a.masse ?? []) {
     if (!Number.isFinite(m.wert_cm)) continue;
     let refs: string[];
+    let art: MassData["art"] = m.art === "diagonale" ? "laenge" : m.art;
     if (m.art === "laenge") {
       if (!kanteOk(m.kante, n) || !(m.wert_cm > 0)) continue;
       refs = [`L:${m.kante}`];
+    } else if (m.art === "diagonale") {
+      if (!kanteOk(m.von, n) || !kanteOk(m.bis, n) || m.von === m.bis || !(m.wert_cm > 0)) continue;
+      linie(`D:${m.id}`, `P:${m.von}`, `P:${m.bis}`);
+      refs = [`D:${m.id}`];
+      art = "laenge";
     } else {
       if (!kanteOk(m.ecke, n) || !(m.rand in RAND_LINIE)) continue;
       raender.add(m.rand);
       refs = [`P:${m.ecke}`, `R:${m.rand}`];
     }
-    const data: MassData = { geschossId: G, art: m.art, refs, wert: Math.abs(m.wert_cm), treibend: true };
+    const data: MassData = { geschossId: G, art, refs, wert: Math.abs(m.wert_cm), treibend: true };
     el.push({ id: `M:${m.id}`, type: MASS, data });
   }
   for (const rand of raender) {

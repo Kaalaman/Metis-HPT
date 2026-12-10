@@ -434,6 +434,8 @@ export interface PrueflisteFlaeche {
   plaene: { schichtIndex: number; materialName: string; grund: string | null; hinweise: string[] }[];
   /** Optional: Die Fläche ist als "neu, bitte prüfen" markiert. */
   neuPruefen?: boolean;
+  /** Optional: Die Fläche hat ein Aufmaß, und der Grundriss hat sich seit dem Anlegen geändert. */
+  aufmassVeraltet?: boolean;
 }
 
 /**
@@ -441,6 +443,7 @@ export interface PrueflisteFlaeche {
  *  - je Raum: Flächen ohne Aufbau                 auto:flaechen-ohne-aufbau:<save>:<geschoss>|<raum>
  *  - je Verlegeplan mit Grund oder Hinweisen      auto:plan-warnung:<save>:<flaeche>:<schicht>
  *  - je Fläche "neu, bitte prüfen"                auto:flaeche-neu:<save>:<flaeche>
+ *  - je Fläche mit Aufmaß nach Grundrissänderung   auto:aufmass-veraltet:<save>:<flaeche>
  * Die Links führen in die Räume-Ansicht des Speicherstands (Muster mit {projekt}/{stand}).
  * Mit `tiefeLinks` hängen sie den Ort an, wie ihn die Räume-Ansicht in der Adresse führt
  * (web/src/views/raeume/pfad.ts: Geschoss/Raum/Fläche/Schicht); ohne (Vorgabe) enden sie am Reiter.
@@ -498,6 +501,18 @@ export function sammleProjektPunkte(e: { saveId: string; flaechen: readonly Prue
         art: "pruefen",
         bereich: "Projekt",
         beschreibung: "Die Fläche ist nach einer Änderung am Grundriss neu entstanden oder neu zugeordnet. Aufbau, Aussparungen und Verlegepläne bitte prüfen.",
+        link: zu(f.geschossId, f.raumKey, f.flaecheKey),
+        seit_version: SEIT_AUTO,
+      });
+    }
+    if (f.aufmassVeraltet === true) {
+      punkte.push({
+        id: `auto:aufmass-veraltet:${e.saveId}:${f.id}`,
+        quelle: "daten",
+        titel: `${ort(f)} › ${f.name}: Grundriss nach dem Aufmaß geändert`,
+        art: "pruefen",
+        bereich: "Projekt",
+        beschreibung: "Die Fläche hat ein Aufmaß; der Grundriss hat sich seit dem Anlegen geändert. Gerechnet wird weiter mit dem Aufmaß. Bitte prüfen, ob es noch stimmt, und die Änderung übernehmen oder das Aufmaß verwerfen.",
         link: zu(f.geschossId, f.raumKey, f.flaecheKey),
         seit_version: SEIT_AUTO,
       });

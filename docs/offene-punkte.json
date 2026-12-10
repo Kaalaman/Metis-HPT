@@ -589,5 +589,23 @@
     "beschreibung": "„Alle an Decke“ und der Hinweis „frei im Raum“ nehmen die Geschosshöhe als Decke. Eigene Raumhöhen, Wandhöhen, Dachschrägen und abgehängte Decken werden dabei nicht berücksichtigt. Der Hinweis prüft nur, ob der Abschnitt im Plan in einem Wandkörper liegt, nicht Öffnungen in der Wand.",
     "link": "#/p/{projekt}/s/{stand}/installation",
     "seit_version": "0.12.0"
+  },
+  {
+    "id": "raeume-aufmass-ungeprueft",
+    "titel": "Aufmaß einer Fläche: in der Oberfläche noch nicht ausprobiert",
+    "art": "pruefen",
+    "bereich": "Räume",
+    "beschreibung": "Rechenkern, Diagonalen-Löser und Hilfen sind mit Tests geprüft. Anlegen, Ziehen, Diagonalen, Verwerfen und Rückgängig in der Flächenansicht sowie die 3D-Darstellung von Boden und Wand mit Aufmaß wurden noch nicht im Browser durchgespielt.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.13.0"
+  },
+  {
+    "id": "raeume-aufmass-grenzen",
+    "titel": "Aufmaß: Rauminhalt, Decke in 3D und Nachbarflächen bleiben beim Grundriss",
+    "art": "einschraenkung",
+    "bereich": "Räume",
+    "beschreibung": "Das Aufmaß gilt nur für die eine Fläche: Rauminhalt, Grundriss und die anderen Flächen (z. B. die anschließenden Wände bei einem gemessenen Boden) rechnen weiter mit dem Grundriss. Die Decke zeigt in 3D den Umriss aus dem Grundriss. Beim Teilen einer Wand im Grundriss entfällt das Aufmaß der Wand. Rückgängig nach „Aufmaß verwerfen“ stellt den Startpunkt eines Verlegeplans nicht mit zurück, wenn die Fläche verschoben war.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.13.0"
   }
 ]

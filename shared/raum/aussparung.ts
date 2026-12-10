@@ -139,6 +139,11 @@ export function randAbstand(p: Punkt, rand: FlaechenRand, r: FlaechenRahmen): nu
 /** Tatsächlicher Wert eines Maßes aus den Punkten; null, wenn es auf keine Kante/Ecke (mehr) zeigt. */
 export function massIstwert(punkte: readonly Punkt[], m: AussparungMass, r: FlaechenRahmen): number | null {
   if (m.art === "laenge") return Number.isInteger(m.kante) ? kantenLaenge(punkte, m.kante) : null;
+  if (m.art === "diagonale") {
+    const a = punkte[m.von];
+    const b = punkte[m.bis];
+    return a && b ? abstand(a, b) : null;
+  }
   const p = punkte[m.ecke];
   return p ? randAbstand(p, m.rand, r) : null;
 }
@@ -157,6 +162,11 @@ export function massZuKante(a: Pick<AussparungData, "masse">, kante: number): Ex
   return null;
 }
 
+export function massZuDiagonale(a: Pick<AussparungData, "masse">, von: number, bis: number): Extract<AussparungMass, { art: "diagonale" }> | null {
+  for (const m of a.masse ?? []) if (m.art === "diagonale" && ((m.von === von && m.bis === bis) || (m.von === bis && m.bis === von))) return m;
+  return null;
+}
+
 export function massZuEcke(a: Pick<AussparungData, "masse">, ecke: number, rand: FlaechenRand): Extract<AussparungMass, { art: "abstand" }> | null {
   for (const m of a.masse ?? []) if (m.art === "abstand" && m.ecke === ecke && m.rand === rand) return m;
   return null;
@@ -164,6 +174,7 @@ export function massZuEcke(a: Pick<AussparungData, "masse">, ecke: number, rand:
 
 /** Klartext eines Maßes ("Länge Kante 2", "Abstand Ecke 1 von links"). */
 export function massName(m: AussparungMass): string {
+  if (m.art === "diagonale") return `Diagonale Ecke ${m.von + 1} – ${m.bis + 1}`;
   return m.art === "laenge" ? `Länge Kante ${m.kante + 1}` : `Abstand Ecke ${m.ecke + 1} von ${RAND_NAME[m.rand]}`;
 }
 
@@ -174,8 +185,11 @@ export function bedingungName(b: AussparungBedingung): string {
 
 /** Aussparung mit gesetztem (oder ersetztem) Maß. Die Punkte bleiben; das Lösen folgt in skizze.ts. */
 export function mitMass(a: AussparungData, m: AussparungMass): AussparungData {
-  const gleich = (x: AussparungMass): boolean =>
-    x.art === "laenge" ? m.art === "laenge" && x.kante === m.kante : m.art === "abstand" && x.ecke === m.ecke && x.rand === m.rand;
+  const gleich = (x: AussparungMass): boolean => {
+    if (x.art === "laenge") return m.art === "laenge" && x.kante === m.kante;
+    if (x.art === "diagonale") return m.art === "diagonale" && ((x.von === m.von && x.bis === m.bis) || (x.von === m.bis && x.bis === m.von));
+    return m.art === "abstand" && x.ecke === m.ecke && x.rand === m.rand;
+  };
   return { ...a, masse: [...(a.masse ?? []).filter((x) => !gleich(x)), m] };
 }
 
@@ -221,7 +235,7 @@ export function eckeEinfuegen(a: AussparungData, kante: number, p: Punkt): Aussp
   const k = (i: number): number => (i > kante ? i + 1 : i);
   const masse = (a.masse ?? [])
     .filter((m) => !(m.art === "laenge" && m.kante === kante))
-    .map((m): AussparungMass => (m.art === "laenge" ? { ...m, kante: k(m.kante) } : { ...m, ecke: k(m.ecke) }));
+    .map((m): AussparungMass => (m.art === "laenge" ? { ...m, kante: k(m.kante) } : m.art === "diagonale" ? { ...m, von: k(m.von), bis: k(m.bis) } : { ...m, ecke: k(m.ecke) }));
   const bedingungen = (a.bedingungen ?? [])
     .filter((b) => b.kante !== kante && !("zu" in b && b.zu === kante))
     .map((b): AussparungBedingung => ("zu" in b ? { ...b, kante: k(b.kante), zu: k(b.zu) } : { ...b, kante: k(b.kante) }));
@@ -240,8 +254,8 @@ export function eckeLoeschen(a: AussparungData, ecke: number): AussparungData {
   const betroffen = (kante: number): boolean => kante === ecke || kante === davor;
   const k = (i: number): number => (i > ecke ? i - 1 : i);
   const masse = (a.masse ?? [])
-    .filter((m) => (m.art === "laenge" ? !betroffen(m.kante) : m.ecke !== ecke))
-    .map((m): AussparungMass => (m.art === "laenge" ? { ...m, kante: k(m.kante) } : { ...m, ecke: k(m.ecke) }));
+    .filter((m) => (m.art === "laenge" ? !betroffen(m.kante) : m.art === "diagonale" ? m.von !== ecke && m.bis !== ecke : m.ecke !== ecke))
+    .map((m): AussparungMass => (m.art === "laenge" ? { ...m, kante: k(m.kante) } : m.art === "diagonale" ? { ...m, von: k(m.von), bis: k(m.bis) } : { ...m, ecke: k(m.ecke) }));
   const bedingungen = (a.bedingungen ?? [])
     .filter((b) => !betroffen(b.kante) && !("zu" in b && betroffen(b.zu)))
     .map((b): AussparungBedingung => ("zu" in b ? { ...b, kante: k(b.kante), zu: k(b.zu) } : { ...b, kante: k(b.kante) }));

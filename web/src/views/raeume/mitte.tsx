@@ -26,7 +26,7 @@ import {
 } from "./daten.ts";
 import { baueGeschossSzene, baueRaumSzene, hatHoehe } from "./drei.ts";
 import { pfadStufen, type PfadEingabe } from "./pfad.ts";
-import { abwicklung, pfadText, punkteText, verwaistText, z } from "./logik.ts";
+import { abwicklung, pfadText, punkteText, UMRISS, verwaistText, z } from "./logik.ts";
 import { SystemBild } from "./system.tsx";
 import { anzeigePunkte, AussparungEbene, aussparungHinweise, trefferVon, ZeichenLeiste, zeigerInfo } from "./aussparung-ebene.tsx";
 import {
@@ -212,6 +212,10 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
   const klickbar = startpunktModus.value && !!s?.plan && re?.art !== "system";
   const b = d.breite_cm;
   const h = d.hoehe_cm;
+  // Mit Aufmaß wird der Umriss aus dem Grundriss zum Vergleich mitgezeichnet: Platz auch für ihn.
+  const vergleich = d.aufmass?.grundriss ?? null;
+  const vbB = Math.max(b, ...(vergleich ?? []).map((p) => p.x));
+  const vbH = Math.max(h, ...(vergleich ?? []).map((p) => p.y));
   const rand = Math.max(b, h) * 0.05 + 8;
   const fs = Math.max(6, Math.max(b, h) / 48);
   const start = re?.einstellungen.start ?? null;
@@ -246,6 +250,7 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
   const zeichnet = edit && zeichenModus.value;
   const wahl = gewaehlt.value;
   const verlauf = aussparungVerlaufInfo();
+  const umriss = edit ? anzeigePunkte(UMRISS, f.polygon) : f.polygon;
   useEffect(() => {
     if (!edit) return;
     window.addEventListener("keydown", taste);
@@ -358,7 +363,7 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
       <div class="canvas">
         <svg
           class={(klickbar || zeichnet ? "rm-klick" : "") + (edit ? " rm-edit" : "")}
-          viewBox={`${-rand} ${-rand} ${b + 2 * rand} ${h + 2 * rand + fs * 1.6}`}
+          viewBox={`${-rand} ${-rand} ${vbB + 2 * rand} ${vbH + 2 * rand + fs * 1.6}`}
           role="img"
           aria-label={`${f.name}, ${r.name}${s ? ", mit Verlegeplan" : ""}`}
           onClick={klick}
@@ -369,7 +374,12 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
           onPointerLeave={() => (edit ? zeigerWeg() : undefined)}
           onDblClick={() => (zeichnet ? schliesseZeichnung() : undefined)}
         >
-          <polygon class="rm-grund" points={punkteText(f.polygon)} />
+          <polygon class="rm-grund" points={punkteText(umriss)} />
+          {vergleich ? (
+            <polygon class="rm-grundriss-ref" points={punkteText(vergleich)}>
+              <title>Umriss laut Grundriss</title>
+            </polygon>
+          ) : null}
           {re && !re.grund ? <PlanBild rechnung={re} /> : null}
           {f.aussparungenInfo.map((a) => (
             <polygon
@@ -381,7 +391,13 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
               <title>{`${a.name}: ${z(a.flaeche_m2, 2, "m²")}`}</title>
             </polygon>
           ))}
-          <polygon class="rm-umriss" points={punkteText(f.polygon)} />
+          <polygon
+            class={"rm-umriss" + (edit && d.aufmass ? " greifbar" : "") + (edit && wahl === UMRISS ? " on" : "")}
+            data-aus={edit && d.aufmass ? UMRISS : undefined}
+            points={punkteText(umriss)}
+          >
+            {d.aufmass ? <title>Umriss nach Aufmaß: anklicken zum Bearbeiten</title> : null}
+          </polygon>
           {edit ? <AussparungEbene f={f} fs={fs} /> : null}
           {start && re && !re.grund && re.art !== "system" ? (
             <g class="rm-start">
