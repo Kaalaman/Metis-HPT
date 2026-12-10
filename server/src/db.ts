@@ -113,6 +113,26 @@ const MIGRATIONS: readonly string[] = [
   //    nächsten Einlesen (seed.ts, store/verlegeregeln.ts), nicht hier.
   `ALTER TABLE seed_log ADD COLUMN pruefsumme TEXT;
    ALTER TABLE verlegeregeln_seed_log ADD COLUMN pruefsumme TEXT;`,
+
+  // 5: Startseite. pruefstatus = Stand "geprüft" je Punkt der Prüfliste (Kennung aus
+  //    docs/offene-punkte.json oder aus den Daten ermittelt, siehe shared/pruefliste.ts), für
+  //    alle sichtbar. aenderungen_gesehen = zuletzt gelesene Version des Änderungsprotokolls
+  //    je Nutzername. IF NOT EXISTS, weil ein Test der Bibliothek den Stand künstlich auf 3
+  //    zurücksetzt, ohne spätere Tabellen zu entfernen.
+  `CREATE TABLE IF NOT EXISTS pruefstatus (
+     punkt_id   TEXT PRIMARY KEY,
+     geprueft   INTEGER NOT NULL DEFAULT 0,
+     notiz      TEXT NOT NULL DEFAULT '',
+     merkmal    TEXT,
+     updated_by TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   ) WITHOUT ROWID;
+
+   CREATE TABLE IF NOT EXISTS aenderungen_gesehen (
+     name       TEXT PRIMARY KEY,
+     version    TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   ) WITHOUT ROWID;`,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

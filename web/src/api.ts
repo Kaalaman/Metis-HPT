@@ -9,6 +9,7 @@ import type {
 } from "../../shared/api.ts";
 import type { Aufbau, AufbauRecord, LibraryExport, Material, MaterialRecord } from "../../shared/library.ts";
 import type { Verlegeregel, VerlegeregelRecord } from "../../shared/verlegeregeln.ts";
+import type { AenderungenDto, PrueflisteDto, PruefStatus, PruefStatusEingabe } from "../../shared/pruefliste.ts";
 import { nutzerName } from "./state.ts";
 
 /**
@@ -40,10 +41,17 @@ export function fehlerText(e: unknown): string {
 
 type Methode = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
+/** Eigene Kennung im Bibliothek-Kanal (modell/bib-sync.ts setzt sie); geht als Kopf X-Metis-Client mit. */
+let clientKennung: string | null = null;
+export function setzeClientKennung(id: string | null): void {
+  clientKennung = id;
+}
+
 async function ruf<T>(methode: Methode, pfad: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   const name = nutzerName.peek();
   if (name) headers["X-Metis-User"] = encodeURIComponent(name);
+  if (clientKennung) headers["X-Metis-Client"] = clientKennung;
   // Content-Type nur mit Inhalt: ein leerer JSON-Körper wäre für den Server ein Fehler.
   if (body !== undefined) headers["Content-Type"] = "application/json";
 
@@ -143,6 +151,15 @@ export const updateVerlegeregel = (id: string, r: Verlegeregel) =>
 export const deleteVerlegeregel = (id: string) => ruf<void>("DELETE", `/api/verlegeregeln/${e(id)}`);
 
 export const health = () => ruf<HealthDto>("GET", "/api/health");
+
+// ---------- Startseite: Prüfliste und Änderungsprotokoll ----------
+
+export const ladePruefliste = () => ruf<PrueflisteDto>("GET", "/api/pruefliste");
+/** Punkt abhaken, wieder öffnen oder die Notiz ändern (für alle sichtbar). */
+export const setzePruefstatus = (eingabe: PruefStatusEingabe) => ruf<PruefStatus>("PUT", "/api/pruefliste/status", eingabe);
+export const ladeAenderungen = () => ruf<AenderungenDto>("GET", "/api/aenderungen");
+/** Merkt für den gewählten Namen, bis zu welcher Version das Protokoll gelesen ist. */
+export const setzeAenderungenGesehen = (version: string) => ruf<{ gesehen: string }>("PUT", "/api/aenderungen/gesehen", { version });
 
 // ---------- Dateien: Export als Download, Import über die Dateiauswahl ----------
 

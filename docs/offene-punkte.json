@@ -1,0 +1,505 @@
+[
+  {
+    "id": "bauphysik-uebergangswiderstaende-quelle",
+    "titel": "Wärmeübergangswiderstände Rsi/Rse stammen aus einer Sekundärquelle",
+    "art": "pruefen",
+    "bereich": "Bauphysik",
+    "beschreibung": "Rsi 0,10 (aufwärts) / 0,13 (horizontal) / 0,17 (abwärts) und Rse 0,04 m²K/W stehen als Konstanten in shared/bauphysik/index.ts. Quelle sind Wikipedia und HaustechnikDialog, die dafür DIN EN ISO 6946 nennen; an der Norm selbst sind die Werte nicht geprüft. Je Aufbau überschreibbar.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "aufbau"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "bauphysik-eigener-r-vor-lambda",
+    "titel": "Festlegung bestätigen: eigener R-Wert des Materials geht vor λ",
+    "art": "pruefen",
+    "bereich": "Bauphysik",
+    "beschreibung": "Führt ein Material einen eigenen Wärmedurchlasswiderstand (r_m2k_w), wird er statt d/λ verwendet. Laut Bericht gilt ein einzelner R-Wert dabei unabhängig von der eingetragenen Schichtdicke; je Dicke hinterlegte R-Werte gelten nur für die passende Dicke (sonst kein U-Wert, mit Meldung).",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "aufbau"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "bauphysik-r-je-richtung",
+    "titel": "Festlegung bestätigen: R-Werte je Richtung (ruhende Luftschichten) werden genutzt",
+    "art": "pruefen",
+    "bereich": "Bauphysik",
+    "beschreibung": "Hat ein Material R-Werte je Richtung des Wärmestroms (r_aufwaerts_m2k_w, r_abwaerts_m2k_w), nimmt die Rechnung den Wert zur Richtung des Aufbaus.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "aufbau"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "bauphysik-keine-flaechenart-dach",
+    "titel": "Festlegung bestätigen: keine Flächenart „Dach“",
+    "art": "pruefen",
+    "bereich": "Bauphysik",
+    "beschreibung": "Aufbauten kennen nur Boden, Wand und Decke. Ein Dach wird als Decke angelegt (Wärmestrom aufwärts als Vorbelegung, am Aufbau änderbar).",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "aufbau"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "bauphysik-sd-gefach-erstes-material",
+    "titel": "Festlegung bestätigen: sd bei Gefach nur aus dem ersten Material",
+    "art": "pruefen",
+    "bereich": "Bauphysik",
+    "beschreibung": "Bei einer inhomogenen Schicht (Gefach) zählt für den sd-Wert nur das erste Material; das zweite (z. B. die Holzrippe) ist nicht eingerechnet. Am Ergebnis steht dazu ein Hinweis.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "aufbau"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "bauphysik-innenseite",
+    "titel": "Festlegung bestätigen: Innenseite des Aufbaus",
+    "art": "pruefen",
+    "bereich": "Bauphysik",
+    "beschreibung": "Innen liegt bei Wand und Boden die letzte Schicht, bei der Decke die erste. Danach richten sich Rsi/Rse und der Temperaturverlauf.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "aufbau"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "bauphysik-inhomogen-unabhaengig",
+    "titel": "Festlegung bestätigen: mehrere inhomogene Schichten gelten als unabhängig",
+    "art": "pruefen",
+    "bereich": "Bauphysik",
+    "beschreibung": "Sind mehrere Schichten inhomogen, werden alle Kombinationen als Abschnitte gerechnet; der Anteil eines Abschnitts ist das Produkt der Flächenanteile. Höchstens 8 inhomogene Schichten.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "aufbau"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "bauphysik-nicht-enthalten",
+    "titel": "Bauphysik: Tauwasser, Phasenverschiebung, Luftschicht-Tabellen und GEG-Vergleich fehlen",
+    "art": "einschraenkung",
+    "bereich": "Bauphysik",
+    "beschreibung": "Nicht enthalten sind: Tauwassernachweis (Glaser-Verfahren), Phasenverschiebung und Temperaturamplitudenverhältnis, Luftschicht-Tabellen für belüftete Schichten, Vergleich mit Grenzwerten (GEG). Die Berechnung ist überschlägig zur Planung und kein Nachweis.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "aufbau"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "bauphysik-eingaben-nicht-im-browser-bedient",
+    "titel": "Bauphysik-Eingaben am Aufbau im Browser durchspielen",
+    "art": "pruefen",
+    "bereich": "Bauphysik",
+    "beschreibung": "Laut Bericht nicht im Browser bedient: λ-Wahl bei Materialien mit λ-Bereich, Schalter „ohne Wärmewiderstand“, eigene Rsi/Rse, zweites Material einer Schicht (Gefach). Die Rechnung dahinter ist durch Tests abgedeckt.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "aufbau"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "bauphysik-karte-helles-design",
+    "titel": "Bauphysik-Karte im hellen Design ansehen",
+    "art": "pruefen",
+    "bereich": "Bauphysik",
+    "beschreibung": "Laut Bericht ist das helle Design der Bauphysik-Karte nicht im Bild geprüft.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "aufbau"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "bauphysik-sd-hinweis-gefach-anzeige",
+    "titel": "sd-Hinweis bei Gefach am Ergebnis ansehen",
+    "art": "pruefen",
+    "bereich": "Bauphysik",
+    "beschreibung": "Laut Bericht ist die Anzeige des Hinweises „sd der inhomogenen Schicht gilt nur für das erste Material“ nicht im Browser geprüft.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "aufbau"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "bauphysik-kachel-r-ohne-uebergaenge",
+    "titel": "Kachel „Wärmedurchlasswiderstand R“ im Kopf des Aufbaus rechnet ohne Übergänge",
+    "art": "einschraenkung",
+    "bereich": "Bauphysik",
+    "beschreibung": "Die Kachel zeigt die Summe d/λ der Schichten mit λ (aufbauKennzahlen), ohne Rsi/Rse und ohne eigene R-Werte, λ-Wahl oder Gefach. Der Wert kann deshalb vom R_T der Bauphysik-Karte abweichen.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "aufbau"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "verlegeregeln-alle-unsicher",
+    "titel": "Alle 17 Verlegeregeln der Stammdaten tragen einen Vermerk „unsicher“",
+    "art": "pruefen",
+    "bereich": "Verlegeregeln",
+    "beschreibung": "Jeder Regelsatz in server/seed/verlegeregeln.json nennt unter „unsicher“, was nicht belegt oder nur per Textextraktion gelesen ist. Die einzelnen Sätze stehen zusätzlich als automatische Punkte in dieser Liste und lassen sich dort einzeln abhaken.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "verlegeregel"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "verlegeregeln-satz-ohne-material",
+    "titel": "Ein Regelsatz ohne Materialzuordnung (STEICO Verlegeunterlagen)",
+    "art": "offen",
+    "bereich": "Verlegeregeln",
+    "beschreibung": "„STEICOunderfloor / silent pro / silent + / underfloor LVT (Verlegeunterlagen)“ hat keine material_ids und wird deshalb in keinem Verlegeplan vorgeschlagen.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "verlegeregel",
+      "id": "vr-steico-steicounderfloor-silent-pro-silent-underfloor-lvt-verlegeunterlagen-boden"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "verlegeregeln-steicofloor-stossfuge-ohne-beleg",
+    "titel": "STEICOfloor: Stoßfuge der Leisten 1 bis 5 mm ohne Beleg",
+    "art": "pruefen",
+    "bereich": "Verlegeregeln",
+    "beschreibung": "Der Bereich steht am Zubehör (stossfuge_mm) und im Hinweistext, kein Beleg des Regelsatzes nennt das Feld. Im Verlegeplan bleibt der Wert leer; der Bereich wird mit „ohne Beleg – bitte in der Verarbeitungsanleitung prüfen“ gezeigt.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "verlegeregel",
+      "id": "vr-steico-steicofloor-boden"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "verlegeregeln-fuer-dicke-ohne-beleg",
+    "titel": "Zuordnung Leiste zu Plattendicke (fuer_dicke_mm) ohne Beleg",
+    "art": "pruefen",
+    "bereich": "Verlegeregeln",
+    "beschreibung": "Bei STEICOfloor ist die Plattendicke je Leiste (40 bzw. 60 mm) aus dem Produktnamen der Leiste übernommen; kein Beleg nennt das Feld. Danach wählt der Verlegeplan die Leiste zur Schichtdicke.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "verlegeregel",
+      "id": "vr-steico-steicofloor-boden"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "verlegeregeln-rigidur-beleg-9",
+    "titel": "Rigidur: Beleg 9 meint zwei Zubehörteile",
+    "art": "pruefen",
+    "bereich": "Verlegeregeln",
+    "beschreibung": "Beleg 9 nennt „zubehoer (Schrauben, Kleber …)“ ohne Nummer. Er wird deshalb allgemein jedem Zubehör des Satzes zugeordnet, gemeint sind Schrauben und Kleber.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "verlegeregel",
+      "id": "vr-saint-gobain-rigips-rigidur-estrichelemente-boden"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "verlegeregeln-zweite-leiste-nicht-gerechnet",
+    "titel": "Zweite Leiste eines Regelsatzes wird nicht über den Verbrauch gerechnet",
+    "art": "einschraenkung",
+    "bereich": "Verlegeregeln",
+    "beschreibung": "Führt ein Regelsatz mehrere Leisten (andere Plattendicke oder Variante), zählt in Mengen und Zubehör nur die Leiste des Verlegeplans, damit Leisten nicht doppelt zählen. Die weitere Leiste erscheint mit diesem Vermerk ohne Menge.",
+    "link": "#/p/{projekt}/s/{stand}/material",
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "verlegeregeln-leistenwahl-im-browser",
+    "titel": "Im Browser prüfen: 60-mm-Schicht wählt die Leiste 55 mm",
+    "art": "pruefen",
+    "bereich": "Verlegeregeln",
+    "beschreibung": "Laut Bericht nicht im Browser geprüft: Bei einer 60 mm dicken STEICOfloor-Schicht wählt der Verlegeplan die Verlegeleiste 55 mm, bei 40 mm die Leiste 35 mm. Die Auswahl ist durch Tests abgedeckt.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "verlegeregeln-wert-ausserhalb-bereich-im-browser",
+    "titel": "Im Browser prüfen: Wert außerhalb des Hersteller-Bereichs gibt einen Hinweis",
+    "art": "pruefen",
+    "bereich": "Verlegeregeln",
+    "beschreibung": "Laut Bericht nicht im Browser geprüft: Liegt eine eigene Eingabe (z. B. Stoßfuge der Leisten) außerhalb des Bereichs der Verlegeregel, erscheint ein Hinweis.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "verlegeregeln-raster-meldung-im-browser",
+    "titel": "Im Browser prüfen: Raster-Meldung beim Umschalten auf „Einfaches Raster“",
+    "art": "pruefen",
+    "bereich": "Verlegeregeln",
+    "beschreibung": "Laut Bericht nicht im Browser geprüft: Die Meldung zum Raster erscheint nur im Verfahren „Einfaches Raster“, nicht bei „Reihen mit Versatz“.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "verlegeregeln-zubehoerfelder-anzeige",
+    "titel": "Im Browser prüfen: Anzeige der neuen Zubehörfelder in der Bibliothek",
+    "art": "pruefen",
+    "bereich": "Verlegeregeln",
+    "beschreibung": "Laut Bericht nicht im Browser geprüft: Am Zubehör eines Regelsatzes stehen „Für Plattendicke“, „Stoßfuge“, „Mindestlänge“ und „Mindestversatz der Stöße“, wenn sie hinterlegt sind.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "verlegeregel",
+      "id": "vr-steico-steicofloor-boden"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "verlegeregeln-bearbeiten",
+    "titel": "Verlegeregeln in der Bibliothek bearbeiten",
+    "art": "pruefen",
+    "bereich": "Verlegeregeln",
+    "beschreibung": "Verlegeregeln lassen sich anlegen, bearbeiten, duplizieren und löschen. Im Browser bisher nur gesehen: Formular an einem Stammdaten-Satz und „Neue Verlegeregel“. Noch nicht von Hand geprüft: Felder ändern, Bereich eingeben („1 bis 5“), Zubehör umordnen und entfernen (Beleg-Nummern wandern mit), Material per Klick zuordnen, Duplizieren, Löschen, Export und Import.",
+    "link": "#/bibliothek",
+    "ziel": {
+      "art": "verlegeregel"
+    },
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "verlegeplan-voreinstellungen-planer",
+    "titel": "Entscheidung offen: Welche Voreinstellungen „aus planer.html“ bleiben?",
+    "art": "offen",
+    "bereich": "Verlegeplan",
+    "beschreibung": "Die Voreinstellungen im Verfahren „Reihen mit Versatz“ stammen 1:1 aus docs/referenz/planer.html. Es sind eigene Einstellungen aus dem früheren Planer, keine geprüften Herstellerangaben; ihre Quellenvermerke gelten nicht als Beleg.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.9.0"
+  },
+  {
+    "id": "verlegeplan-schraege-kanten",
+    "titel": "Reihen mit Versatz: schräge Kanten und Teilhindernisse nach dem Update prüfen",
+    "art": "pruefen",
+    "bereich": "Verlegeplan",
+    "beschreibung": "Wird gerade neu umgesetzt. Bisheriger Stand im Code: An schräger Kante sind die Stücke als umschriebene Rechtecke gerechnet, der Schrägschnitt ist nicht modelliert (Stückmaß = längste Seite); der Plan meldet das als Hinweis.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.9.0"
+  },
+  {
+    "id": "verlegeplan-gemeinsamer-bedarf",
+    "titel": "Gemeinsamer Bedarf über mehrere Räume fehlt in der Oberfläche",
+    "art": "einschraenkung",
+    "bereich": "Verlegeplan",
+    "beschreibung": "Der Rechenkern kann Stücke gleicher Platten und Leisten über mehrere Flächen gemeinsam packen (gemeinsamerBedarf in shared/verlegeplan/system/kern.ts). In der Oberfläche wird jede Fläche für sich gerechnet.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.9.0"
+  },
+  {
+    "id": "verlegeplan-raster-naeherungen",
+    "titel": "Einfaches Raster: Näherungen bei „wild“ und beim Randabstand",
+    "art": "einschraenkung",
+    "bereich": "Verlegeplan",
+    "beschreibung": "Beim Verband „wild“ gilt je Reihe die gesamte Ausdehnung der Fläche im Streifen (Näherung bei Aussparungen und mehrteiligen Reihen). Der Randabstand ist exakt für konvexe Flächen und solange er klein gegen die Abmessungen ist, sonst eine Näherung mit Hinweis.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.5.0"
+  },
+  {
+    "id": "raeume-aussparungen-polygon",
+    "titel": "Aussparungen als Polygon",
+    "art": "offen",
+    "bereich": "Räume",
+    "beschreibung": "In Arbeit. Bisher legt die Oberfläche eigene Aussparungen als Rechteck an.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.5.0"
+  },
+  {
+    "id": "raeume-raum-identitaet",
+    "titel": "Raum-Identität beim Teilen von Wänden",
+    "art": "offen",
+    "bereich": "Räume",
+    "beschreibung": "In Arbeit. Bisher hängen Raumdaten und Flächen am Raumschlüssel aus den sortierten Wand-Kennungen: Ändert sich die Wandmenge eines Raums (z. B. durch Teilen einer Wand), greifen Aufbau, Aussparungen und Verlegepläne nicht mehr.",
+    "link": "#/p/{projekt}/s/{stand}/grundriss",
+    "seit_version": "0.5.0"
+  },
+  {
+    "id": "raeume-insel-nicht-im-rauminhalt",
+    "titel": "Insel im Raum: Rauminhalt und Wandflächen der Insel nicht berücksichtigt",
+    "art": "einschraenkung",
+    "bereich": "Räume",
+    "beschreibung": "Eine frei stehende Wandgruppe im Raum wird bei Boden und Decke als Aussparung abgezogen. Rauminhalt und Wandflächen der Insel fehlen; am Raum steht dazu ein Hinweis.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.5.0"
+  },
+  {
+    "id": "grundriss-innenkontur-naeherung",
+    "titel": "Lichte Raumkontur: Stirnseiten und Stufen zwischen Wänden nicht nachgebildet",
+    "art": "einschraenkung",
+    "bereich": "Grundriss",
+    "beschreibung": "Die Innenkontur entsteht aus den Schnittpunkten der versetzten Wandkanten. Stirnseiten frei in den Raum ragender Wände und Stufen zwischen fluchtenden Wänden verschiedener Dicke werden nicht nachgebildet (bei fluchtenden Kanten mit verschiedenem Versatz gilt das Mittel).",
+    "link": "#/p/{projekt}/s/{stand}/grundriss",
+    "seit_version": "0.3.0"
+  },
+  {
+    "id": "material-kosten-gekaufte-platten",
+    "titel": "Materialübersicht: Kosten nach gekauften Platten fachlich prüfen",
+    "art": "pruefen",
+    "bereich": "Materialübersicht",
+    "beschreibung": "Plattenschichten mit Verlegeplan zählen nach gekauften Platten: m² = Stück × Plattenfläche (Format des Materials, sonst Plattenmaß des Plans; bei Nut und Feder das Deckmaß), m³ = m² × Schichtdicke, kg = Rohdichte × m³. Flächen ohne Plan zählen mit Netto-m² plus Verschnittzuschlag.",
+    "link": "#/p/{projekt}/s/{stand}/material",
+    "seit_version": "0.9.0"
+  },
+  {
+    "id": "material-zubehoer-materialzuordnung",
+    "titel": "Zubehör mit Materialzuordnung in Mengen und Kosten",
+    "art": "pruefen",
+    "bereich": "Materialübersicht",
+    "beschreibung": "Zubehör mit zugeordnetem Material steht als eigene Zeile in der Materialtabelle und zählt mit dem Preis der Bibliothek in die Summe. Im Browser gesehen: Zubehör ohne Zuordnung und der Fall „Einheit passt nicht“. Der Fall mit passendem Preis ist nur durch Tests belegt; in den Stammdaten hat kein Material einen Preis je kg oder Liter. Keine Gebinderundung (Sack, Rolle, Kartusche werden nicht umgerechnet). Die Exportdateien (CSV, JSON, mit Block „Bauphysik je Aufbau“) wurden nicht geöffnet.",
+    "link": "#/p/{projekt}/s/{stand}/material",
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "material-stueckzahl-steine",
+    "titel": "Fachlich prüfen: Stückzahl bei Steinen",
+    "art": "pruefen",
+    "bereich": "Materialübersicht",
+    "beschreibung": "Annahme in shared/mengen/mengen.ts: Stück = Fläche mit Verschnittzuschlag / ((Länge + Fuge) × (Breite + Fuge)), aufgerundet. Das Format l × b gilt als Ansichtsfläche des Steins in der Wand, die Fuge kommt aus verarbeitung.fuge_mm. Fehlt Länge, Breite oder Fuge, wird keine Stückzahl gerechnet. Die Menge ist als überschlägig gekennzeichnet; passt die Schichtdicke zu keiner hinterlegten Steindicke, steht das dabei.",
+    "link": "#/p/{projekt}/s/{stand}/material",
+    "seit_version": "0.6.0"
+  },
+  {
+    "id": "material-kg-schuettung",
+    "titel": "Fachlich prüfen: m³ und kg bei Schüttungen",
+    "art": "pruefen",
+    "bereich": "Materialübersicht",
+    "beschreibung": "Annahmen in shared/mengen/mengen.ts und shared/verlegeplan/schuettung.ts: Volumen = Nettofläche × Schichtdicke (mit Verschnittzuschlag, falls hinterlegt). Ein Verdichtungszuschlag kommt nur dazu, wenn verarbeitung.verdichtung_prozent hinterlegt ist. kg = Rohdichte × eingebautes Volumen, ohne Verdichtungszuschlag, und nur wenn die Rohdichte als Einzelwert vorliegt (bei einem Bereich: keine kg).",
+    "link": "#/p/{projekt}/s/{stand}/material",
+    "seit_version": "0.6.0"
+  },
+  {
+    "id": "material-lattung-ueberschlag",
+    "titel": "Lattung ohne Verlegeplan: Länge überschlägig, ohne Randlatten",
+    "art": "einschraenkung",
+    "bereich": "Materialübersicht",
+    "beschreibung": "Ohne Verlegeplan wird die Länge aus Fläche / Achsabstand gerechnet (nur wenn ein Achsabstand hinterlegt ist), Randlatten sind nicht enthalten.",
+    "link": "#/p/{projekt}/s/{stand}/material",
+    "seit_version": "0.6.0"
+  },
+  {
+    "id": "drei-reiter-3d-modell-platzhalter",
+    "titel": "Reiter „3D-Modell“ ist ein Platzhalter",
+    "art": "einschraenkung",
+    "bereich": "3D",
+    "beschreibung": "Das volle 3D-Modell ist noch nicht begonnen. Es gibt das einfache 3D als Umschalter 2D/3D in Grundriss, Räume und Installation (nur Ansicht und Auswahl).",
+    "link": "#/p/{projekt}/s/{stand}/modell",
+    "seit_version": "0.8.0"
+  },
+  {
+    "id": "drei-webgl-rueckfall",
+    "titel": "3D zeichnet mit WebGL, sonst Rückfall auf Canvas 2D",
+    "art": "einschraenkung",
+    "bereich": "3D",
+    "beschreibung": "Ohne WebGL wird das Bild mit dem früheren Verfahren gezeichnet (Canvas 2D, Flächen nach Entfernung sortiert); ein Hinweis nennt den Grund.",
+    "link": "#/p/{projekt}/s/{stand}/grundriss",
+    "seit_version": "0.9.0"
+  },
+  {
+    "id": "drei-verdeckte-beschriftungen",
+    "titel": "3D: verdeckte Beschriftungen stehen blass da",
+    "art": "einschraenkung",
+    "bereich": "3D",
+    "beschreibung": "Raumnamen, deren Ort verdeckt ist, werden blass gezeigt statt ausgeblendet; verdeckte Marken entfallen. Beschriftungen, die nicht ganz ins Bild passen, werden ausgeblendet.",
+    "link": "#/p/{projekt}/s/{stand}/grundriss",
+    "seit_version": "0.9.0"
+  },
+  {
+    "id": "darstellung-dropdowns-hell",
+    "titel": "Aufgeklappte Auswahllisten im hellen Design ansehen",
+    "art": "pruefen",
+    "bereich": "Darstellung",
+    "beschreibung": "Laut Bericht per Stilwerten geprüft (color-scheme hell, Farben der Optionen); das aufgeklappte Menü selbst wurde nicht im Bild gesehen.",
+    "link": "#/einstellungen",
+    "seit_version": "0.9.0"
+  },
+  {
+    "id": "einstellungen-kommt-spaeter",
+    "titel": "Einstellungen mit dem Vermerk „kommt später“ haben keine Wirkung",
+    "art": "einschraenkung",
+    "bereich": "Einstellungen",
+    "beschreibung": "Ohne Eingabefeld sind: Standard für 3D, Einheiten für Längen und Schichtdicken, Vorgaben für Raumhöhe, Wanddicken, Verschnitt und Währung, eigene Farbe, Sicherung, Wiederherstellen, automatische Sicherung.",
+    "link": "#/einstellungen",
+    "seit_version": "0.2.0"
+  },
+  {
+    "id": "installation-heizkreis-schnecke",
+    "titel": "Heizkreis-Muster „Schnecke“",
+    "art": "pruefen",
+    "bereich": "Installation",
+    "beschreibung": "Die Schnecke wird gerechnet und gezeichnet (Rechteck 400 × 300 cm, Abstand 15, Rand 10: 9 Umläufe, 75,30 m – von Hand gegengerechnet). Näherungen: Ecken als scharfe Knicke ohne Biegeradius, Umkehr in der Mitte als gerades Stück, ein Rest bleibt in der Mitte ohne Rohr. Nur für Flächen ohne einspringende Ecken. Festlegung zur Bestätigung: Ohne Anschluss beginnt das Rohr an der längsten Kante. Nicht im Browser geprüft: Anschluss setzen, 3D, sehr schmale Fläche.",
+    "link": "#/p/{projekt}/s/{stand}/installation",
+    "seit_version": "0.10.0"
+  },
+  {
+    "id": "bibliothek-live-abgleich",
+    "titel": "Live-Abgleich der Bibliothek",
+    "art": "offen",
+    "bereich": "Bibliothek",
+    "beschreibung": "In Arbeit. Bisher lädt die Bibliothek neu, wenn man die Ansicht betritt oder das Fenster den Fokus bekommt; über den Live-Abgleich (WebSocket) laufen nur die Speicherstände.",
+    "link": "#/bibliothek",
+    "seit_version": "0.4.0"
+  },
+  {
+    "id": "betrieb-node-sqlite-nicht-stabil",
+    "titel": "node:sqlite ist in Node.js noch nicht als stabil eingestuft",
+    "art": "einschraenkung",
+    "bereich": "Betrieb",
+    "beschreibung": "Laut docs/INSTALL-LXC.md führt die Node-Doku für v26.15.0 das Modul als „Stability: 1.2 - Release candidate“; es ist seit v22.13.0 und v23.4.0 ohne --experimental-sqlite nutzbar und seit v25.7.0 Release Candidate, also noch nicht als stabil eingestuft.",
+    "link": null,
+    "seit_version": "0.1.0"
+  },
+  {
+    "id": "betrieb-update-sh-ungetestet",
+    "titel": "scripts/update.sh mit Datenbank-Migration im LXC nicht getestet",
+    "art": "pruefen",
+    "bereich": "Betrieb",
+    "beschreibung": "update.sh ist laut docs/INSTALL-LXC.md im LXC noch nicht gelaufen. Mit diesem Update steigt der Stand der Datenbank (neue Tabellen für Prüfliste und Änderungsprotokoll); vor dem Update sichern.",
+    "link": null,
+    "seit_version": "0.7.0"
+  },
+  {
+    "id": "betrieb-backup-sh-ungetestet",
+    "titel": "scripts/backup.sh und Rücksicherung im LXC nicht getestet",
+    "art": "pruefen",
+    "bereich": "Betrieb",
+    "beschreibung": "Laut docs/INSTALL-LXC.md ungetestet: Sicherung mit sqlite3 .backup, Aufräumen alter Sicherungen, Rücksicherung, vzdump.",
+    "link": null,
+    "seit_version": "0.7.0"
+  },
+  {
+    "id": "betrieb-installation-nur-anleitung",
+    "titel": "Installation im LXC: aktuelle Fassung von install.sh nicht gelaufen",
+    "art": "pruefen",
+    "bereich": "Betrieb",
+    "beschreibung": "Laut docs/INSTALL-LXC.md lief install.sh in der Fassung des Commits 0739ce3 am 9. Dezember 2026 in einem echten Debian-LXC durch (Rückmeldung des Betreibers). Die neuere Fassung mit Signal- und EXIT-Fallen und Protokoll ist dort noch nicht gelaufen; die Schritt-für-Schritt-Anleitung selbst ist nicht in einem LXC durchgespielt.",
+    "link": null,
+    "seit_version": "0.7.0"
+  },
+  {
+    "id": "betrieb-haertung-proxy-ungetestet",
+    "titel": "Härtung (METIS_HARDEN=1), Reverse-Proxy und sauberes Beenden unter Linux ungetestet",
+    "art": "einschraenkung",
+    "bereich": "Betrieb",
+    "beschreibung": "Laut docs/INSTALL-LXC.md ungetestet: die Härtungs-Zeilen der systemd-Unit im unprivilegierten LXC, der Betrieb hinter einem Reverse-Proxy und das Beenden per SIGTERM unter Linux.",
+    "link": null,
+    "seit_version": "0.7.0"
+  },
+  {
+    "id": "start-pruefliste-im-browser",
+    "titel": "Startseite: Rest der Prüfliste und des Änderungsprotokolls im Browser prüfen",
+    "art": "pruefen",
+    "bereich": "Startseite",
+    "beschreibung": "Im Browser bedient (Testdatenbank, helles und dunkles Design): Aufklappen, Zähler, Filter nach Bereich, Abhaken mit Name und Zeit, Notiz, Link zu einer Verlegeregel in der Bibliothek, „Als gelesen markieren“, Punkte aus einem Testprojekt. Noch nicht geprüft: Bedienung nur mit der Tastatur, zwei Nutzer bzw. zwei Geräte, die Anzeige „seit der Prüfung geändert“, Links in ein Projekt mit echten Räumen, Verlegepläne mit Hinweisen aus einem echten Projekt.",
+    "link": "#/",
+    "seit_version": "0.10.0"
+  }
+]

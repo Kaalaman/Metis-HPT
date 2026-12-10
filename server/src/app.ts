@@ -9,6 +9,7 @@ import { HttpError, sendError, type AppContext } from "./context.ts";
 import { openDb } from "./db.ts";
 import { libraryRoutes } from "./routes/library.ts";
 import { projectRoutes } from "./routes/projects.ts";
+import { prueflisteRoutes } from "./routes/pruefliste.ts";
 import { verlegeregelnRoutes } from "./routes/verlegeregeln.ts";
 import { wsRoutes } from "./routes/ws.ts";
 import { importSeed } from "./seed.ts";
@@ -28,6 +29,8 @@ export interface AppOptions {
   seedDir?: string | false;
   /** Ordner mit der gebauten Oberfläche. Standard: web/dist */
   webDir?: string;
+  /** Ordner mit offene-punkte.json und aenderungen.json für die Startseite. Standard: docs */
+  docsDir?: string;
   logger?: boolean;
 }
 
@@ -100,6 +103,7 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     await projectRoutes(scope, ctx);
     await libraryRoutes(scope, ctx);
     await verlegeregelnRoutes(scope, ctx);
+    await prueflisteRoutes(scope, ctx, { docsDir: options.docsDir ?? resolve(ROOT_DIR, "docs"), version: pkg.version });
     await wsRoutes(scope, ctx);
   });
 

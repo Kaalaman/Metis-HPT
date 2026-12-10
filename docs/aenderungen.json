@@ -1,0 +1,254 @@
+[
+  {
+    "version": "0.10.0",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Startseite: Offene Punkte und Prüfliste",
+        "beschreibung": "Einklappbarer Bereich mit allen offenen Punkten, Prüfpunkten und Einschränkungen: gepflegte Liste (docs/offene-punkte.json) und Punkte aus den Daten (unsichere Verlegeregeln, Werte ohne Beleg, Materialien mit widersprüchlichen Quellen, Aufbauten ohne U-Wert, im gewählten Projekt Flächen ohne Aufbau und Verlegepläne mit Hinweisen). Je Punkt: Link zur Stelle, abhaken mit Name und Zeit, Notiz, wieder öffnen; Filter nach Stand, Art und Bereich.",
+        "art": "neu",
+        "link": "#/"
+      },
+      {
+        "titel": "Startseite: Neu seit dem letzten Update",
+        "beschreibung": "Änderungsprotokoll (docs/aenderungen.json). Was seit dem letzten Besuch neu ist, steht hervorgehoben oben; die zuletzt gelesene Version wird je Name auf dem Server gemerkt und gilt auf jedem Gerät.",
+        "art": "neu",
+        "link": "#/"
+      },
+      {
+        "titel": "Bauphysik je Aufbau",
+        "beschreibung": "U-Wert mit Rechenweg, auch für Gefache (oberer und unterer Grenzwert), dazu sd, Masse, Wärmespeicherfähigkeit und Temperaturverlauf. Überschlägige Berechnung zur Planung, kein Nachweis; Wärmeübergangswiderstände aus Sekundärquelle und je Aufbau überschreibbar.",
+        "art": "neu",
+        "link": "#/bibliothek"
+      },
+      {
+        "titel": "sd-Hinweis bei Gefach",
+        "beschreibung": "Bei einer inhomogenen Schicht steht am Ergebnis, dass sd nur für das erste Material gilt.",
+        "art": "geaendert",
+        "link": "#/bibliothek"
+      },
+      {
+        "titel": "Verlegeregeln mit echten Daten",
+        "beschreibung": "Kante „N+F“ wird als Nut und Feder erkannt, ein Deckmaß je Dicke geht vor, Belege mit Klammerzusatz werden zugeordnet, eine zweite Leiste im Regelsatz zählt nicht doppelt.",
+        "art": "geaendert",
+        "link": "#/bibliothek"
+      },
+      {
+        "titel": "Leiste nach Schichtdicke",
+        "beschreibung": "Führt ein Regelsatz mehrere Leisten, wählt der Verlegeplan die Leiste zur Schichtdicke. Leistenversatz und Bereich der Stoßfuge kommen aus den Stammdaten; Belege sind je Zubehör nummeriert.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Stoßfuge der STEICOfloor-Leisten als „ohne Beleg“ ausgewiesen",
+        "beschreibung": "Der Bereich 1 bis 5 mm wird nicht vorbelegt, sondern mit dem Vermerk „ohne Beleg“ gezeigt. Zwei Belege sind wieder allgemein zugeordnet.",
+        "art": "behoben",
+        "link": "#/bibliothek"
+      },
+      {
+        "titel": "Raster-Meldung nur beim einfachen Raster",
+        "beschreibung": "Die Meldung zum Raster erscheint nicht mehr im Verfahren „Reihen mit Versatz“.",
+        "art": "behoben",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Verlegeregeln bearbeiten",
+        "beschreibung": "Verlegeregeln lassen sich in der Bibliothek anlegen, bearbeiten, duplizieren und löschen (mit Zubehör, Materialzuordnung und Belegen); sie sind im Export und Import der Bibliothek enthalten.",
+        "art": "neu",
+        "link": "#/bibliothek"
+      },
+      {
+        "titel": "Materialübersicht: Zubehör mit zugeordnetem Material",
+        "beschreibung": "Zubehör aus den Verlegeregeln, das einem Material der Bibliothek zugeordnet ist, zählt in Mengen und Kosten. Die Bauphysik je Aufbau steht im Export (CSV, JSON).",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/material"
+      },
+      {
+        "titel": "Heizkreis-Muster „Schnecke“",
+        "beschreibung": "Die Schnecke wird gerechnet (Geometrie, Rohrlänge, Hinweise zu den Näherungen).",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/installation"
+      },
+      {
+        "titel": "Räume: Pfadleiste und Ebene in der Adresse",
+        "beschreibung": "Die Pfadleiste ist klickbar, die Ebene (Geschoss, Raum, Fläche, Verlegeplan) steht in der Adresse: Zurück-Taste und Neuladen behalten die Stelle. Dazu eine Raumliste je Geschoss.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      }
+    ]
+  },
+  {
+    "version": "0.9.0",
+    "datum": "2026-12-09",
+    "eintraege": [
+      {
+        "titel": "Verlegeplan „Reihen mit Versatz“",
+        "beschreibung": "Zweites Verfahren für Platten neben dem einfachen Raster: Mindestversatz, Reststücke, Optimierung und Leisten, übernommen aus docs/referenz/planer.html und per Vergleichstest gegen das Original geprüft. Voreinstellungen „aus planer.html“ sind eigene Einstellungen, keine Herstellerangaben.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Verlegeregeln als eigener Datensatz",
+        "beschreibung": "Recherchierte Herstellerregeln mit Belegen: Speicherung, Seed-Import, Abschnitt „Verlegung“ in der Bibliothek, Vorbelegung im Verlegeplan mit Herkunft je Wert und Auswahl des Regelsatzes.",
+        "art": "neu",
+        "link": "#/bibliothek"
+      },
+      {
+        "titel": "Materialübersicht: Zubehör und Kosten nach gekauften Platten",
+        "beschreibung": "Zubehör aus den Verlegeregeln erscheint in der Materialübersicht; Plattenschichten mit Verlegeplan zählen nach gekauften Platten.",
+        "art": "geaendert",
+        "link": "#/p/{projekt}/s/{stand}/material"
+      },
+      {
+        "titel": "Eigene Wandhöhe gilt überall",
+        "beschreibung": "Eine an der Wand eingetragene Höhe gilt für Wandflächen, Verlegeplan, Mengen und das 3D der Räume (Vorrang: Wandhöhe vor Raumhöhe/Dachschräge vor Geschosshöhe).",
+        "art": "geaendert",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "3D mit WebGL und Tiefentest je Bildpunkt",
+        "beschreibung": "Ohne Zusatzpaket; ohne WebGL Rückfall auf Canvas 2D mit Hinweis. Wandseiten und Öffnungen im Grundriss-3D repariert, Raumnamen als Überlagerung, Boden- und Wandton klar getrennt (auch im dunklen Design).",
+        "art": "geaendert",
+        "link": "#/p/{projekt}/s/{stand}/grundriss"
+      },
+      {
+        "titel": "Auswahllisten folgen dem Design der App",
+        "beschreibung": "Aufgeklappte Auswahllisten nutzen im hellen Design die hellen Farben der App statt die des Betriebssystems.",
+        "art": "behoben",
+        "link": "#/einstellungen"
+      },
+      {
+        "titel": "Stammdaten ziehen nach",
+        "beschreibung": "Wird eine Seed-Datei später korrigiert, werden Sätze nachgezogen, die niemand von Hand geändert hat (Prüfsumme je Satz). Änderungen und Löschungen von Nutzern bleiben.",
+        "art": "geaendert",
+        "link": "#/bibliothek"
+      }
+    ]
+  },
+  {
+    "version": "0.8.0",
+    "datum": "2026-12-09",
+    "eintraege": [
+      {
+        "titel": "Einfaches 3D (Etappe 9)",
+        "beschreibung": "Gemeinsamer 3D-Renderer ohne Zusatzpaket (Kamera, Projektion, Tiefenordnung, Auswahl) mit Umschalter 2D/3D in Grundriss, Installation und Räume. Nur Ansicht und Auswahl; der Reiter „3D-Modell“ bleibt ein Platzhalter.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/grundriss"
+      }
+    ]
+  },
+  {
+    "version": "0.7.0",
+    "datum": "2026-12-09",
+    "eintraege": [
+      {
+        "titel": "Installation (Etappe 8)",
+        "beschreibung": "Vier Gewerke-Ebenen (Elektro, Wasser, Fußbodenheizung, Lüftung) mit Katalog, Symbolen, Leitungen und Leitungslängen, Heizkreisen als Mäander und Auswertung.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/installation"
+      },
+      {
+        "titel": "Ansichten Grundriss, Räume, Material und Installation eingehängt",
+        "beschreibung": "Die Reiter im geöffneten Speicherstand führen zu den fertigen Ansichten.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/grundriss"
+      },
+      {
+        "titel": "Betrieb im LXC-Container",
+        "beschreibung": "Anleitung docs/INSTALL-LXC.md und die Skripte install.sh, update.sh und backup.sh für einen bestehenden Debian-LXC. install.sh endet nicht mehr still (Signal- und EXIT-Fallen, Protokolldatei).",
+        "art": "neu",
+        "link": null
+      }
+    ]
+  },
+  {
+    "version": "0.6.0",
+    "datum": "2026-12-09",
+    "eintraege": [
+      {
+        "titel": "Materialübersicht (Etappe 7)",
+        "beschreibung": "Mengen je Material über alle Flächen, Kosten aus den Materialpreisen, Export als CSV und JSON.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/material"
+      }
+    ]
+  },
+  {
+    "version": "0.5.0",
+    "datum": "2026-12-09",
+    "eintraege": [
+      {
+        "titel": "Räume und Flächen (Etappe 5)",
+        "beschreibung": "Raumflächen aus dem Grundriss: Boden, Wände, Decken, Deckenprofil, Rauminhalt; Aufbauten je Fläche zuweisen.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Verlegeplan (Etappe 6)",
+        "beschreibung": "Verlegeplan für Platten im Raster mit Reststücken, Lattung und Schüttung.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      }
+    ]
+  },
+  {
+    "version": "0.4.0",
+    "datum": "2026-12-09",
+    "eintraege": [
+      {
+        "titel": "Materialbibliothek (Etappe 4)",
+        "beschreibung": "Materialien mit Suche, Filtern, Kennwerten und Quellen sowie Aufbauten aus Schichten. Die Bibliothek gilt gemeinsam für alle Projekte.",
+        "art": "neu",
+        "link": "#/bibliothek"
+      }
+    ]
+  },
+  {
+    "version": "0.3.0",
+    "datum": "2026-12-09",
+    "eintraege": [
+      {
+        "titel": "Grundriss (Etappe 3)",
+        "beschreibung": "Zeichenkern mit Skizzenmodell, Wänden, Raumerkennung, Fang, Bedingungen und Löser (planegcs); Editor mit Wand-Werkzeug, Maßen, Öffnungen, Objekten und Verlauf.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/grundriss"
+      }
+    ]
+  },
+  {
+    "version": "0.2.0",
+    "datum": "2026-12-09",
+    "eintraege": [
+      {
+        "titel": "Server mit Datenmodell und Live-Abgleich (Etappe 2)",
+        "beschreibung": "Projekte, Speicherstände und Elemente in SQLite, REST-Schnittstelle, Live-Abgleich über WebSocket, Export und Import als JSON.",
+        "art": "neu",
+        "link": "#/"
+      },
+      {
+        "titel": "Stammdaten der Bibliothek",
+        "beschreibung": "Seed-Import der Materialien; Zusatzfelder und dickenabhängige Zusatzwerte werden verlustfrei gespeichert.",
+        "art": "neu",
+        "link": "#/bibliothek"
+      },
+      {
+        "titel": "Oberfläche: Rahmen mit drei Spalten",
+        "beschreibung": "Startseite mit Projekten und Speicherständen, Namenswahl, Einstellungen (Schriftgröße, Hell/Dunkel, Seitenleisten).",
+        "art": "neu",
+        "link": "#/einstellungen"
+      }
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "datum": "2026-12-09",
+    "eintraege": [
+      {
+        "titel": "Grundgerüst",
+        "beschreibung": "Server-Grundgerüst mit SQLite und Startseite, start.bat für Windows, Standard-Port 8585, klickbarer Entwurf der Oberfläche als docs/entwurf.html.",
+        "art": "neu",
+        "link": null
+      }
+    ]
+  }
+]

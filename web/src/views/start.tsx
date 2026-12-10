@@ -4,6 +4,7 @@ import type { ProjectDto, SaveDto } from "../../../shared/api.ts";
 import * as api from "../api.ts";
 import { ladeProjekte, projekte, projekteFehler, projekteStand, setzeProjekt, setzeSave } from "../projekte.ts";
 import { oeffneSpeicherstand } from "../state.ts";
+import { StartBereiche } from "./start/bereiche.tsx";
 import { anzahl, bestaetige, F, fmtDatum, Klein, Knopf, Li, Liste, P, Reihe, Sec, toast, toastFehler } from "../ui/index.ts";
 import type { Ansicht } from "./typ.ts";
 
@@ -191,7 +192,23 @@ function Links() {
   );
 }
 
+/**
+ * Mittlere Spalte: oben die beiden einklappbaren Bereiche (Änderungsprotokoll, Prüfliste), darunter
+ * das gewählte Projekt. Projektbezogene Punkte und Links gelten für den angeklickten Speicherstand,
+ * sonst für den neuesten des gewählten Projekts.
+ */
 function Mitte() {
+  const p = projekt.value;
+  const s = save.value ?? p?.saves[0] ?? null;
+  return (
+    <>
+      <StartBereiche projektId={p?.id ?? null} projektName={p ? p.name || "Ohne Namen" : null} saveId={s?.id ?? null} saveName={s ? s.name || "Ohne Namen" : null} />
+      <ProjektMitte />
+    </>
+  );
+}
+
+function ProjektMitte() {
   const p = projekt.value;
   const stand = projekteStand.value;
   if (!p) {
@@ -251,7 +268,7 @@ function Mitte() {
           </div>
         </div>
       </div>
-      <div class="card stage">
+      <div class="card stage st-staende">
         <div class="ctx">
           <h2>Speicherstände</h2>
           <span class="cap">Ein Stand hält das ganze Projekt fest. Geöffnet wird immer ein Stand; Änderungen darin speichern sich selbst.</span>
