@@ -116,7 +116,7 @@ test("Rechteck von Hand: Bänder, Reihen, Stückzahl", () => {
   assert.ok(Math.abs(r.plattenVerschnitt_m2 - (r.plattenGekauft_m2 - 3.6)) < 1e-9);
   assert.ok(Math.abs(r.plattenVerschnitt_prozent - r.plattenVerschnittAnteil * 100) < 1e-9);
   assert.ok(Math.abs(r.leistenVerschnitt_m - (r.leistenAnzahl * 2 - r.leistenMeter)) < 1e-9);
-  assert.deepEqual(r.vereinfachungen, []);
+  assert.equal(r.echteGeometrie, false);
   // Jede gekaufte Platte: Stücke + Sägeschnitte + Rest ≤ Plattenlänge.
   for (const g of r.plattenGruppen) assert.ok(g.reduce((s, x) => s + x.len, 0) <= 1000 + 1e-6);
   for (const g of r.leistenGruppen) assert.ok(g.reduce((s, x) => s + x.len, 0) <= 2000 + 1e-6);
@@ -168,38 +168,22 @@ test("Mindestversatz nicht einhaltbar wird gemeldet", () => {
   assert.ok(r.hinweise.some((h) => /Versatz zur Vorreihe|kürzer als/.test(h)), r.hinweise.join(" | "));
 });
 
-test("Vereinfachungen werden ausgewiesen: schräge Kante und Hindernis auf Teilbreite", () => {
-  const schraeg = berechneSystem(
-    {
-      punkte: [
-        { x: 0, y: 0 },
-        { x: 3000, y: 0 },
-        { x: 3600, y: 1300 },
-        { x: 0, y: 1300 },
-      ],
-      hindernisse: [],
-    },
-    { ...TEST, randabstand_mm: 0 },
-  );
-  assert.ok(schraeg.ok);
-  if (schraeg.ok) {
-    assert.match(schraeg.vereinfachungen[0] ?? "", /schräger Kante/);
-    assert.match(schraeg.vereinfachungen.at(-1) ?? "", /größer als die wirklich belegte Fläche/);
-  }
-  // Hindernis 300 × 200 mitten in der ersten Reihe (Reihe 0…400): belegt nur einen Teil der Reihenbreite.
+test("Rechteckbänder laufen über den Rechenweg des Originals, alles andere über die echte Geometrie", () => {
+  // Schräge Wand: beide Reihen echt. Hindernis auf Teilhöhe: nur die betroffene Reihe.
+  // Hindernis über die volle Reihenhöhe: Rechteckband mit zwei Abschnitten.
+  const schraeg = berechneSystem({ punkte: [{ x: 0, y: 0 }, { x: 3000, y: 0 }, { x: 3600, y: 1300 }, { x: 0, y: 1300 }], hindernisse: [] }, { ...TEST, randabstand_mm: 0 });
+  assert.ok(schraeg.ok && schraeg.echteGeometrie && schraeg.baender.every((b) => b.echt));
   const teil = berechneSystem({ punkte: rechteck(3000, 1300), hindernisse: [rechteck(300, 200, 1200, 100)] }, { ...TEST, randabstand_mm: 0 });
   assert.ok(teil.ok);
   if (teil.ok) {
-    assert.match(teil.vereinfachungen[0] ?? "", /Stufe oder Hindernis auf einem Teil der Reihenbreite/);
-    // Die Reihe ist nicht geteilt: ein durchgehender Abschnitt.
+    assert.deepEqual(teil.baender.map((b) => b.echt), [true, false, false, false, false]);
     assert.equal(teil.baender[0]!.abschnitte.length, 1);
   }
-  // Hindernis über die ganze Reihenbreite teilt die Reihe – keine Vereinfachung.
   const ganz = berechneSystem({ punkte: rechteck(3000, 1300), hindernisse: [rechteck(300, 400, 1200, 0)] }, { ...TEST, randabstand_mm: 0 });
   assert.ok(ganz.ok);
   if (ganz.ok) {
     assert.equal(ganz.baender[0]!.abschnitte.length, 2);
-    assert.deepEqual(ganz.vereinfachungen, []);
+    assert.equal(ganz.echteGeometrie, false);
   }
 });
 

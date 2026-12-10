@@ -170,3 +170,33 @@ export function nettoFlaeche_mm2(raum: readonly P2[], hindernisse: readonly (rea
 export function umfang(q: readonly P2[]): number {
   return q.reduce((s, c, i) => s + Math.hypot(q[(i + 1) % q.length]!.x - c.x, q[(i + 1) % q.length]!.y - c.y), 0);
 }
+
+/**
+ * Ergänzung zum Original: Ist die freie Fläche im Band [v0, v1] genau "Abschnitte × Bandhöhe"?
+ * Das gilt, wenn keine schräge Kante das Band kreuzt und der Querschnitt auf jeder Höhe im Band
+ * derselbe ist (kein Hindernis und keine Stufe auf nur einem Teil der Bandhöhe). Nur dann stimmen
+ * die umschriebenen Abschnitte des Originals mit der wirklichen Fläche überein; sonst rechnet
+ * der Kern mit der echten Fläche (streifen.ts). Toleranz: EPS.
+ */
+export function istRechteckband(raum: readonly P2[], hindernisse: readonly (readonly P2[])[], v0: number, v1: number): boolean {
+  for (const poly of [raum, ...hindernisse])
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i]!;
+      const b = poly[(i + 1) % poly.length]!;
+      if (Math.max(a.y, b.y) <= v0 + EPS || Math.min(a.y, b.y) >= v1 - EPS) continue;
+      if (Math.abs(a.x - b.x) > EPS && Math.abs(a.y - b.y) > EPS) return false;
+    }
+  const c = kritischeHoehen(raum, hindernisse, v0, v1);
+  let ref: Intervall[] | null = null;
+  for (let i = 0; i + 1 < c.length; i++)
+    for (const v of [c[i]! + EPS, c[i + 1]! - EPS]) {
+      const A = freieIntervalle(raum, hindernisse, v);
+      if (!ref) {
+        ref = A;
+        continue;
+      }
+      if (A.length !== ref.length) return false;
+      for (let k = 0; k < A.length; k++) if (Math.abs(A[k]![0] - ref[k]![0]) > 2 * EPS || Math.abs(A[k]![1] - ref[k]![1]) > 2 * EPS) return false;
+    }
+  return true;
+}

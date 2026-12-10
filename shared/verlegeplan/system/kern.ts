@@ -10,33 +10,42 @@
  *  2. Bänder quer zu v: Platte (1. Reihe) | Leiste | Platte | Leiste | … bis zur gegenüberliegenden Seite.
  *     Mit "Randreihen gleich": erste und letzte Plattenreihe gleich breit –
  *       Raumtiefe = 2·f + k·Plattenbreite + (k+1)·Leistenbreite, kleinstes k mit f ≤ Plattenbreite.
- *  3. Je Band die belegbaren Abschnitte (umschriebene Intervalle, siehe baender.ts).
+ *  3. Je Band die belegbaren Abschnitte (siehe baender.ts) und – wenn das Band kein Rechteck
+ *     ist – die echte freie Fläche (streifen.ts).
  *  4. Reihen legen (reihen.ts), optional optimieren (optimierung.ts).
  *  5. Stückgut: Welche Stücke teilen sich eine Platte/Leiste (stueckliste.ts).
  *
- * BEKANNTE VEREINFACHUNGEN DES VERFAHRENS (wie im Original, hier als Hinweis ausgewiesen):
- *  - Schräge Kanten: Ein Stück belegt das umschriebene Rechteck seiner Reihe; der Schrägschnitt
- *    ist nicht modelliert (Stücklängen = längste Seite, Verschnitt bezieht sich auf die Rechtecke).
- *  - Ein Hindernis oder eine Stufe, die eine Reihe nur auf einem Teil ihrer Breite trifft, teilt
- *    die Reihe nicht; das Stück wird dort ausgeklinkt, die Ausklinkung wird nicht abgezogen.
+ * GEWOLLTE ABWEICHUNG VOM ORIGINAL (echte Geometrie):
+ *  Das Original rechnet jede Reihe als umschriebenes Rechteck: schräge Kanten werden nicht
+ *  geschnitten, Hindernisse und Stufen auf einem Teil der Reihenhöhe nicht abgezogen. Hier gilt:
+ *  - Jedes Stück ist die Schnittfläche aus Plattenrechteck und freier Fläche (Raum minus
+ *    Hindernisse beliebiger Form). Zerfällt sie, sind es getrennte Stücke.
+ *  - Materialbedarf je Stück: das kleinste Rechteck in Plattenrichtung, das es umschließt
+ *    (Länge entlang der Reihe × Ausdehnung quer dazu). Daraus ergeben sich Zuschnitt,
+ *    Schnittfuge und Reststück wie bisher; weiterverwendbar ist nur der rechteckige Rest.
+ *    Ein schräger Abschnitt wird nur genutzt, wenn ein Anfangsstück wirklich hineinpasst
+ *    (Nut und Feder: `paarLaenge` in form.ts); sonst ist er Abfall.
+ *  - Ein Hindernis auf einem Teil der Reihenhöhe ergibt eine Ausklinkung im Stück; über die
+ *    volle Reihenhöhe teilt es die Reihe.
+ *  - Mindestlänge und Versatz gelten für die wirklichen Stücke und Stöße; Leisten enden an der
+ *    wirklichen Kante und werden an Hindernissen unterbrochen (ein Hindernis, das in ein
+ *    Leistenband ragt, sperrt es auf seiner ganzen Länge – Leisten werden nicht ausgeklinkt).
+ *  - Fläche und Verschnitt: gekaufte Fläche minus wirklich verlegte Fläche.
+ *  Bänder, deren freie Fläche genau "Abschnitte × Bandhöhe" ist (rechtwinklige Räume, Hindernisse
+ *  über die volle Reihenhöhe), laufen unverändert über den Rechenweg des Originals – die
+ *  Ergebnisse stimmen dort weiterhin überein (vergleich.test.ts).
+ *
+ * BEKANNTE VEREINFACHUNG (wie im Original):
  *  - Der Versatz wird nur gegen die vorige Reihe derselben Art geprüft; Platten- und Leistenstöße
  *    werden nicht gegeneinander abgestimmt.
  */
-import {
-  EPS,
-  bandAbschnitte,
-  freieIntervalle,
-  kritischeHoehen,
-  nettoFlaeche_mm2,
-  umfang,
-  versetzeVieleck,
-  type Intervall,
-  type P2,
-} from "./baender.ts";
+import { ausdehnungImBand, bandFlaeche, kuerzeEntlangX, rasteAufLinien, type Teilflaeche } from "../streifen.ts";
+import { EPS, bandAbschnitte, istRechteckband, nettoFlaeche_mm2, umfang, vereinige, versetzeVieleck, type Intervall, type P2 } from "./baender.ts";
+import { bestimmeForm, geradeForm, paarLaenge, type StueckForm } from "./form.ts";
 import { leistenAbschnitte, leistenBedarf, leistenZusatzabstand } from "./leisten.ts";
 import { optimiere } from "./optimierung.ts";
 import { hatLeisten, type Pruefgrenzen, type SystemParameter } from "./parameter.ts";
-import { legeReihen, type ReihenLage, type ReihenStueck } from "./reihen.ts";
+import { MIN_STUECK_MM2, legeReihen, type EchteReihe, type Reihe, type ReihenLage, type ReihenStueck } from "./reihen.ts";
 import {
   ersteFolge,
   gruppiereLeisten,
@@ -58,8 +67,13 @@ export interface Band {
   art: "platte" | "leiste";
   v0: number;
   v1: number;
-  /** Belegbare Abschnitte entlang u. */
+  /** Belegbare Abschnitte entlang u (umschrieben). */
   abschnitte: Intervall[];
+  /**
+   * true: Die freie Fläche im Band ist kein Rechteck (schräge Kante, Stufe, Hindernis auf einem
+   * Teil der Bandhöhe) – die Stücke dieses Bandes sind mit ihrer echten Form gerechnet.
+   */
+  echt: boolean;
   /** Plattenband mit Teilbreite (Randreihe). Original: part */
   teilbreite: boolean;
   /** Plattenband, das seine Platten nicht mit den übrigen Reihen teilt. Original: sep */
@@ -67,15 +81,21 @@ export interface Band {
 }
 
 export interface SystemPlatte {
-  /** Lage in Verlegekoordinaten (mm). */
+  /** Materialrechteck in Verlegekoordinaten (mm): kleinstes Rechteck in Plattenrichtung um das Stück. */
   u0: number;
   u1: number;
   v0: number;
   v1: number;
-  /** Länge entlang der Reihe. */
+  /** Länge entlang der Reihe (Materialrechteck). */
   len: number;
-  /** Breite der Reihe. */
+  /** Breite quer zur Reihe (Materialrechteck; höchstens die Breite der Reihe). */
   h: number;
+  /** Wirkliche Kontur (Außenrand, Löcher) in Verlegekoordinaten und ihr Flächeninhalt. */
+  kontur: P2[];
+  loecher: P2[][];
+  flaeche_mm2: number;
+  /** Form für die Schnittliste: gerade, Schrägschnitt, Ausklinkung. */
+  form: StueckForm;
   /** Index der Plattenreihe (0 = erste). */
   reihe: number;
   /** Randreihe mit Teilbreite. */
@@ -98,6 +118,10 @@ export interface SystemLeiste {
   v1: number;
   len: number;
   h: number;
+  kontur: P2[];
+  loecher: P2[][];
+  flaeche_mm2: number;
+  form: StueckForm;
   /** Index der Leistenreihe (0 = erste). */
   reihe: number;
   /** Ganze Lieferlänge. */
@@ -140,8 +164,8 @@ export interface SystemErgebnis {
   ok: true;
   /** Hinweise und Verstöße, Wortlaut wie im Original. Original: warn */
   hinweise: string[];
-  /** Ergänzung: Hinweise auf Vereinfachungen des Verfahrens, die in diesem Plan zutreffen. */
-  vereinfachungen: string[];
+  /** true: Mindestens ein Band ist mit echter Geometrie gerechnet (Abweichung vom Original). */
+  echteGeometrie: boolean;
   parameter: SystemParameter;
   /** Raum nach Abzug des Randabstands und vergrößerte Hindernisse, Verlegekoordinaten. Original: R, O */
   R: P2[];
@@ -186,7 +210,7 @@ export interface SystemErgebnis {
   leistenMeter: number;
   /** Richtwert Leisten aus Fläche × Leisten je m² (Prüfgrenzen), sonst null. Original: ruleStrips */
   leistenRichtwert: number | null;
-  /** Anteil Verschnitt an der gekauften Plattenfläche (0…1), bezogen auf die Stückrechtecke. Original: plateWaste */
+  /** Anteil Verschnitt an der gekauften Plattenfläche (0…1): 1 − verlegte Fläche / gekaufte Fläche. Original: plateWaste */
   plattenVerschnittAnteil: number;
   /** Stoßverstöße und zu kurze Stücke. Original: badP, shortP, badS, shortS */
   plattenVersatzVerstoesse: number;
@@ -204,16 +228,20 @@ export interface SystemErgebnis {
   schmalster: { m: number; was: string };
   /** Automatisch gewählte erste Reihe (nur mit "Schmale Streifen vermeiden"). Original: autoRow */
   autoErsteReihe_mm?: number;
-  /** Schnittlisten: Nummer und gerundetes Maß. Original: plateCuts, stripCuts */
-  plattenSchnittliste: { nr: string; mass: string }[];
-  leistenSchnittliste: { nr: string; mass: string }[];
+  /**
+   * Schnittlisten: Nummer, gerundetes Maß des Materialrechtecks und (Ergänzung) die Form mit
+   * Maßen: "gerade", Schrägschnitt (beide Längen, Winkel), Ausklinkung (Maße, Lage).
+   * Original: plateCuts, stripCuts
+   */
+  plattenSchnittliste: { nr: string; mass: string; form: string }[];
+  leistenSchnittliste: { nr: string; mass: string; form: string }[];
   pool: SystemPool;
   stumpf: boolean;
   /** Original: noStrips */
   ohneLeisten: boolean;
 
   // ---- Ergänzungen zum Original
-  /** Gekaufte Plattenfläche, Fläche der Stückrechtecke und Differenz. */
+  /** Gekaufte Plattenfläche, wirklich verlegte Fläche (Summe der Stückflächen) und Differenz. */
   plattenGekauft_m2: number;
   plattenVerlegt_m2: number;
   plattenVerschnitt_m2: number;
@@ -225,11 +253,17 @@ export interface SystemErgebnis {
   /** Übrige Reststücke (ab 1 mm Länge; bei Nut und Feder nur der Längenrest je Platte). */
   plattenReste: SystemRest[];
   leistenReste: SystemRest[];
+  /** Stücke mit Schrägschnitt bzw. mit Ausklinkung/Ausschnitt. */
+  plattenSchraeg: number;
+  plattenAusgeklinkt: number;
+  leistenSchraeg: number;
 }
 
 export interface SystemOptionen {
   /** Optimierung nicht neu rechnen, nur gemerkte Ergebnisse benutzen. Original: opt.fast */
   schnell?: boolean;
+  /** Nur für Tests: auch rechteckige Bänder über die echte Geometrie rechnen. */
+  geometrieErzwingen?: boolean;
 }
 
 const KEINE_GRENZEN: Pruefgrenzen = {
@@ -287,11 +321,11 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
     while (v < vmax - EPS) {
       const h = first ? fr : W;
       first = false;
-      bands.push({ art: "platte", v0: v, v1: Math.min(v + h, vmax), abschnitte: [], teilbreite: false, getrennt: false });
+      bands.push({ art: "platte", v0: v, v1: Math.min(v + h, vmax), abschnitte: [], echt: false, teilbreite: false, getrennt: false });
       v += h;
       if (v >= vmax - EPS) break;
       if (SW > 0) {
-        bands.push({ art: "leiste", v0: v, v1: Math.min(v + SW, vmax), abschnitte: [], teilbreite: false, getrennt: false });
+        bands.push({ art: "leiste", v0: v, v1: Math.min(v + SW, vmax), abschnitte: [], echt: false, teilbreite: false, getrennt: false });
         v += SW;
       }
     }
@@ -304,10 +338,70 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
   let badS = 0;
   let shortP = 0;
   let shortS = 0;
-  for (const b of bands) {
-    b.abschnitte = bandAbschnitte(R, O, b.v0, b.v1);
-    if (b.art === "leiste") b.abschnitte = leistenAbschnitte(b.abschnitte, sd);
+  // Echte Fläche der Bänder, die kein Rechteck sind (Abweichung vom Original, siehe Kopf).
+  const echtVon = new Map<Band, EchteReihe>();
+  let ungenau = 0;
+  {
+    const linien = [...new Set(bands.flatMap((b) => [b.v0, b.v1]))];
+    let Rs: P2[] | null = null;
+    let Os: P2[][] = [];
+    for (const b of bands) {
+      b.abschnitte = bandAbschnitte(R, O, b.v0, b.v1);
+      if (b.art === "leiste") b.abschnitte = leistenAbschnitte(b.abschnitte, sd);
+      if (!opt.geometrieErzwingen && istRechteckband(R, O, b.v0, b.v1)) continue;
+      if (!Rs) {
+        // Ecken, die innerhalb der Toleranz auf einer Bandgrenze liegen, genau darauf setzen.
+        Rs = rasteAufLinien(R, linien, EPS);
+        Os = O.map((o) => rasteAufLinien(o, linien, EPS));
+      }
+      let teile: Teilflaeche[] | null = null;
+      try {
+        if (b.art === "platte") teile = bandFlaeche(Rs, Os, b.v0, b.v1, MIN_STUECK_MM2);
+        else {
+          // Leisten werden nicht ausgeklinkt: Ein Hindernis, das ins Band ragt, sperrt es auf seiner ganzen Länge.
+          const sperren: P2[][] = [];
+          for (const o of Os) {
+            const x = ausdehnungImBand(o, b.v0, b.v1, EPS);
+            if (x)
+              sperren.push([
+                { x: x[0], y: b.v0 - 1 },
+                { x: x[1], y: b.v0 - 1 },
+                { x: x[1], y: b.v1 + 1 },
+                { x: x[0], y: b.v1 + 1 },
+              ]);
+          }
+          teile = bandFlaeche(Rs, sperren, b.v0, b.v1, MIN_STUECK_MM2).flatMap((t) => kuerzeEntlangX(t, sd, MIN_STUECK_MM2));
+        }
+      } catch {
+        teile = null;
+      }
+      if (!teile) {
+        // Fläche nicht bestimmbar: Band wie im Original als umschriebene Rechtecke, mit Hinweis.
+        if (b.abschnitte.length) ungenau++;
+        continue;
+      }
+      // Wie im Original entfallen Abschnitte bis 1 mm Länge.
+      teile = teile.filter((t) => t.x1 - t.x0 > 1 && t.y1 - t.y0 > EPS);
+      b.echt = true;
+      b.abschnitte = vereinige(teile.map((t): Intervall => [t.x0, t.x1])).filter((q) => q[1] - q[0] > 1);
+      const r1 = (x: number): number => Math.round(x * 100);
+      echtVon.set(b, { teile, v0: b.v0, v1: b.v1, sig: JSON.stringify(teile.map((t) => [t.aussen, ...t.loecher].map((ring) => ring.map((q) => [r1(q.x), r1(q.y)])))) });
+    }
   }
+  // Plattenlänge, die ein Endstück und ein Anfangsstück zusammen brauchen: Summe der Längen;
+  // sind beide schräg geschnitten (gleiche Reihenhöhe), die Länge beim Ineinanderlegen.
+  const paarR = (e: ReihenStueck, x: ReihenStueck): number => {
+    const sum = e.len + x.len;
+    const ge = e.geo;
+    const gx = x.geo;
+    if (!ge || !gx || sum + kerf <= L + EPS || Math.abs(ge.bh - gx.bh) > EPS) return sum;
+    return paarLaenge({ kontur: ge.kontur, u0: e.a, u1: e.b, v0: ge.v0, v1: ge.v1, bv0: ge.bv0 }, { kontur: gx.kontur, u0: x.a, u1: x.b, v0: gx.v0, v1: gx.v1, bv0: gx.bv0 });
+  };
+  const paarP = (e: SystemPlatte, x: SystemPlatte): number => {
+    const sum = e.len + x.len;
+    if (!e.band.echt || !x.band.echt || sum + kerf <= L + EPS || Math.abs(e.band.v1 - e.band.v0 - (x.band.v1 - x.band.v0)) > EPS) return sum;
+    return paarLaenge({ kontur: e.kontur, u0: e.u0, u1: e.u1, v0: e.v0, v1: e.v1, bv0: e.band.v0 }, { kontur: x.kontur, u0: x.u0, u1: x.u1, v0: x.v0, v1: x.v1, bv0: x.band.v0 });
+  };
   // Welche Plattenreihen teilen sich die Reste?
   //  - Normalfall: ein gemeinsamer Restepool für alle Reihen. Randreihen mit Teilbreite werden aus
   //    Platten/Resten besäumt (randreihenAusResten).
@@ -338,17 +432,17 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
   const cnt = (ps: readonly ReihenStueck[]): number => {
     if (!reuse) return ps.length;
     let n = 0;
-    const st: number[] = [];
-    const en: number[] = [];
+    const st: ReihenStueck[] = [];
+    const en: ReihenStueck[] = [];
     for (const q of ps) {
       if (q.cs === q.ce) n++;
-      else if (q.cs) st.push(q.len);
-      else en.push(q.len);
+      else if (q.cs) st.push(q);
+      else en.push(q);
     }
-    st.sort((x, y) => y - x);
-    en.sort((x, y) => y - x);
+    st.sort((x, y) => y.len - x.len);
+    en.sort((x, y) => y.len - x.len);
     for (const x of st) {
-      const i = en.findIndex((e) => e + x + kerf <= L + EPS);
+      const i = en.findIndex((e) => paarR(e, x) + kerf <= L + EPS);
       if (i >= 0) en.splice(i, 1);
       n++;
     }
@@ -359,7 +453,7 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
       const all: { len: number; h: number }[] = [];
       rp.forEach((ps, i) => {
         const h = pbs[i]!.v1 - pbs[i]!.v0;
-        for (const q of ps) all.push({ len: q.len, h });
+        for (const q of ps) all.push({ len: q.len, h: q.geo ? q.geo.v1 - q.geo.v0 : h });
       });
       return packeStumpf(all, L, W, kerf, reuse).length;
     }
@@ -385,7 +479,8 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
   let optS: SystemErgebnis["leistenOptimierung"] = null;
   for (const kind of ["platte", "leiste"] as const) {
     const rows = bands.filter((b) => b.art === kind && b.abschnitte.length);
-    const segs = rows.map((b) => b.abschnitte);
+    const segs: Reihe[] = rows.map((b) => ({ segs: b.abschnitte, echt: echtVon.get(b) ?? null }));
+    const sigs = rows.map((b) => echtVon.get(b)?.sig ?? 0);
     const pl = kind === "platte";
     let res: ReihenLage[] = pl
       ? legeReihen(segs, L, 0, p.plattenMindestlaenge_mm, p.plattenVersatz_mm, kerf)
@@ -393,7 +488,7 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
     if (!pl && rows.length && p.leistenOptimieren && reuse) {
       const costS = (rp: ReihenStueck[][]): number => leistenBedarf(rp, SL, kerf);
       const before = costS(res.map((r) => r.pieces));
-      const key = "S" + JSON.stringify([rundeSegs(rows), SL, p.leistenStossfuge_mm, p.leistenMindestlaenge_mm, p.leistenVersatz_mm, kerf]);
+      const key = "S" + JSON.stringify([rundeSegs(rows), sigs, SL, p.leistenStossfuge_mm, p.leistenMindestlaenge_mm, p.leistenVersatz_mm, kerf]);
       res = optimiere(segs, res, SL, p.leistenStossfuge_mm, p.leistenMindestlaenge_mm, p.leistenVersatz_mm, kerf, costS, key, schnell);
       optS = { vorher: before, nachher: costS(res.map((r) => r.pieces)) };
     }
@@ -402,6 +497,7 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
       if (p.optimieren && reuse) {
         const key = JSON.stringify([
           rundeSegs(rows),
+          sigs,
           rows.map((b) => (b.getrennt ? (paired(b) ? 2 : 1) : 0)),
           butt ? rows.map((b) => Math.round((b.v1 - b.v0) * 10)) : 0,
           L,
@@ -415,20 +511,46 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
       optInfo = { vorher: before, nachher: cost(res.map((r) => r.pieces)), an: !!(p.optimieren && reuse) };
     }
     rows.forEach((b, i) => {
-      const h = b.v1 - b.v0;
       const r = res[i]!;
       if (pl) {
         rowsP++;
         badP += r.offV;
         shortP += r.short;
-        for (const q of r.pieces)
+      } else {
+        rowsS++;
+        badS += r.offV;
+        shortS += r.short;
+      }
+      for (const q of r.pieces) {
+        // Rechteckstück (Rechenweg des Originals): Rechteck a…b über die Bandhöhe. Sonst echte Form.
+        const g = q.geo;
+        if (g?.naeherung) ungenau++;
+        const v0 = g ? g.v0 : b.v0;
+        const v1 = g ? g.v1 : b.v1;
+        const h = v1 - v0;
+        const kontur = g
+          ? g.kontur
+          : [
+              { x: q.a, y: v0 },
+              { x: q.b, y: v0 },
+              { x: q.b, y: v1 },
+              { x: q.a, y: v1 },
+            ];
+        const loecher = g ? g.loecher : [];
+        const flaeche_mm2 = g ? g.flaeche : q.len * h;
+        const form = g ? bestimmeForm(kontur, loecher, q.a, q.b, v0, v1, flaeche_mm2) : geradeForm(q.len, h);
+        if (pl)
           plates.push({
             u0: q.a,
             u1: q.b,
-            v0: b.v0,
-            v1: b.v1,
+            v0,
+            v1,
             len: q.len,
             h,
+            kontur,
+            loecher,
+            flaeche_mm2,
+            form,
             reihe: i,
             teilbreite: b.teilbreite,
             type: !q.cs && !q.ce ? "full" : q.cs && q.ce ? "both" : q.cs ? "start" : "end",
@@ -438,12 +560,25 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
             zuKurz: q.len < p.plattenMindestlaenge_mm - EPS,
             band: b,
           });
-      } else {
-        rowsS++;
-        badS += r.offV;
-        shortS += r.short;
-        for (const q of r.pieces)
-          strips.push({ u0: q.a, u1: q.b, v0: b.v0, v1: b.v1, len: q.len, h, reihe: i, full: !q.cs && !q.ce, seq: 0, nr: "", ausRest: false, zuKurz: q.len < p.leistenMindestlaenge_mm - EPS });
+        else
+          strips.push({
+            u0: q.a,
+            u1: q.b,
+            v0,
+            v1,
+            len: q.len,
+            h,
+            kontur,
+            loecher,
+            flaeche_mm2,
+            form,
+            reihe: i,
+            full: !q.cs && !q.ce && form.art === "gerade",
+            seq: 0,
+            nr: "",
+            ausRest: false,
+            zuKurz: q.len < p.leistenMindestlaenge_mm - EPS,
+          });
       }
     });
   }
@@ -459,6 +594,7 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
         L,
         kerf,
         reuse,
+        paarP,
       );
   const sepBands = pbs.filter((b) => b.getrennt);
   const lanes = sepBands.map((bd) =>
@@ -467,6 +603,7 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
       L,
       kerf,
       reuse,
+      paarP,
     ).sort((x, y) => ersteFolge(x) - ersteFolge(y)),
   );
   const narG: Gruppe<SystemPlatte>[] = [];
@@ -555,7 +692,11 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
   }
   if (lastB.art === "leiste") warn.push("Die Verlegung endet mit einer Leiste direkt am Rand" + (lh < SW - EPS ? " (nur " + Math.round(lh) + " mm Platz)" : "") + ". Breite der 1. Plattenreihe anpassen." + sug);
   else if (lh < Math.max(50, mer) - EPS) warn.push("Letzte Plattenreihe nur " + Math.round(lh) + " mm breit" + (mer ? " (mind. " + mer + " mm, " + quelle + ")" : "") + ". Breite der 1. Plattenreihe anpassen." + sug);
-  const isCutP = (x: SystemPlatte): boolean => x.type !== "full" || x.h < W - EPS;
+  const isCutP = (x: SystemPlatte): boolean => x.type !== "full" || x.h < W - EPS || x.form.art !== "gerade";
+  // Ergänzung (nur bei echter Geometrie): Leisten, die in eine Stufe laufen; nicht exakt schneidbare Stücke.
+  const leistenGeklinkt = strips.filter((x) => x.form.ausklinkungen.length > 0).length;
+  if (leistenGeklinkt > 0) warn.push(leistenGeklinkt + " Leistenstück(e) laufen in eine Stufe oder einen Vorsprung und müssten ausgeklinkt werden – bitte prüfen.");
+  if (ungenau > 0) warn.push(ungenau + " Reihe(n) oder Stück(e) ließen sich nicht exakt schneiden und sind als Rechteck gerechnet – bitte prüfen.");
 
   // Stücke für die flächenübergreifende Restnutzung
   const pool: SystemPool = butt
@@ -563,8 +704,8 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
     : { stumpf: false, stuecke: [], breit: plates.filter((x) => !x.band.getrennt).map((x) => ({ type: x.type, len: x.len, seq: 0 })), getrennt: narG.length, leisten: [] };
   pool.leisten = strips.map((x) => ({ len: x.len, full: x.full, seq: 0 }));
 
-  // ---- Ergänzungen: Verschnitt in m², Reststücke, Vereinfachungen
-  const verlegt_mm2 = plates.reduce((t, x) => t + x.len * x.h, 0);
+  // ---- Ergänzungen: Verschnitt in m² (gekauft − wirklich verlegt), Reststücke
+  const verlegt_mm2 = plates.reduce((t, x) => t + x.flaeche_mm2, 0);
   const gekauft_mm2 = plateCount * L * W;
   const plattenReste: SystemRest[] = [];
   if (butt) {
@@ -580,7 +721,7 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
   return {
     ok: true,
     hinweise: warn,
-    vereinfachungen: findeVereinfachungen(R, O, bands),
+    echteGeometrie: bands.some((b) => b.echt),
     parameter: p,
     R,
     O,
@@ -618,8 +759,8 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
     optimierung: optInfo,
     leistenOptimierung: optS,
     schmalster: narrow,
-    plattenSchnittliste: plates.filter(isCutP).map((x) => ({ nr: x.nr, mass: Math.round(x.len) + " × " + Math.round(x.h) })),
-    leistenSchnittliste: strips.filter((x) => !x.full).map((x) => ({ nr: x.nr, mass: String(Math.round(x.len)) })),
+    plattenSchnittliste: plates.filter(isCutP).map((x) => ({ nr: x.nr, mass: Math.round(x.len) + " × " + Math.round(x.h), form: x.form.text })),
+    leistenSchnittliste: strips.filter((x) => !x.full).map((x) => ({ nr: x.nr, mass: String(Math.round(x.len)), form: x.form.text })),
     pool,
     stumpf: butt,
     ohneLeisten: !mitLeisten,
@@ -632,55 +773,10 @@ export function berechneSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pr
     leistenVerschnitt_prozent: leistenGekauft_m > 0 ? (1 - stripMeters / leistenGekauft_m) * 100 : 0,
     plattenReste,
     leistenReste,
+    plattenSchraeg: plates.filter((x) => x.form.schnitte.length > 0).length,
+    plattenAusgeklinkt: plates.filter((x) => x.form.ausklinkungen.length > 0).length,
+    leistenSchraeg: strips.filter((x) => x.form.schnitte.length > 0).length,
   };
-}
-
-/**
- * Ergänzung zum Original: prüft, ob die Vereinfachungen des Verfahrens in diesem Plan zutreffen.
- * Je Plattenband wird die belegte Rechteckfläche (Abschnitte × Bandbreite) mit der wirklich freien
- * Fläche im Band verglichen. Weicht sie ab, liegt im Band eine schräge Kante (wenn eine nicht
- * achsparallele Kante das Band kreuzt) oder eine Ausklinkung (Stufe, Hindernis auf Teilbreite).
- */
-export function findeVereinfachungen(R: readonly P2[], O: readonly (readonly P2[])[], bands: readonly Band[]): string[] {
-  let schraeg = 0;
-  let ausklinkung = 0;
-  let flaeche_mm2 = 0;
-  const pb = bands.filter((b) => b.art === "platte" && b.abschnitte.length);
-  for (const b of pb) {
-    const h = b.v1 - b.v0;
-    if (!(h > 2 * EPS)) continue;
-    const belegt = b.abschnitte.reduce((t, q) => t + q[1] - q[0], 0) * h;
-    const c = kritischeHoehen(R, O, b.v0, b.v1);
-    const len = (v: number): number => freieIntervalle(R, O, v).reduce((t, i) => t + i[1] - i[0], 0);
-    let frei = 0;
-    for (let i = 0; i + 1 < c.length; i++) frei += ((len(c[i]! + EPS) + len(c[i + 1]! - EPS)) / 2) * (c[i + 1]! - c[i]!);
-    const diff = belegt - frei;
-    // Schwelle: 1 cm² je Band und mehr als 1 mm mittlere Abweichung über die Bandbreite.
-    if (diff < 100 || diff / h < 1) continue;
-    flaeche_mm2 += diff;
-    let hatSchraege = false;
-    for (const poly of [R, ...O])
-      for (let i = 0; i < poly.length; i++) {
-        const a = poly[i]!;
-        const q = poly[(i + 1) % poly.length]!;
-        if (Math.abs(a.x - q.x) < 0.5 || Math.abs(a.y - q.y) < 0.5) continue;
-        if (Math.max(a.y, q.y) > b.v0 + EPS && Math.min(a.y, q.y) < b.v1 - EPS) hatSchraege = true;
-      }
-    if (hatSchraege) schraeg++;
-    else ausklinkung++;
-  }
-  const out: string[] = [];
-  const m2 = (Math.round(flaeche_mm2 / 1e4) / 100).toLocaleString("de-DE");
-  if (schraeg > 0)
-    out.push(
-      `${schraeg} Plattenreihe(n) an schräger Kante: Die Stücke sind als umschriebene Rechtecke gerechnet, der Schrägschnitt ist nicht modelliert (Stückmaß = längste Seite).`,
-    );
-  if (ausklinkung > 0)
-    out.push(
-      `${ausklinkung} Plattenreihe(n) mit Stufe oder Hindernis auf einem Teil der Reihenbreite: Die Reihe wird dort nicht geteilt, die Stücke sind auszuklinken; die Ausklinkung ist in Stückmaß und Verschnitt nicht abgezogen.`,
-    );
-  if (out.length > 0) out.push(`Dadurch sind die Stückrechtecke zusammen rund ${m2} m² größer als die wirklich belegte Fläche.`);
-  return out;
 }
 
 const merkErsteReihe = new Map<string, number>();
@@ -703,7 +799,7 @@ export function planeSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pruef
     if (opt.schnell) return berechneSystem(raum, p, grenzen, opt);
     const cand: { x: number; m: number; n: number }[] = [];
     for (let x = Math.min(W, Math.max(lim, 60)); x <= W + EPS; x += 2) {
-      const r = berechneSystem(raum, at(x), grenzen, { schnell: true });
+      const r = berechneSystem(raum, at(x), grenzen, { ...opt, schnell: true });
       if (!r.ok) break;
       cand.push({ x, m: r.letzteArt === "platte" ? r.schmalster.m : 0, n: r.plattenAnzahl });
     }
@@ -713,7 +809,7 @@ export function planeSystem(raum: SystemRaum, p: SystemParameter, grenzen: Pruef
       ok.sort((a, b) => a.n - b.n || b.m - a.m);
       let best: { x: number; n: number; m: number } | null = null;
       for (const c of ok.slice(0, 3)) {
-        const r = berechneSystem(raum, at(c.x), grenzen);
+        const r = berechneSystem(raum, at(c.x), grenzen, { ...opt, schnell: false });
         const n = r.ok ? r.plattenAnzahl : Infinity;
         if (!best || n < best.n || (n === best.n && c.m > best.m)) best = { x: c.x, n, m: c.m };
       }

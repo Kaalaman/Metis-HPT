@@ -271,6 +271,7 @@ function Stueckliste(p: { titel: string; stuecke: readonly SystemStueckBild[]; m
         <thead>
           <tr>
             <th>Stück</th>
+            <th>Form</th>
             <th class="r">{p.mitBreite ? "L × B mm" : "Länge mm"}</th>
             <th class="r">Anzahl</th>
             <th class="r">aus Rest</th>
@@ -283,6 +284,7 @@ function Stueckliste(p: { titel: string; stuecke: readonly SystemStueckBild[]; m
                 {s.ganz ? "ganz" : "Zuschnitt"}
                 {s.zuKurz > 0 ? ` (${s.zuKurz} zu kurz)` : ""}
               </td>
+              <td title={s.formText || undefined}>{s.ganz ? "" : s.form}</td>
               <td class="r">{p.mitBreite ? `${z(s.laenge_mm, 0)} × ${z(s.breite_mm, 0)}` : z(s.laenge_mm, 0)}</td>
               <td class="r">{s.anzahl}</td>
               <td class="r">{s.ausRest || ""}</td>
@@ -290,11 +292,16 @@ function Stueckliste(p: { titel: string; stuecke: readonly SystemStueckBild[]; m
           ))}
         </tbody>
       </table>
+      {sl.some((s) => s.form !== "gerade") ? (
+        <Klein>
+          Maß = kleinstes Rechteck in Plattenrichtung, aus dem das Stück geschnitten wird. Schrägschnitte und Ausklinkungen stehen mit allen Maßen in der Schnittliste.
+        </Klein>
+      ) : null}
     </details>
   );
 }
 
-function Schnittliste(p: { titel: string; liste: readonly { nr: string; mass: string }[]; kopf: string }) {
+function Schnittliste(p: { titel: string; liste: readonly { nr: string; mass: string; form: string }[]; kopf: string }) {
   return (
     <details class="rm-details">
       <summary>
@@ -308,6 +315,7 @@ function Schnittliste(p: { titel: string; liste: readonly { nr: string; mass: st
             <tr>
               <th>Nr.</th>
               <th class="r">{p.kopf}</th>
+              <th>Form</th>
             </tr>
           </thead>
           <tbody>
@@ -315,6 +323,7 @@ function Schnittliste(p: { titel: string; liste: readonly { nr: string; mass: st
               <tr key={i}>
                 <td>{s.nr}</td>
                 <td class="r">{s.mass}</td>
+                <td>{s.form}</td>
               </tr>
             ))}
           </tbody>
@@ -370,16 +379,28 @@ export function SystemErgebnisAnzeige(p: { re: SystemRechnung }) {
       <Kv name="Reihen">{z(e.reihenPlatten, 0)}</Kv>
       <Kv name="Fläche netto">{z(e.flaeche_m2, 2, "m²")}</Kv>
       <Kv name="gekauft">{z(e.plattenGekauft_m2, 2, "m²")}</Kv>
+      <Kv name="verlegt">{z(e.plattenVerlegt_m2, 2, "m²")}</Kv>
       <Kv name="Verschnitt">{`${z(e.plattenVerschnitt_m2, 2, "m²")} · ${z(e.plattenVerschnitt_prozent, 1, "%")}`}</Kv>
+      {e.plattenSchraeg > 0 ? <Kv name="Stücke mit Schrägschnitt">{z(e.plattenSchraeg, 0)}</Kv> : null}
+      {e.plattenAusgeklinkt > 0 ? <Kv name="Stücke mit Ausklinkung">{z(e.plattenAusgeklinkt, 0)}</Kv> : null}
       <Kv name="übrige Reststücke">{z(e.plattenReste.length, 0)}</Kv>
       {e.optimierung ? (
         <Kv name="Optimierung">{e.optimierung.an ? `${e.optimierung.vorher} → ${e.optimierung.nachher} Platten` : "aus"}</Kv>
       ) : null}
       {e.plattenVersatzVerstoesse > 0 ? <Kv name="Stöße mit zu wenig Versatz">{z(e.plattenVersatzVerstoesse, 0)}</Kv> : null}
       {e.plattenZuKurz > 0 ? <Kv name="Stücke zu kurz">{z(e.plattenZuKurz, 0)}</Kv> : null}
-      <Klein>Verschnitt bezogen auf die gekaufte Fläche und auf die Stückrechtecke (Schrägschnitte und Ausklinkungen sind nicht abgezogen); die übrigen Reststücke sind darin enthalten.</Klein>
+      <Klein>
+        Verschnitt = gekaufte Fläche minus wirklich verlegte Fläche (Schrägschnitte und Ausklinkungen abgezogen); die übrigen Reststücke sind darin enthalten. „Fläche netto“ ist die
+        Fläche ohne Randabstand.
+      </Klein>
       <Stueckliste titel="Stückliste Platten" stuecke={re.verlegung.platten} mitBreite />
       <Schnittliste titel="Schnittliste Platten" liste={e.plattenSchnittliste} kopf="L × B mm" />
+      {e.plattenSchraeg + e.plattenAusgeklinkt > 0 ? (
+        <Klein>
+          Schnittliste: „Vorreihe“ ist die Stückkante zum Verlegebeginn hin, „Folgereihe“ die gegenüberliegende; „Stückanfang“ liegt am Anfang der Reihe. Winkel zwischen Schnittkante und
+          Längskante der Platte.
+        </Klein>
+      ) : null}
       <Reste titel="Übrige Reststücke Platten" reste={e.plattenReste} mitBreite />
 
       {!e.ohneLeisten ? (
@@ -414,13 +435,14 @@ export function SystemErgebnisAnzeige(p: { re: SystemRechnung }) {
 
 // ---------------------------------------------------------------- Zeichnung
 
-/** Stücke der System-Verlegung als SVG (Flächenkoordinaten, cm). */
+/** Text für den Tooltip eines Stücks: Form mit Maßen, wenn es kein Rechteck ist. */
+function formZusatz(s: SystemStueckBild): string {
+  return s.form.art === "gerade" ? "" : ` – ${s.form.text}`;
+}
+
+/** Stücke der System-Verlegung als SVG (Flächenkoordinaten, cm): jedes Stück mit seiner wirklichen Kontur. */
 export function SystemBild(p: { re: SystemRechnung }) {
   const v = p.re.verlegung;
-  const mitte = (s: SystemStueckBild): { x: number; y: number } => ({
-    x: s.rechteck.reduce((t, q) => t + q.x, 0) / s.rechteck.length,
-    y: s.rechteck.reduce((t, q) => t + q.y, 0) / s.rechteck.length,
-  });
   return (
     <g>
       {v.platten.map((s) => (
@@ -428,12 +450,12 @@ export function SystemBild(p: { re: SystemRechnung }) {
           {s.teile.map((t, i) => (
             <path key={i} class={"rm-st" + (s.ganz ? "" : " cut") + (s.herkunft === "rest" ? " rest" : "") + (s.zuKurz ? " klein" : "")} fill-rule="evenodd" d={pfadText(t.punkte, t.loecher)}>
               <title>
-                {`Platte ${s.nr}: ${s.ganz ? "ganz" : "Zuschnitt"} ${z(s.laenge_mm, 0)} × ${z(s.breite_mm, 0)} mm${s.herkunft === "rest" ? " – aus Reststück" : ""}${s.zuKurz ? " – kürzer als die Mindestlänge" : ""}`}
+                {`Platte ${s.nr}: ${s.ganz ? "ganz" : "Zuschnitt"} ${z(s.laenge_mm, 0)} × ${z(s.breite_mm, 0)} mm${formZusatz(s)}${s.herkunft === "rest" ? " – aus Reststück" : ""}${s.zuKurz ? " – kürzer als die Mindestlänge" : ""}`}
               </title>
             </path>
           ))}
-          {s.laenge_mm >= 150 ? (
-            <text class="rm-nr" style={{ fontSize: `${Math.min(s.breite_mm, s.laenge_mm) / 10 / 3.2}px` }} x={mitte(s).x} y={mitte(s).y}>
+          {s.laenge_mm >= 150 && s.breite_mm >= 60 ? (
+            <text class="rm-nr" style={{ fontSize: `${Math.min(s.breite_mm, s.laenge_mm) / 10 / 3.2}px` }} x={s.mitte.x} y={s.mitte.y}>
               {s.nr}
             </text>
           ) : null}
@@ -443,7 +465,7 @@ export function SystemBild(p: { re: SystemRechnung }) {
         <g key={s.id}>
           {s.teile.map((t, i) => (
             <path key={i} class={"rm-leiste" + (s.zuKurz ? " klein" : "")} fill-rule="evenodd" d={pfadText(t.punkte, t.loecher)}>
-              <title>{`Leiste ${s.nr}: ${s.ganz ? "ganz" : "Zuschnitt"} ${z(s.laenge_mm, 0)} mm${s.herkunft === "rest" ? " – aus Reststück" : ""}${s.zuKurz ? " – kürzer als die Mindestlänge" : ""}`}</title>
+              <title>{`Leiste ${s.nr}: ${s.ganz ? "ganz" : "Zuschnitt"} ${z(s.laenge_mm, 0)} mm${formZusatz(s)}${s.herkunft === "rest" ? " – aus Reststück" : ""}${s.zuKurz ? " – kürzer als die Mindestlänge" : ""}`}</title>
             </path>
           ))}
         </g>

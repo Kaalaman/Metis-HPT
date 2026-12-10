@@ -33,9 +33,12 @@ export interface Gruppe<T> {
  * (Schnitt links) können aus einer Platte kommen – aus beliebigen Reihen. Größtes Anfangsstück
  * zuerst, dazu das größte noch passende Endstück. Beidseitig geschnittene Stücke kommen aus
  * dem ersten Rest, der lang genug ist.
+ * `paar` (Ergänzung zum Original): Plattenlänge, die ein Endstück und ein Anfangsstück zusammen
+ * brauchen. Ohne Angabe die Summe der Längen (Original); der Kern gibt für schräg geschnittene
+ * Stücke die Länge beim Ineinanderlegen an (form.ts, `paarLaenge`).
  * Original: groupPlates
  */
-export function gruppierePlatten<T extends GruppenStueck & { type: StueckArt }>(ps: readonly T[], L: number, kerf: number, reuse: boolean): Gruppe<T>[] {
+export function gruppierePlatten<T extends GruppenStueck & { type: StueckArt }>(ps: readonly T[], L: number, kerf: number, reuse: boolean, paar?: (ende: T, anfang: T) => number): Gruppe<T>[] {
   const G: Gruppe<T>[] = [];
   if (!reuse) {
     ps.forEach((p) => G.push({ ps: [p], rem: 0 }));
@@ -45,7 +48,7 @@ export function gruppierePlatten<T extends GruppenStueck & { type: StueckArt }>(
   const used = new Set<T>();
   const pair = new Map<T, T>();
   for (const s of ps.filter((p) => p.type === "start").sort((x, y) => y.len - x.len)) {
-    const b = ends.find((e) => !used.has(e) && e.len + s.len + kerf <= L + EPS);
+    const b = ends.find((e) => !used.has(e) && (paar ? paar(e, s) : e.len + s.len) + kerf <= L + EPS);
     if (b) {
       used.add(b);
       pair.set(s, b);

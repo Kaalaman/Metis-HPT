@@ -8,8 +8,7 @@
  * Ergebnisse werden je Schlüssel gemerkt (höchstens 81 Einträge); mit `schnell` wird nicht neu
  * gerechnet, sondern nur ein gemerktes Ergebnis benutzt (z. B. während des Ziehens in der Oberfläche).
  */
-import type { Intervall } from "./baender.ts";
-import { baueReihen, hauptAbschnitt, reiheMitPhase, versatzVerstoesse, type ReihenLage, type ReihenStueck } from "./reihen.ts";
+import { baueReihen, hauptAbschnitt, reiheMitPhase, versatzVerstoesse, type Reihe, type ReihenLage, type ReihenStueck } from "./reihen.ts";
 
 const merk = new Map<string, number[]>();
 
@@ -19,13 +18,13 @@ export function leereOptimierungsMerker(): void {
 }
 
 /**
- * @param rows  Abschnitte je Reihe
+ * @param rows  Reihen (Abschnitte und ggf. echte Fläche)
  * @param init  Ausgangslösung (aus `legeReihen`)
  * @param cost  Zielgröße: Stückgutbedarf für die Stücke aller Reihen
  * @param key   Schlüssel der Eingabe für den Merker
  */
 export function optimiere(
-  rows: readonly (readonly Intervall[])[],
+  rows: readonly Reihe[],
   init: ReihenLage[],
   L: number,
   g: number,
@@ -43,7 +42,7 @@ export function optimiere(
   const gemerkt = merk.get(key);
   if (gemerkt) return build(gemerkt);
   if (schnell) return init;
-  const mains = rows.map((segs) => hauptAbschnitt(segs));
+  const mains = rows.map((reihe) => hauptAbschnitt(reihe.segs));
   const score = (st: readonly ReihenLage[]): number => {
     let v = 0;
     for (let i = 0; i < n; i++) v += versatzVerstoesse(st[i]!, st[i - 1], minOff) * 1000 + st[i]!.short * 100;
