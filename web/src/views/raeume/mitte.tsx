@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useMemo } from "preact/hooks";
 import type { FlaecheInfo, RaumInfo, VerlegeRechnung } from "../../modell/raumdaten.ts";
 import { aktuellesGeschoss, geschossName } from "../../geschosse.ts";
-import { Karte, Klein, Li, Liste, Sec, type PfadTeil } from "../../ui/index.ts";
+import { bestaetige, Karte, Klein, Knopf, Li, Liste, Sec, type PfadTeil } from "../../ui/index.ts";
 import { Ansicht3D, ist3D, Umschalter3D } from "../../drei/index.ts";
 import {
   deckeAusblenden,
@@ -16,6 +16,8 @@ import {
   schicht,
   setzeStart,
   startpunktModus,
+  verwaist,
+  verwerfeVerwaist,
   waehleFlaeche,
   waehleKeinenRaum,
   waehleRaum,
@@ -23,7 +25,7 @@ import {
 } from "./daten.ts";
 import { baueGeschossSzene, baueRaumSzene, hatHoehe } from "./drei.ts";
 import { pfadStufen, type PfadEingabe } from "./pfad.ts";
-import { abwicklung, pfadText, punkteText, z } from "./logik.ts";
+import { abwicklung, pfadText, punkteText, verwaistText, z } from "./logik.ts";
 import { SystemBild } from "./system.tsx";
 
 /**
@@ -360,6 +362,46 @@ function Geschoss3D() {
   );
 }
 
+/**
+ * Gespeicherte Räume ohne erkannten Raum im Grundriss (Wandzug offen, Raum mit einem anderen
+ * verschmolzen …). Die Daten bleiben gespeichert und greifen wieder, sobald der Raum wieder erkannt
+ * wird; gelöscht wird nur auf ausdrücklichen Wunsch.
+ */
+function Verwaiste() {
+  const liste = verwaist.value;
+  if (liste.length === 0) return null;
+  const verwerfen = async (v: (typeof liste)[number]): Promise<void> => {
+    const name = v.name || "Raum ohne Namen";
+    const ja = await bestaetige({
+      titel: `Daten von „${name}“ löschen?`,
+      text: `Gespeichert sind: ${verwaistText(v)}. Das Löschen lässt sich nicht rückgängig machen.`,
+      ok: "Löschen",
+    });
+    if (ja) verwerfeVerwaist(v);
+  };
+  return (
+    <Sec titel="Gespeicherte Räume ohne Raum im Grundriss">
+      <div class="rm-verwaist">
+        {liste.map((v) => (
+          <div key={v.raumKey} class="rm-aus-zeile">
+            <span class="t">
+              {v.name || "Raum ohne Namen"}
+              <span class="cap rm-unter">{verwaistText(v)}</span>
+            </span>
+            <Knopf klein label={`Daten von ${v.name || "Raum ohne Namen"} löschen`} onClick={() => void verwerfen(v)}>
+              Daten löschen
+            </Knopf>
+          </div>
+        ))}
+      </div>
+      <Klein>
+        Diese Räume werden im Grundriss gerade nicht erkannt – der Wandzug ist offen, oder der Raum ist mit einem anderen verschmolzen. Ihre Daten bleiben gespeichert und gelten wieder, sobald der Raum wieder
+        entsteht (der gespeicherte Punkt im Rauminneren liegt dann wieder in einem eigenen Raum).
+      </Klein>
+    </Sec>
+  );
+}
+
 /** 2D, Ebene des Geschosses: die Räume als Liste; ein Klick öffnet den Raum. */
 function Raumliste() {
   const alle = raeume.value;
@@ -375,6 +417,7 @@ function Raumliste() {
       <Sec>
         <Klein>Einen Raum anklicken, um seine Abwicklung mit Boden, Decke und Wänden zu sehen.</Klein>
       </Sec>
+      <Verwaiste />
     </Karte>
   );
 }

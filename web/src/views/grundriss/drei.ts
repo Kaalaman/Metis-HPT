@@ -432,7 +432,7 @@ export function raeumeDerSkizze(s: Sketch): SzenenRaum[] {
     const element = zuordnung.get(r.schluessel);
     return {
       id: element?.id ?? "raum:" + r.schluessel,
-      anzeigeName: element?.data.name || `Raum ${i + 1}`,
+      anzeigeName: element?.data.name?.trim() || `Raum ${i + 1}`,
       innenPolygon: r.innenPolygon,
       loecher: r.loecher,
       labelPunkt: r.labelPunkt,

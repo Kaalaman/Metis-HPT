@@ -5,6 +5,9 @@
  * Adresse hinter dem Reiter: `<geschossId>/<raumKey>/<flaecheKey>/<schichtIndex>`, von vorn so weit
  * gefüllt, wie abgestiegen wurde. Ohne Teile gilt die Vorgabe der Ansicht (2D: erster Raum,
  * 3D: alle Räume des Geschosses); nur das Geschoss = die Raumliste des Geschosses.
+ *
+ * `raumKey` ist die Raum-id (id des Raum-Elements). Früher stand dort die Wandmenge
+ * ("w1|w2|w3|w4"); solche Adressen (Lesezeichen, Verlauf) übersetzt `alteAdresse`.
  */
 
 export interface RaumOrt {
@@ -47,6 +50,23 @@ export function teileAusOrt(ort: RaumOrt): string[] {
 /** Der Ort gilt nur im Geschoss, für das er notiert wurde; in einem anderen ist nichts gewählt. */
 export function ortImGeschoss(ort: RaumOrt, geschossId: string | null): RaumOrt {
   return ort.geschossId != null && ort.geschossId === geschossId ? ort : KEIN_ORT;
+}
+
+/**
+ * Alte Adresse mit Wandmengen-Schlüssel übersetzen. Rückgabe: der Ort, auf den die Adresse
+ * umgeschrieben werden soll, oder null, wenn nichts zu tun ist (kein Raum in der Adresse, oder der
+ * Raum-Teil ist schon eine Raum-id – eine id enthält nie "|").
+ *  - Es gibt einen Raum mit genau diesen Wänden: dessen Raum-id, Fläche und Schicht bleiben.
+ *  - Sonst: die Raumliste des Geschosses (der Raum ist so nicht mehr auffindbar).
+ */
+export function alteAdresse(ort: RaumOrt, raeume: readonly { raumKey: string; schluessel: string }[]): RaumOrt | null {
+  const k = ort.raumKey;
+  if (k == null || !k.includes("|")) return null;
+  // Ein Raum, dessen id zufällig so lautet, gibt es nicht; trotzdem zuerst die id gelten lassen.
+  if (raeume.some((r) => r.raumKey === k)) return null;
+  const sortiert = k.split("|").sort().join("|");
+  const r = raeume.find((x) => x.schluessel === sortiert);
+  return r ? { ...ort, raumKey: r.raumKey } : { ...KEIN_ORT, geschossId: ort.geschossId };
 }
 
 export type GeschossAbgleich = { art: "nichts" } | { art: "setze"; id: string } | { art: "leeren" };

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Aufbau, Material } from "../../shared/library.ts";
 import { berechneMengen, mengeIn } from "../../shared/mengen/index.ts";
+import { raumIdAusSchluessel } from "../../shared/sketch/rooms.ts";
 import { einstellungenMitFormat } from "../../shared/verlegeplan/model.ts";
 import {
   berechneRaeume,
@@ -45,7 +46,10 @@ const tuer = (wandId: string, abstand_cm: number, mehr: object = {}): El => ({
   type: "oeffnung",
   data: { geschossId: G, wandId, art: "tuer", abstand_cm, breite_cm: 90, hoehe_cm: 200, bruestung_cm: null, aufschlag: 0, ...mehr },
 });
+/** Alter Raumbezug (Wandmenge): Die Testdaten unten benutzen ihn bewusst weiter – sie müssen ohne Verlust gefunden werden. */
 const RAUMKEY = "w1|w2|w3|w4";
+/** Raum-id eines Raums ohne Raum-Element: fest aus Geschoss und Wand-Schlüssel. */
+const RAUMID = raumIdAusSchluessel(G, RAUMKEY);
 const flaecheVon = (els: El[], key: string): FlaecheInfo => {
   const r = berechneRaeume(els);
   assert.equal(r.length, 1);
@@ -64,7 +68,9 @@ test("Rechteckraum 400 x 300, Höhe 250: Kennwerte und Flächen", () => {
   const r = berechneRaeume(rechteckraum(400, 300, { dicke_cm: 20, bezug: "innen" }));
   assert.equal(r.length, 1);
   const raum = r[0]!;
-  assert.equal(raum.raumKey, RAUMKEY);
+  assert.equal(raum.raumKey, RAUMID);
+  assert.equal(raum.schluessel, RAUMKEY);
+  assert.equal(raum.raumElementId, null);
   assert.equal(raum.name, "Raum 1");
   assert.equal(raum.benannt, false);
   assert.equal(raum.geschossName, "Testgeschoss");
@@ -76,7 +82,7 @@ test("Rechteckraum 400 x 300, Höhe 250: Kennwerte und Flächen", () => {
   nah(raum.kennwerte.deckenflaeche_m2, 12);
   assert.deepEqual(raum.flaechen.map((f) => f.flaecheKey).sort(), ["boden", "decke:0", "wand:w1", "wand:w2", "wand:w3", "wand:w4"]);
   const boden = raum.flaechen.find((f) => f.flaecheKey === "boden")!;
-  assert.equal(boden.id, `${G}|${RAUMKEY}|boden`);
+  assert.equal(boden.id, `${G}|${RAUMID}|boden`);
   assert.equal(boden.art, "boden");
   assert.equal(boden.aufbauId, null);
   assert.equal(boden.element, null);
@@ -310,7 +316,7 @@ test("mengenFlaechen: Verlegeergebnisse aus gespeicherten Plänen, Flächen ohne
   const raeume = berechneRaeume(mitPlaenen({ "0": PLAN_LATTE, "1": PLAN_PLATTE }));
   const liste = mengenFlaechen(raeume[0]!.flaechen, aufbauVon, materialVon);
   assert.equal(liste.length, 6);
-  const boden = liste.find((f) => f.id === `${G}|${RAUMKEY}|boden`)!;
+  const boden = liste.find((f) => f.id === `${G}|${RAUMID}|boden`)!;
   assert.equal(boden.raumName, "Raum 1");
   nah(boden.netto_m2, 12);
   assert.deepEqual(boden.aufbau, AUFBAU.schichten);
@@ -504,7 +510,7 @@ test("Mengen und Verlegeplan an der Wand folgen der eigenen Wandhöhe", () => {
   const basis = rechteckraum(400, 300, { dicke_cm: 20, bezug: "innen" });
   const menge = (els: El[]) => {
     const liste = mengenFlaechen(berechneRaeume(els)[0]!.flaechen, aufbauVon, materialVon);
-    return liste.find((f) => f.id === `${G}|${RAUMKEY}|wand:w1`)!;
+    return liste.find((f) => f.id === `${G}|${RAUMID}|wand:w1`)!;
   };
   // Ohne eigene Höhe: 4,00 * 2,50 = 10 m²; Latten waagrecht im Abstand 50 bei y = 0 … 250: 6 Stück je 4 m = 24 m.
   const hoch = menge([...basis, wandEl({ "0": PLAN_LATTE })]);

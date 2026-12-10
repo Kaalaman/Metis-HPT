@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { raumIdAusSchluessel } from "../../shared/sketch/rooms.ts";
 import { test } from "node:test";
 import type { Material } from "../../shared/library.ts";
 import { berechneRaeume, type FlaecheInfo, type RaumInfo } from "../src/modell/raumdaten.ts";
@@ -26,6 +27,8 @@ import {
 // Nur künstliche Testwerte.
 
 const G = "g1";
+/** Raum-id des Testraums ohne Raum-Element (fest aus Geschoss und Wand-Schlüssel). */
+const RAUMID = raumIdAusSchluessel(G, "w1|w2|w3|w4");
 type El = { id: string; type: string; data: unknown };
 
 /** Rechteckraum 400 x 300 (lichte Maße), Höhe 250, Wände w1 (oben), w2 (rechts), w3 (unten), w4 (links). */
@@ -84,7 +87,7 @@ test("z: leere Werte als Strich, nie als 0", () => {
 test("flaecheDatenMit: neues Element und Ändern ohne Verlust", () => {
   const r = raum();
   const neu = flaecheDatenMit(fl(r, "boden"), { aufbauId: "a1" });
-  assert.deepEqual(neu, { geschossId: G, raumKey: "w1|w2|w3|w4", flaecheKey: "boden", aufbauId: "a1", aussparungen: [] });
+  assert.deepEqual(neu, { geschossId: G, raumKey: RAUMID, flaecheKey: "boden", aufbauId: "a1", aussparungen: [] });
 
   const r2 = raum([{ id: "f1", type: "flaeche", data: { ...neu, verlegeplaene: { "0": { art: "platten" } } } }]);
   const b = fl(r2, "boden");
@@ -100,7 +103,7 @@ test("flaecheDatenMit: neues Element und Ändern ohne Verlust", () => {
 
 test("raumDatenMit: Höhe und Profil getrennt änderbar", () => {
   const r = raum();
-  assert.deepEqual(raumDatenMit(r, { hoehe_cm: 230 }), { geschossId: G, raumKey: "w1|w2|w3|w4", deckenprofil: null, hoehe_cm: 230 });
+  assert.deepEqual(raumDatenMit(r, { hoehe_cm: 230 }), { geschossId: G, raumKey: RAUMID, deckenprofil: null, hoehe_cm: 230 });
   const r2 = raum([{ id: "d1", type: "raum_daten", data: { geschossId: G, raumKey: "w1|w2|w3|w4", deckenprofil: null, hoehe_cm: 230 } }]);
   const p = profilZweiHoehen(r2, 0, 100, 250)!;
   const d = raumDatenMit(r2, { deckenprofil: p });

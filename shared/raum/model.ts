@@ -50,10 +50,20 @@ export interface Deckenprofil {
   seite?: 1 | -1 | null;
 }
 
-/** Typ `raum_daten`: Festlegungen zu einem erkannten Raum. */
+/**
+ * RAUMBEZUG (`raumKey` in `raum_daten`, `flaeche` und in der Installation)
+ * `raumKey` ist die dauerhafte Raum-id = id des Raum-Elements (Typ `raum`, shared/sketch/model.ts
+ * `RaumData`: Name, zuletzt bekannte Wände, Ankerpunkt im Rauminneren). Die Zuordnung "erkannte
+ * Raumfläche der Skizze ↔ Raum-Element" steht in shared/sketch/rooms.ts (`ordneRaeume`).
+ * Früher stand hier die sortierte Liste der Wand-ids, mit "|" verbunden; solche Werte werden beim
+ * Laden überführt (identitaet.ts). Ein Wert mit "|" ist immer ein alter Schlüssel, eine id enthält
+ * nie "|".
+ */
+
+/** Typ `raum_daten`: Festlegungen zu einem Raum. */
 export interface RaumDatenData {
   geschossId: string;
-  /** Stabiler Schlüssel des Raums aus der Raumerkennung. */
+  /** Raum-id (id des Raum-Elements), siehe RAUMBEZUG oben. */
   raumKey: string;
   /** null = waagrechte Decke. */
   deckenprofil: Deckenprofil | null;
@@ -88,9 +98,14 @@ export interface AussparungData {
  * nicht an Koordinaten oder an der Reihenfolge der Punkte. Er bleibt gleich, wenn
  * Punkte verschoben werden, wenn die Raumerkennung das Vieleck an einer anderen Ecke
  * beginnt oder wenn eine andere Wand geteilt wird. Der Kantenindex wäre das nicht.
+ *
+ * Wird die Wand selbst geteilt, behält ein Stück die Wand-id und damit den Schlüssel, das andere
+ * bekommt einen neuen. Beide Wandflächen erben dann die Festlegungen der alten (erben.ts) und
+ * tragen `neuPruefen: true`.
  */
 export interface FlaecheData {
   geschossId: string;
+  /** Raum-id (id des Raum-Elements), siehe RAUMBEZUG oben. */
   raumKey: string;
   flaecheKey: string;
   /** Aufbau aus der Bibliothek; null = noch keiner gewählt. */
@@ -98,4 +113,11 @@ export interface FlaecheData {
   aussparungen: AussparungData[];
   /** Verlegepläne je Plattenschicht; füllt Etappe 6. */
   verlegeplaene?: Record<string, unknown>;
+  /**
+   * true = "neu, bitte prüfen": Die Fläche ist durch eine Änderung am Grundriss entstanden oder
+   * verändert worden (Wand geteilt) und hat ihre Festlegungen geerbt. Der Nutzer nimmt die Marke
+   * in der Räume-Ansicht mit "geprüft" zurück (das Feld entfällt dann). Die Prüfliste der
+   * Startseite zeigt solche Flächen.
+   */
+  neuPruefen?: boolean;
 }

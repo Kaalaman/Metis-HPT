@@ -1,16 +1,22 @@
 import { computed, effect, signal } from "@preact/signals";
-import { newId } from "../../../../shared/id.ts";
+import type { ElementOp } from "../../../../shared/element.ts";
 import type { Aufbau, Material, Schicht } from "../../../../shared/library.ts";
 import { FLAECHE, RAUM_DATEN, type AussparungData, type Deckenprofil } from "../../../../shared/raum/model.ts";
 import { RAUM, type RaumData } from "../../../../shared/sketch/model.ts";
 import {
   alleRaeume,
+  flaecheElementId,
+  raumDatenElementId,
+  raumElementOps,
+  raumMitId,
+  verwaisteRaeume,
   leseVerlegeplan,
   planRegelId,
   rechneVerlegeplan,
   schichtArt,
   type FlaecheInfo,
   type RaumInfo,
+  type VerwaisterRaum,
   type VerlegeRechnung,
   type VerlegeplanGespeichert,
 } from "../../modell/raumdaten.ts";
@@ -22,13 +28,18 @@ import { geschossId, route, routeVomBrowser, setzeGeschoss, setzeUnterpfad, type
 import * as sync from "../../sync.ts";
 import { aufbauVon, materialVon } from "../bibliothek/index.tsx";
 import { toast } from "../../ui/index.ts";
-import { geschossAbgleich, KEIN_ORT, ortAusTeilen, ortImGeschoss, teileAusOrt, type RaumOrt } from "./pfad.ts";
-import { flaecheDatenMit, neuerLattungPlan, neuerPlattenPlan, rasterHinweise, raumDatenMit, verlegeplaeneMit } from "./logik.ts";
+import { alteAdresse, geschossAbgleich, KEIN_ORT, ortAusTeilen, ortImGeschoss, teileAusOrt, type RaumOrt } from "./pfad.ts";
+import { flaecheDatenOhnePruefmarke, flaecheDatenMit, neuerLattungPlan, neuerPlattenPlan, rasterHinweise, raumDatenMit, verlegeplaeneMit } from "./logik.ts";
 
 /**
  * Zustand der Räume-Ansicht (Auswahl von Raum, Fläche und Schicht) und alles Speichern.
- * Gespeichert wird über `sync.put` als Elemente `raum` (Name), `raum_daten` (Höhe, Deckenprofil)
- * und `flaeche` (Aufbau, Aussparungen, Verlegepläne). Die Auswahl gilt nur auf diesem Gerät.
+ * Gespeichert wird über `sync.send` als Elemente `raum` (Name, Wände, Anker), `raum_daten` (Höhe,
+ * Deckenprofil) und `flaeche` (Aufbau, Aussparungen, Verlegepläne). Die Auswahl gilt nur auf diesem Gerät.
+ *
+ * Raum-Identität: `raumKey` ist überall die Raum-id (id des `raum`-Elements). Jede erste Festlegung
+ * für einen Raum legt im selben Schritt sein Raum-Element an (`raumElementOps`), damit die Daten
+ * beim Teilen oder Ergänzen von Wänden am Raum bleiben. Neue `raum_daten`- und `flaeche`-Elemente
+ * bekommen feste ids (zwei Clients legen dasselbe Element an statt zweier).
  *
  * Die Auswahl steht in der Adresse (Unterpfad der Route, siehe pfad.ts): Jeder Abstieg ist ein
  * Eintrag im Verlauf des Browsers, Zurück führt eine Ebene zurück, Neuladen behält die Ebene.
@@ -51,6 +62,9 @@ export const startpunktModus = signal(false);
 
 /** Räume des aktuellen Geschosses. */
 export const raeume = computed<RaumInfo[]>(() => alleRaeume().filter((r) => r.geschossId === geschossId.value));
+
+/** Gespeicherte Räume des aktuellen Geschosses, die derzeit keinem erkannten Raum zugeordnet sind. */
+export const verwaist = computed<VerwaisterRaum[]>(() => verwaisteRaeume().filter((v) => v.geschossId === geschossId.value));
 
 /** Der gewählte Raum; ohne (gültige) Wahl der erste des Geschosses. */
 export const raum = computed<RaumInfo | null>(() => raeume.value.find((r) => r.raumKey === raumWahl.value) ?? raeume.value[0] ?? null);
@@ -180,26 +194,68 @@ effect(() => {
   else if (tat.art === "leeren") setzeUnterpfad([], { ersetzen: true });
 });
 
+// Alte Adresse mit Wandmengen-Schlüssel ("w1|w2|w3|w4"): auf die Raum-id umschreiben, wenn es den
+// Raum mit genau diesen Wänden gibt; sonst auf die Raumliste des Geschosses (siehe `alteAdresse`).
+effect(() => {
+  const r = route.value;
+  if (r.ansicht !== "raum" || !r.saveId || !sync.geladen.value) return;
+  const o = ort.value;
+  if (o.raumKey == null) return;
+  const neu = alteAdresse(o, raeume.value);
+  if (neu) setzeUnterpfad(teileAusOrt(neu), { ersetzen: true });
+});
+
 // ---------- Speichern ----------
 
+/** Raum-Element anlegen, falls der Raum noch keines hat (gehört in denselben Schritt wie die Festlegung). */
+function raumOps(geschoss: string, raumKey: string): ElementOp[] {
+  const r = raumMitId(geschoss, raumKey);
+  return r ? raumElementOps(r) : [];
+}
+
 function speichereFlaeche(f: FlaecheInfo, teil: Parameters<typeof flaecheDatenMit>[1]): void {
-  sync.put(f.element?.id ?? newId(), FLAECHE, flaecheDatenMit(f, teil));
+  sync.send([
+    ...raumOps(f.geschossId, f.raumKey),
+    { op: "put", id: f.element?.id ?? flaecheElementId(f.geschossId, f.raumKey, f.flaecheKey), type: FLAECHE, data: flaecheDatenMit(f, teil) },
+  ]);
 }
 
 export function setzeRaumName(r: RaumInfo, name: string): void {
   const n = name.trim();
   if (!n) return;
   const alt = r.raumElementId ? sync.get<RaumData>(r.raumElementId)?.data : undefined;
-  const data: RaumData = { ...alt, geschossId: r.geschossId, name: n, wandIds: [...r.wandIds].sort() };
-  sync.put(r.raumElementId ?? newId(), RAUM, data);
+  const data: RaumData = { ...alt, geschossId: r.geschossId, name: n, wandIds: [...r.wandIds].sort(), anker: alt?.anker ?? { ...r.anker } };
+  sync.put(r.raumElementId ?? r.raumKey, RAUM, data);
+}
+
+function speichereRaumDaten(r: RaumInfo, teil: Parameters<typeof raumDatenMit>[1]): void {
+  sync.send([...raumElementOps(r), { op: "put", id: r.daten?.id ?? raumDatenElementId(r.geschossId, r.raumKey), type: RAUM_DATEN, data: raumDatenMit(r, teil) }]);
 }
 
 export function setzeRaumHoehe(r: RaumInfo, hoehe_cm: number | null): void {
-  sync.put(r.daten?.id ?? newId(), RAUM_DATEN, raumDatenMit(r, { hoehe_cm }));
+  speichereRaumDaten(r, { hoehe_cm });
 }
 
 export function setzeDeckenprofil(r: RaumInfo, deckenprofil: Deckenprofil | null): void {
-  sync.put(r.daten?.id ?? newId(), RAUM_DATEN, raumDatenMit(r, { deckenprofil }));
+  speichereRaumDaten(r, { deckenprofil });
+}
+
+/** Marke "neu, bitte prüfen" einer Fläche zurücknehmen (das Feld `neuPruefen` entfällt). */
+export function setzeGeprueft(f: FlaecheInfo): void {
+  if (!f.element || !f.neuPruefen) return;
+  sync.put(f.element.id, FLAECHE, flaecheDatenOhnePruefmarke(f.element.data));
+}
+
+/** Alle Marken "neu, bitte prüfen" eines Raums zurücknehmen. */
+export function setzeRaumGeprueft(r: RaumInfo): void {
+  const ops: ElementOp[] = [];
+  for (const f of r.flaechen) if (f.element && f.neuPruefen) ops.push({ op: "put", id: f.element.id, type: FLAECHE, data: flaecheDatenOhnePruefmarke(f.element.data) });
+  if (ops.length > 0) sync.send(ops);
+}
+
+/** Gespeicherte Daten eines verwaisten Raums endgültig löschen (Raum-Element, Höhe/Profil, Flächen). */
+export function verwerfeVerwaist(v: VerwaisterRaum): void {
+  sync.del(...v.elementIds);
 }
 
 export function setzeAufbau(f: FlaecheInfo, aufbauId: string | null): void {

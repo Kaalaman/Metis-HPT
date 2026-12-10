@@ -20,6 +20,8 @@ import {
   schichten,
   setzeAufbau,
   setzeDeckenprofil,
+  setzeGeprueft,
+  setzeRaumGeprueft,
   setzeRaumHoehe,
   setzeRaumName,
   setzeVerfahren,
@@ -58,6 +60,39 @@ function Haken(p: { label: string; wert: boolean; onChange: (wert: boolean) => v
 
 // ---------------------------------------------------------------- Raum
 
+/** Dezente Marke "neu, bitte prüfen" einer Fläche mit dem Knopf "geprüft". */
+function Pruefmarke(p: { f: FlaecheInfo }) {
+  if (!p.f.neuPruefen) return null;
+  return (
+    <div class="rm-pruefzeile">
+      <span class="rm-pruef" />
+      <span class="t" title="Diese Fläche ist durch eine Änderung am Grundriss entstanden oder verändert worden (Wand geteilt). Aufbau, Aussparungen und Verlegepläne wurden von der bisherigen Wandfläche übernommen.">
+        Neu – bitte prüfen
+      </span>
+      <Knopf klein onClick={() => setzeGeprueft(p.f)} title="Marke zurücknehmen: Aufbau, Aussparungen und Verlegepläne dieser Fläche stimmen">
+        geprüft
+      </Knopf>
+    </div>
+  );
+}
+
+/** Dieselbe Marke am Raum: nennt die betroffenen Flächen. */
+function RaumPruefmarke(p: { r: RaumInfo }) {
+  const neu = p.r.flaechen.filter((f) => f.neuPruefen);
+  if (neu.length === 0) return null;
+  return (
+    <div class="rm-pruefzeile">
+      <span class="rm-pruef" />
+      <span class="t" title="Nach dem Teilen einer Wand haben diese Flächen Aufbau und Einstellungen der bisherigen Wandfläche übernommen.">
+        Neu – bitte prüfen: {neu.map((f) => f.name).join(", ")}
+      </span>
+      <Knopf klein onClick={() => setzeRaumGeprueft(p.r)} title="Alle Marken dieses Raums zurücknehmen">
+        alle geprüft
+      </Knopf>
+    </div>
+  );
+}
+
 function RaumEigenschaften(p: { r: RaumInfo }) {
   const r = p.r;
   const k = r.kennwerte;
@@ -78,6 +113,7 @@ function RaumEigenschaften(p: { r: RaumInfo }) {
   return (
     <P art="Raum" titel={r.name}>
       <F label="Name" value={r.benannt ? r.name : ""} placeholder={r.name} maxLength={60} onCommit={(t) => (t.trim() ? setzeRaumName(r, t) : false)} />
+      <RaumPruefmarke r={r} />
       <ZahlFeld label="Raumhöhe" wert={eigeneHoehe} einheit="cm" min={1} max={2000} leerErlaubt onCommit={(n) => setzeRaumHoehe(r, n)} />
       <Klein>
         {eigeneHoehe != null
@@ -263,6 +299,7 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
         </>
       }
     >
+      <Pruefmarke f={f} />
       <F label="Breite" value={z(d.breite_cm, 1)} einheit="cm" readOnly />
       <F label={d.art === "wand" ? "Höhe" : d.art === "decke" && d.neigung_grad > 0 ? "Länge schräg" : "Tiefe"} value={z(d.hoehe_cm, 1)} einheit="cm" readOnly />
       {f.hoeheHerkunft ? <F label="Höhe aus" value={HOEHE_HERKUNFT_NAME[f.hoeheHerkunft]} readOnly /> : null}

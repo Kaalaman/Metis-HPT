@@ -38,6 +38,21 @@ export function flaecheDatenMit(f: FlaecheInfo, teil: Partial<Pick<FlaecheData, 
   return data;
 }
 
+/** Daten eines `flaeche`-Elements ohne die Marke "neu, bitte prüfen"; alles andere bleibt. */
+export function flaecheDatenOhnePruefmarke(data: FlaecheData): FlaecheData {
+  const { neuPruefen: _weg, ...rest } = data;
+  return rest;
+}
+
+/** Was an einem verwaisten Raum hängt, als kurzer Text ("Höhe/Decke, 3 Flächen (2 mit Aufbau), 1 Verlegeplan"). */
+export function verwaistText(v: { hatRaumDaten: boolean; flaechen: number; mitAufbau: number; plaene: number }): string {
+  const teile: string[] = [];
+  if (v.hatRaumDaten) teile.push("Höhe/Decke");
+  if (v.flaechen > 0) teile.push(`${v.flaechen} ${v.flaechen === 1 ? "Fläche" : "Flächen"}${v.mitAufbau > 0 ? ` (${v.mitAufbau} mit Aufbau)` : ""}`);
+  if (v.plaene > 0) teile.push(`${v.plaene} ${v.plaene === 1 ? "Verlegeplan" : "Verlegepläne"}`);
+  return teile.length > 0 ? teile.join(", ") : "nur der Name";
+}
+
 /** Daten des `raum_daten`-Elements eines Raums mit einer Änderung. */
 export function raumDatenMit(r: RaumInfo, teil: Partial<Pick<RaumDatenData, "deckenprofil" | "hoehe_cm">>): RaumDatenData {
   const alt = r.daten?.data;

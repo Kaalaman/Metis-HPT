@@ -35,7 +35,7 @@ export type { Ansicht, Box, ZeigerInfo };
 
 /** Erkannter Raum, wie ihn die Installation braucht. */
 export interface UnterlageRaum {
-  /** Stabiler Schlüssel aus der Raumerkennung (wird als `raumKey` gespeichert). */
+  /** Dauerhafte Raum-id (id des Raum-Elements bzw. die vorläufige); wird als `raumKey` gespeichert. */
   key: string;
   /** Name für die Anzeige ("Raum 2", solange keiner vergeben ist). */
   anzeigeName: string;
@@ -50,7 +50,7 @@ export function raeumeFuerGeschoss(id: string): ReadonlySignal<UnterlageRaum[]> 
   let s = raumSignale.get(id);
   if (!s) {
     const quelle = editorRaeume(id);
-    s = computed(() => quelle.value.map((r): UnterlageRaum => ({ key: r.schluessel, anzeigeName: r.anzeigeName, punkte: r.innenPolygon })));
+    s = computed(() => quelle.value.map((r): UnterlageRaum => ({ key: r.raumId, anzeigeName: r.anzeigeName, punkte: r.innenPolygon })));
     raumSignale.set(id, s);
   }
   return s;

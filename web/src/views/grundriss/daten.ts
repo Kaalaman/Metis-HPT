@@ -14,7 +14,7 @@ import {
   createSolver,
   erkenneRaeume,
   fromElements,
-  ordneRaeumeZu,
+  ordneRaeume,
   SKIZZEN_TYPEN,
   Verlauf,
   type ErkannterRaum,
@@ -56,6 +56,12 @@ export function skizzeFuerGeschoss(id: string): ReadonlySignal<Sketch> {
 export interface RaumInfo extends ErkannterRaum {
   /** Kennung für die Auswahl: id des Raum-Elements, sonst "raum:" + Schlüssel. */
   id: string;
+  /**
+   * Dauerhafte Raum-id (shared/sketch/rooms.ts, Abschnitt Raum-Identität): id des Raum-Elements,
+   * sonst die vorläufige id, mit der das Raum-Element beim ersten Speichern angelegt wird.
+   * An ihr hängen Raumhöhe, Flächen und Heizkreise (`raumKey`).
+   */
+  raumId: string;
   /** Vergebener Name; leer, wenn der Raum noch nicht benannt ist. */
   name: string;
   /** Name für die Anzeige ("Raum 2", solange keiner vergeben ist). */
@@ -66,11 +72,12 @@ export interface RaumInfo extends ErkannterRaum {
 /** Räume einer Skizze erkennen und die gespeicherten Namen zuordnen. */
 export function raeumeAus(s: Sketch): RaumInfo[] {
   const erkannt = erkenneRaeume(s);
-  const zuordnung = ordneRaeumeZu(erkannt, [...s.raeume.values()]);
-  return erkannt.map((r, i) => {
-    const element = zuordnung.get(r.schluessel);
+  const zuordnung = ordneRaeume(erkannt, [...s.raeume.values()], s.geschossId);
+  return zuordnung.raeume.map((z, i) => {
+    const r = z.raum;
+    const element = z.element ?? undefined;
     const name = element?.data.name ?? "";
-    const info: RaumInfo = { ...r, id: element?.id ?? "raum:" + r.schluessel, name, anzeigeName: name || `Raum ${i + 1}` };
+    const info: RaumInfo = { ...r, id: element?.id ?? "raum:" + r.schluessel, raumId: z.raumId, name, anzeigeName: name || `Raum ${i + 1}` };
     if (element) info.element = element;
     return info;
   });

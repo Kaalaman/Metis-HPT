@@ -312,54 +312,205 @@ export function erkenneRaeumeAusSegmenten(segmente: readonly WandSegment[], opt?
   return raeume.map(({ gruppe: _g, ...r }) => ({ ...r, labelPunkt: labelPunkt(r.innenPolygon, r.loecher) }));
 }
 
+// ---------------------------------------------------------------- Raum-Identität
+
 /**
- * Gespeicherte Raum-Elemente (Name usw.) den erkannten Räumen zuordnen.
- * Reihenfolge: 1. gleicher Schlüssel, 2. größte Überdeckung der Wandmengen
- * (mindestens die Hälfte, Jaccard-Maß), 3. Ankerpunkt liegt im Raum.
- * Jedes Element wird höchstens einmal vergeben.
- * Ergebnis: Schlüssel des erkannten Raums → Raum-Element.
+ * RAUM-IDENTITÄT
+ * Ein Raum ist dauerhaft durch die id seines Raum-Elements (`raum`, RaumData) bestimmt – nicht
+ * durch seine Wandmenge. Alles, was am Raum hängt (`raum_daten`, `flaeche`, Heizkreis), verweist
+ * mit `raumKey` auf diese id. Der Schlüssel aus den Wand-ids (`ErkannterRaum.schluessel`) dient
+ * nur noch der Zuordnung und der Übernahme alter Daten.
+ *
+ * Ein erkannter Raum ohne Raum-Element (noch nichts festgelegt) hat eine VORLÄUFIGE id:
+ * `raumIdAusSchluessel(geschossId, schluessel)`. Sie ist bei allen Clients gleich. Sobald etwas
+ * für den Raum gespeichert wird, entsteht das Raum-Element mit genau dieser id – die Kennung
+ * ändert sich dabei nicht. Solange nichts gespeichert ist, hängt auch nichts an ihr.
+ *
+ * ZUORDNUNG erkannter Raum ↔ Raum-Element (`ordneRaeume`), jedes Element und jeder Raum einmal:
+ *  1. Gleiche Wandmenge (Element.wandIds = Wände des Raums). Übersteht jedes Verschieben von
+ *     Ecken und jede Maßänderung.
+ *  2. Sonst nach Güte, beste zuerst: Güte = Überdeckung der Wandmengen (gemeinsame / alle Wände,
+ *     0…1) + 0,5, wenn der Ankerpunkt des Elements im Raum liegt (nicht in einer Insel).
+ *     Mindestgüte 0,5: Es genügt also der Anker im Raum ODER die halbe Wandmenge.
+ *     Gleichstand: benanntes Element vor unbenanntem, dann kleinere Element-id, dann Schlüssel.
+ * Elemente, die keinen Raum bekommen, sind VERWAIST: Sie und ihre Daten bleiben gespeichert und
+ * greifen wieder, sobald ihr Raum wieder erkannt wird (z. B. nach dem Schließen des Wandzugs).
+ *
+ * Daraus folgt:
+ *  - Wand geteilt / Punkt eingefügt / Wand ergänzt: Anker im Raum und große Überdeckung → derselbe Raum.
+ *  - Raum durch neue Wand geteilt: Der Teil mit dem Anker behält das Element, der andere ist neu.
+ *  - Zwei Räume verschmelzen: Das Element mit der größeren Überdeckung bleibt, das andere ist verwaist.
+ *  - Raum verschwindet vorübergehend: Element verwaist, bis der Raum wieder da ist.
+ * Damit die Regel auch nach mehreren Änderungen hintereinander trägt, werden `wandIds` und `anker`
+ * des Elements nach jeder gelungenen Zuordnung nachgeführt (`pflegeRaumElement`, gespeichert von
+ * shared/raum/identitaet.ts).
+ */
+
+const ID_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz";
+
+/** 32-Bit-Streuwert (FNV-1a mit Startwert), als 5 Zeichen a–z/0–9. */
+function streu(text: string, start: number): string {
+  let h = (0x811c9dc5 ^ start) >>> 0;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  // Nachmischen, damit ähnliche Texte weit auseinander liegen.
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x85ebca6b) >>> 0;
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35) >>> 0;
+  h ^= h >>> 16;
+  let aus = "";
+  let n = h >>> 0;
+  for (let i = 0; i < 5; i++) {
+    aus += ID_ALPHABET[n % 36];
+    n = Math.floor(n / 36);
+  }
+  return aus;
+}
+
+/**
+ * Feste Kennung aus einem Text: 16 Zeichen a–z/0–9 wie `newId`, aber bei gleichem Text immer
+ * gleich. Erstes Zeichen "r". Für Elemente, die mehrere Clients unabhängig voneinander anlegen
+ * könnten (Raum-Element bei der Übernahme alter Daten, geerbte Wandfläche): Gleiche Kennung und
+ * gleicher Inhalt → doppeltes Schreiben schadet nicht.
+ */
+export function festeId(text: string): string {
+  return "r" + streu(text, 1) + streu(text, 2) + streu(text, 3);
+}
+
+/** Vorläufige (und bei der Übernahme alter Daten endgültige) Raum-id aus dem Wand-Schlüssel. */
+export function raumIdAusSchluessel(geschossId: string, schluessel: string): string {
+  return festeId(`raum|${geschossId}|${schluessel}`);
+}
+
+/** Wie ein Raum-Element zu seinem Raum gefunden wurde. */
+export type ZuordnungsArt = "waende" | "anker" | "ueberdeckung";
+
+export interface ZugeordneterRaum {
+  raum: ErkannterRaum;
+  /** Dauerhafte Raum-id: id des Raum-Elements, sonst die vorläufige aus dem Schlüssel. */
+  raumId: string;
+  element: RaumElement | null;
+  /** null = kein Element (neuer Raum). */
+  wie: ZuordnungsArt | null;
+}
+
+export interface RaumZuordnung {
+  /** Je erkanntem Raum ein Eintrag, gleiche Reihenfolge wie `erkannt`. */
+  raeume: ZugeordneterRaum[];
+  /** Raum-Elemente ohne erkannten Raum (bleiben gespeichert). */
+  verwaist: RaumElement[];
+}
+
+function wandIdsVon(el: RaumElement): string[] {
+  const w = (el.data as { wandIds?: unknown }).wandIds;
+  return Array.isArray(w) ? w.filter((x): x is string => typeof x === "string") : [];
+}
+
+function ankerVon(el: RaumElement): Vec | null {
+  const a = (el.data as { anker?: unknown }).anker as { x?: unknown; y?: unknown } | null | undefined;
+  return a && typeof a.x === "number" && typeof a.y === "number" && Number.isFinite(a.x) && Number.isFinite(a.y) ? { x: a.x, y: a.y } : null;
+}
+
+/** Liegt der Punkt im Raum (Bezugskontur, nicht in einer Insel)? */
+export function punktImRaum(p: Vec, r: Pick<ErkannterRaum, "polygon" | "loecher">): boolean {
+  return punktInPolygon(p, r.polygon) && !r.loecher.some((l) => punktInPolygon(p, l));
+}
+
+const benannt = (el: RaumElement): boolean => typeof el.data.name === "string" && el.data.name.trim() !== "";
+
+/** Erkannte Räume und gespeicherte Raum-Elemente eines Geschosses zuordnen (Regel siehe oben). */
+export function ordneRaeume(erkannt: readonly ErkannterRaum[], gespeichert: readonly RaumElement[], geschossId: string): RaumZuordnung {
+  const elemente = [...gespeichert].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const frei = new Set(elemente);
+  const treffer = new Map<number, { el: RaumElement; wie: ZuordnungsArt }>();
+  const schluesselVon = new Map<RaumElement, string>();
+  const ankerVonEl = new Map<RaumElement, Vec | null>();
+  for (const el of elemente) {
+    schluesselVon.set(el, wandIdsVon(el).sort().join("|"));
+    ankerVonEl.set(el, ankerVon(el));
+  }
+  const vorrang = (a: RaumElement, b: RaumElement): number => Number(benannt(b)) - Number(benannt(a)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+  // 1. Gleiche Wandmenge. Mehrere Elemente mit derselben Wandmenge: Anker im Raum, dann Name, dann id.
+  erkannt.forEach((r, i) => {
+    const kandidaten = [...frei].filter((el) => schluesselVon.get(el) === r.schluessel && r.schluessel !== "");
+    if (kandidaten.length === 0) return;
+    const imRaum = (el: RaumElement): boolean => {
+      const an = ankerVonEl.get(el);
+      return !!an && punktImRaum(an, r);
+    };
+    kandidaten.sort((a, b) => Number(imRaum(b)) - Number(imRaum(a)) || vorrang(a, b));
+    const el = kandidaten[0]!;
+    treffer.set(i, { el, wie: "waende" });
+    frei.delete(el);
+  });
+
+  // 2. Güte aus Überdeckung der Wandmengen und Anker.
+  const paare: { i: number; el: RaumElement; guete: number; anker: boolean }[] = [];
+  erkannt.forEach((r, i) => {
+    if (treffer.has(i)) return;
+    const menge = new Set(r.wandIds);
+    for (const el of frei) {
+      const eigene = new Set(wandIdsVon(el));
+      let gemeinsam = 0;
+      for (const id of eigene) if (menge.has(id)) gemeinsam++;
+      const vereinigt = menge.size + eigene.size - gemeinsam;
+      const an = ankerVonEl.get(el);
+      const anker = !!an && punktImRaum(an, r);
+      const guete = (vereinigt === 0 ? 0 : gemeinsam / vereinigt) + (anker ? 0.5 : 0);
+      if (guete >= 0.5) paare.push({ i, el, guete, anker });
+    }
+  });
+  paare.sort(
+    (p, q) =>
+      q.guete - p.guete ||
+      vorrang(p.el, q.el) ||
+      (erkannt[p.i]!.schluessel < erkannt[q.i]!.schluessel ? -1 : erkannt[p.i]!.schluessel > erkannt[q.i]!.schluessel ? 1 : p.i - q.i),
+  );
+  for (const p of paare) {
+    if (treffer.has(p.i) || !frei.has(p.el)) continue;
+    treffer.set(p.i, { el: p.el, wie: p.anker ? "anker" : "ueberdeckung" });
+    frei.delete(p.el);
+  }
+
+  const raeume = erkannt.map((raum, i): ZugeordneterRaum => {
+    const t = treffer.get(i);
+    return t
+      ? { raum, raumId: t.el.id, element: t.el, wie: t.wie }
+      : { raum, raumId: raumIdAusSchluessel(geschossId, raum.schluessel), element: null, wie: null };
+  });
+  return { raeume, verwaist: elemente.filter((el) => frei.has(el)) };
+}
+
+/**
+ * Wie `ordneRaeume`, als Abbildung Schlüssel des erkannten Raums → Raum-Element
+ * (für Aufrufer, die nur den Namen brauchen).
  */
 export function ordneRaeumeZu(erkannt: readonly ErkannterRaum[], gespeichert: readonly RaumElement[]): Map<string, RaumElement> {
   const aus = new Map<string, RaumElement>();
-  const frei = new Set(gespeichert);
-  for (const r of erkannt) {
-    for (const el of frei) {
-      if ([...el.data.wandIds].sort().join("|") === r.schluessel) {
-        aus.set(r.schluessel, el);
-        frei.delete(el);
-        break;
-      }
-    }
-  }
-  const paare: { r: ErkannterRaum; el: RaumElement; guete: number }[] = [];
-  for (const r of erkannt) {
-    if (aus.has(r.schluessel)) continue;
-    const menge = new Set(r.wandIds);
-    for (const el of frei) {
-      const gemeinsam = el.data.wandIds.filter((id) => menge.has(id)).length;
-      const vereinigt = new Set([...r.wandIds, ...el.data.wandIds]).size;
-      const guete = vereinigt === 0 ? 0 : gemeinsam / vereinigt;
-      if (guete >= 0.5) paare.push({ r, el, guete });
-    }
-  }
-  paare.sort((p, q) => q.guete - p.guete);
-  for (const p of paare) {
-    if (aus.has(p.r.schluessel) || !frei.has(p.el)) continue;
-    aus.set(p.r.schluessel, p.el);
-    frei.delete(p.el);
-  }
-  for (const r of erkannt) {
-    if (aus.has(r.schluessel)) continue;
-    for (const el of frei) {
-      const an = el.data.anker;
-      if (an && punktInPolygon(an, r.polygon) && !r.loecher.some((l) => punktInPolygon(an, l))) {
-        aus.set(r.schluessel, el);
-        frei.delete(el);
-        break;
-      }
-    }
-  }
+  for (const z of ordneRaeume(erkannt, gespeichert, "").raeume) if (z.element && !aus.has(z.raum.schluessel)) aus.set(z.raum.schluessel, z.element);
   return aus;
+}
+
+/** Ankerpunkt für ein Raum-Element: der Beschriftungspunkt, auf 0,01 cm gerundet. */
+export function ankerFuer(r: Pick<ErkannterRaum, "labelPunkt">): Vec {
+  return { x: Math.round(r.labelPunkt.x * 100) / 100, y: Math.round(r.labelPunkt.y * 100) / 100 };
+}
+
+/**
+ * Nachführen eines zugeordneten Raum-Elements: `wandIds` = aktuelle Wände des Raums; `anker` neu,
+ * wenn er fehlt oder nicht mehr im Raum liegt (sonst bleibt er, damit nicht jede Maßänderung
+ * schreibt). Liefert die neuen Daten oder null, wenn nichts zu ändern ist.
+ */
+export function pflegeRaumElement(el: RaumElement, r: ErkannterRaum): RaumElement["data"] | null {
+  const anker = ankerVon(el);
+  const ankerGut = !!anker && punktImRaum(anker, r);
+  const wandGleich = wandIdsVon(el).sort().join("|") === r.schluessel && Array.isArray(el.data.wandIds) && el.data.wandIds.join("|") === r.schluessel;
+  if (ankerGut && wandGleich) return null;
+  return { ...el.data, name: typeof el.data.name === "string" ? el.data.name : "", wandIds: [...r.wandIds], anker: ankerGut ? anker : ankerFuer(r) };
 }
 
 /**

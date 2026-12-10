@@ -18,6 +18,7 @@ import {
 } from "../../../../shared/installation/model.ts";
 import { raumVonPunkt } from "../../../../shared/installation/rechnen.ts";
 import { Verlauf, type Zustand } from "../../../../shared/sketch/history.ts";
+import { raumElementOps, raumMitId } from "../../modell/raumdaten.ts";
 import { auswahl, geschossId, setzeAuswahl } from "../../state.ts";
 import * as sync from "../../sync.ts";
 import { toast } from "../../ui/toast.tsx";
@@ -266,6 +267,11 @@ function wendeAn(a: Aktion): void {
         return;
       }
       const id = newId();
+      // Der Heizkreis verweist mit `raumKey` auf die Raum-id: Das Raum-Element anlegen, falls der Raum
+      // noch keines hat – sonst ginge der Bezug beim Teilen einer Wand verloren. Bewusst NICHT im
+      // Verlauf: "Rückgängig" nimmt den Heizkreis zurück, nicht den Raum (an ihm kann inzwischen mehr hängen).
+      const raum = a.raumKey ? raumMitId(g, a.raumKey) : undefined;
+      if (raum) sync.send(raumElementOps(raum));
       fuehreAus("Heizkreis anlegen", [{ op: "put", id, type: INST_HEIZKREIS, data }]);
       setzeAuswahl([id]);
       return;

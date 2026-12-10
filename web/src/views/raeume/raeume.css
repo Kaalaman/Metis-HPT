@@ -62,3 +62,10 @@ svg.rm-klick{cursor:crosshair}
 .rm-herkunft.leer{font-style:italic}
 .rm-herkunft button{border:0;background:none;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
 .rm-herkunft a{color:inherit}
+
+/* Marke "neu, bitte prüfen" (Fläche nach einer Wandteilung): kleiner Punkt, in der Eigenschaften-Spalte mit Knopf "geprüft" */
+.rm-pruef{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--g-el);margin-left:7px;vertical-align:middle;flex:none}
+.rm-pruefzeile{display:flex;align-items:center;gap:8px;font-size:calc(13px*var(--fs));border:1px dashed var(--g-el);border-radius:8px;padding:4px 8px}
+.rm-pruefzeile .rm-pruef{margin-left:0}
+.rm-pruefzeile .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.rm-verwaist{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}

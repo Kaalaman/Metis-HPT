@@ -38,6 +38,7 @@ import {
   type WandBezug,
 } from "../../../../shared/sketch/index.ts";
 import { auswahl } from "../../state.ts";
+import * as sync from "../../sync.ts";
 import { F, Hinweis, Klein, Knopf, Kv, P, Reihe, Segment, Sel, ZahlFeld } from "../../ui/index.ts";
 import { fmt, fmtEingabe, parseZahl } from "../../ui/zahl.ts";
 import { BEDINGUNG_TEXT, bedingungsAngebote, MASS_TEXT, massAngebote } from "./angebote.ts";
@@ -214,14 +215,17 @@ function RaumPanel(p: { s: Sketch; r: RaumInfo }) {
   const { s, r } = p;
   const benenneRaum = async (text: string) => {
     const name = text.trim();
-    if (!name) {
-      if (r.element && (await fuehreAus("Raumname entfernen", [{ op: "del", id: r.element.id }], OHNE))) waehle([], "raum:" + r.schluessel);
-      return;
-    }
-    const ziel: Parameters<typeof raumBenennen>[1] = { wandIds: r.wandIds, anker: r.labelPunkt };
-    if (r.element) ziel.raumElementId = r.element.id;
+    // Das Raum-Element trägt die Raum-id, an der Höhe, Flächen und Heizkreise hängen: Es wird mit
+    // der Raum-id angelegt und beim Entfernen des Namens NICHT gelöscht (nur der Name wird leer).
+    if (!name && !r.element) return;
+    const ziel: Parameters<typeof raumBenennen>[1] = { raumElementId: r.raumId, wandIds: r.wandIds };
+    // Der Anker bleibt, solange er im Raum liegt; die Raumpflege führt ihn sonst nach.
+    if (!r.element?.data.anker) ziel.anker = { x: Math.round(r.labelPunkt.x * 100) / 100, y: Math.round(r.labelPunkt.y * 100) / 100 };
+    // Fehlt das Raum-Element noch, entsteht es zuerst unbenannt und außerhalb des Verlaufs:
+    // "Rückgängig" nimmt dann nur den Namen zurück, nicht den Raum (an ihm kann inzwischen mehr hängen).
+    if (!r.element) sync.send(raumBenennen(s, ziel, "").ops);
     const b = raumBenennen(s, ziel, name);
-    if (await fuehreAus("Raum benennen", b.ops, OHNE)) waehle([b.id], b.id);
+    if (await fuehreAus(name ? "Raum benennen" : "Raumname entfernen", b.ops, OHNE)) waehle([b.id], b.id);
   };
   return (
     <P art="Raum" titel={r.anzeigeName}>
@@ -238,7 +242,7 @@ function RaumPanel(p: { s: Sketch; r: RaumInfo }) {
           </button>
         ))}
       </div>
-      {r.name ? null : <Hinweis>Der Raum ist erkannt, aber noch nicht benannt. Mit einem Namen wird er gespeichert.</Hinweis>}
+      {r.name ? null : <Hinweis>Der Raum ist erkannt, aber noch nicht benannt.</Hinweis>}
     </P>
   );
 }

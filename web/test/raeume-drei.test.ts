@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { raumIdAusSchluessel } from "../../shared/sketch/rooms.ts";
 import { test } from "node:test";
 import type { Flaeche3, V3 } from "../src/drei/typen.ts";
 import { berechneRaeume, type RaumInfo } from "../src/modell/raumdaten.ts";
@@ -13,6 +14,7 @@ const nah = (ist: number | null | undefined, soll: number, tol = 1e-6): void => 
 type El = { id: string; type: string; data: unknown };
 const G = "g1";
 const RAUMKEY = "w1|w2|w3|w4";
+const RAUMID = raumIdAusSchluessel(G, RAUMKEY);
 
 /** Viereckraum, im Uhrzeigersinn gezeichnet: Wand w(i+1) läuft von Ecke i nach Ecke i+1. Wandbezug innen. */
 function viereckraum(ecken: readonly (readonly [number, number])[], hoehe: number | null = 250): El[] {
@@ -262,12 +264,12 @@ test("Geschossszene: alle Flächen tragen den Raumschlüssel, Körper oben offen
   const sz = baueGeschossSzene([raum]);
   // Boden und vier Wände, keine Decke.
   assert.equal(sz.flaechen.length, 5);
-  assert.ok(sz.flaechen.every((f) => f.id === RAUMKEY));
+  assert.ok(sz.flaechen.every((f) => f.id === RAUMID));
   assert.equal(sz.flaechen.filter((f) => f.punkte.every((p) => p.z === 250)).length, 0);
   // Marke mit dem Namen in der Mitte des Bodens.
   assert.equal(sz.marken.length, 1);
   assert.equal(sz.marken[0]!.text, "Raum 1");
-  assert.equal(sz.marken[0]!.id, RAUMKEY);
+  assert.equal(sz.marken[0]!.id, RAUMID);
   nah(sz.marken[0]!.ort.x, 200);
   nah(sz.marken[0]!.ort.y, 150);
   nah(sz.marken[0]!.ort.z, 0);

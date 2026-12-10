@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Aufbau, Material } from "../../shared/library.ts";
 import { loeseLink, projektLink, sammleProjektPunkte } from "../../shared/pruefliste.ts";
+import { raumIdAusSchluessel } from "../../shared/sketch/rooms.ts";
 import { einstellungenMitFormat } from "../../shared/verlegeplan/model.ts";
 import { FELD_NEU_PRUEFEN, flaechenAusElementen } from "../src/modell/pruefliste.ts";
 import type { VerlegeplanGespeichert } from "../src/modell/raumdaten.ts";
@@ -12,6 +13,7 @@ import { parseHash } from "../src/state.ts";
 type El = { id: string; type: string; data: unknown };
 const G = "g1";
 const RAUMKEY = "w1|w2|w3|w4";
+const RAUMID = raumIdAusSchluessel(G, RAUMKEY);
 
 /** Rechteckraum b × t wie in raumdaten.test.ts: Wände w1..w4, Geschosshöhe 250 cm. */
 function rechteckraum(b: number, t: number): El[] {
@@ -86,14 +88,14 @@ test("flaechenAusElementen: Aufbau, Verlegepläne mit Grund und das Merkmal „n
   // Boden, vier Wände, Decke.
   assert.equal(flaechen.length, 6);
   const von = (key: string) => {
-    const f = flaechen.find((x) => x.id === `${G}|${RAUMKEY}|${key}`);
+    const f = flaechen.find((x) => x.id === `${G}|${RAUMID}|${key}`);
     assert.ok(f, `Fläche ${key} fehlt`);
     return f;
   };
 
   const boden = von("boden");
   assert.equal(boden.hatAufbau, true);
-  assert.equal(boden.raumKey, RAUMKEY);
+  assert.equal(boden.raumKey, RAUMID);
   assert.equal(boden.geschossName, "Testgeschoss");
   assert.deepEqual(
     boden.plaene.map((p) => [p.schichtIndex, p.materialName, p.grund === null]),
@@ -112,9 +114,9 @@ test("flaechenAusElementen: Aufbau, Verlegepläne mit Grund und das Merkmal „n
 
   const punkte = sammleProjektPunkte({ saveId: "s1", flaechen });
   const ids = punkte.map((p) => p.id);
-  assert.ok(ids.includes(`auto:flaechen-ohne-aufbau:s1:${G}|${RAUMKEY}`));
-  assert.ok(ids.includes(`auto:plan-warnung:s1:${G}|${RAUMKEY}|boden:1`));
-  assert.ok(ids.includes(`auto:flaeche-neu:s1:${G}|${RAUMKEY}|wand:w1`));
+  assert.ok(ids.includes(`auto:flaechen-ohne-aufbau:s1:${G}|${RAUMID}`));
+  assert.ok(ids.includes(`auto:plan-warnung:s1:${G}|${RAUMID}|boden:1`));
+  assert.ok(ids.includes(`auto:flaeche-neu:s1:${G}|${RAUMID}|wand:w1`));
   assert.match(punkte.find((p) => p.id.startsWith("auto:flaechen-ohne-aufbau"))!.titel, /5 von 6 Flächen ohne Aufbau/);
 });
 

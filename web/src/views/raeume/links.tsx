@@ -2,7 +2,7 @@ import { useEffect } from "preact/hooks";
 import { aktuellesGeschoss } from "../../geschosse.ts";
 import { GeschossWahl, Klein, Li, Liste, Sec } from "../../ui/index.ts";
 import { aufbauVon, bibliothekStand, ladeBibliothek } from "../bibliothek/index.tsx";
-import { flaeche, geschossEbene, raeume, raum, schicht, schichten, waehleFlaeche, waehleRaum, waehleSchicht } from "./daten.ts";
+import { flaeche, geschossEbene, raeume, raum, schicht, schichten, verwaist, waehleFlaeche, waehleRaum, waehleSchicht } from "./daten.ts";
 import { z } from "./logik.ts";
 
 /** Linke Spalte: Geschoss, Räume, darunter die Flächen des gewählten Raums und deren Verlegepläne. */
@@ -36,9 +36,16 @@ export function Links() {
             {alle.map((x) => {
               // Auf der Ebene des Geschosses (Raumliste in der Mitte) ist kein Raum aufgeklappt.
               const an = x.raumKey === r?.raumKey && !geschossEbene.value;
+              const zuPruefen = x.flaechen.filter((fl) => fl.neuPruefen).length;
               return (
                 <>
-                  <Li key={x.raumKey} titel={x.name} n={z(x.flaeche_m2, 2, "m²")} an={an && !f} onClick={() => waehleRaum(x.raumKey)} />
+                  <Li key={x.raumKey} an={an && !f} onClick={() => waehleRaum(x.raumKey)} title={zuPruefen > 0 ? `${x.name}: ${zuPruefen} ${zuPruefen === 1 ? "Fläche" : "Flächen"} neu, bitte prüfen` : undefined}>
+                    <span class="t">
+                      {x.name}
+                      {zuPruefen > 0 ? <span class="rm-pruef" aria-label="neu, bitte prüfen" /> : null}
+                    </span>
+                    <span class="n">{z(x.flaeche_m2, 2, "m²")}</span>
+                  </Li>
                   {an
                     ? x.flaechen.map((fl) => {
                         const gewaehlt = fl.flaecheKey === f?.flaecheKey;
@@ -49,10 +56,11 @@ export function Links() {
                               stufe={1}
                               an={gewaehlt && !s}
                               onClick={() => waehleFlaeche(fl.flaecheKey)}
-                              title={`${fl.name}: ${z(fl.netto_m2, 2, "m²")} netto`}
+                              title={`${fl.name}: ${z(fl.netto_m2, 2, "m²")} netto${fl.neuPruefen ? " – neu, bitte prüfen" : ""}`}
                             >
                               <span class="t">
                                 {fl.name}
+                                {fl.neuPruefen ? <span class="rm-pruef" aria-label="neu, bitte prüfen" /> : null}
                                 <span class="cap rm-unter">{aufbauText(fl.aufbauId)}</span>
                               </span>
                               <span class="n">{z(fl.netto_m2, 2, "m²")}</span>
@@ -80,6 +88,11 @@ export function Links() {
             })}
           </Liste>
         )}
+        {verwaist.value.length > 0 ? (
+          <Klein>
+            {verwaist.value.length === 1 ? "Ein gespeicherter Raum ist" : `${verwaist.value.length} gespeicherte Räume sind`} derzeit keinem Raum im Grundriss zugeordnet – siehe Raumliste des Geschosses.
+          </Klein>
+        ) : null}
       </Sec>
     </>
   );

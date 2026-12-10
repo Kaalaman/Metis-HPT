@@ -36,8 +36,19 @@
  *  - Öffnung ohne Höhe: wird nicht abgezogen und gemeldet.
  *  - Insel im Raum (frei stehende Wandgruppe): bei Boden und Decke als Aussparung
  *    abgezogen; Rauminhalt und Wandflächen der Insel sind nicht berücksichtigt (Hinweis).
- *  - `raum_daten` und `flaeche` hängen am Raumschlüssel (sortierte Wand-ids). Ändert sich
- *    die Wandmenge eines Raums, greifen sie nicht mehr (Vereinfachung, siehe Bericht).
+ *  - RAUM-IDENTITÄT: `raumKey` ist die dauerhafte Raum-id (id des Raum-Elements `raum`), nicht
+ *    mehr die Wandmenge. Zuordnung erkannter Raum ↔ Raum-Element: `ordneRaeume` in
+ *    shared/sketch/rooms.ts (gleiche Wände, sonst Anker im Raum + Überdeckung der Wände).
+ *    Ein Raum, für den noch nichts gespeichert ist, hat eine vorläufige id aus seinem
+ *    Wand-Schlüssel; beim ersten Speichern entsteht das Raum-Element mit genau dieser id
+ *    (`raumElementOps`). `raum_daten`, `flaeche` und Heizkreise hängen an der Raum-id und bleiben
+ *    beim Teilen/Ergänzen von Wänden erhalten.
+ *    Alte Stände (raumKey = Wandmenge) werden beim Rechnen im Speicher überführt
+ *    (shared/raum/identitaet.ts) und von der Raumpflege unten gespeichert.
+ *    Raum-Elemente ohne erkannten Raum sind verwaist: `verwaisteRaeume()` meldet sie, gelöscht
+ *    wird nichts.
+ *  - Wird eine Wand geteilt, erben die Teilflächen Aufbau und Einstellungen der alten Wandfläche
+ *    und tragen `neuPruefen` (shared/raum/erben.ts, gespeichert von der Raumpflege unten).
  *  - WANDHÖHE – Vorrang: eigene Wandhöhe > Raumhöhe/Dachschräge > Geschosshöhe.
  *    Ist an einer Wand eine eigene Höhe eingetragen (`WandData.hoehe_cm` > 0), ist die
  *    Wandfläche des Raums an dieser Kante ein Rechteck bis zu dieser Höhe – auch unter einer
@@ -58,19 +69,22 @@
  *    Dieselbe Regel rechnet shared/raum/flaechen.ts (`KanteEingang.eigeneHoehe_cm`); Abwicklung,
  *    Verlegeplan, Mengen (`mengenFlaechen`) und das 3D der Räume lesen nur dessen Ergebnis.
  */
-import { computed, type ReadonlySignal } from "@preact/signals";
+import { computed, effect, type ReadonlySignal } from "@preact/signals";
 import type { Aufbau, Material, Verlegeart } from "../../../shared/library.ts";
 import type { MengenFlaeche, VerlegeErgebnis } from "../../../shared/mengen/mengen.ts";
 import type { ZubehoerPlan, ZubehoerSchicht } from "../../../shared/mengen/zubehoer.ts";
+import type { ElementOp } from "../../../shared/element.ts";
 import { GESCHOSS } from "../../../shared/model.ts";
+import { erbeWandflaechen, type WandStand } from "../../../shared/raum/erben.ts";
+import { mitRaumUebernahme, raumIdentitaetOps } from "../../../shared/raum/identitaet.ts";
 import type { Flaeche as RaumFlaeche, KanteEingang, OeffnungEingang, RaumKennwerte } from "../../../shared/raum/flaechen.ts";
 import { planZuFlaeche, raumFlaechen } from "../../../shared/raum/flaechen.ts";
 import { FLAECHE, RAUM_DATEN, type FlaecheData, type RaumDatenData } from "../../../shared/raum/model.ts";
 import { flaeche as vieleckFlaeche, ueberdeckteFlaeche } from "../../../shared/raum/poly.ts";
 import { ordneProfilpunkte, pruefeDeckenprofil } from "../../../shared/raum/profil.ts";
 import { abstand, projektionAufStrecke } from "../../../shared/sketch/geometry.ts";
-import type { SkizzenElement } from "../../../shared/sketch/model.ts";
-import { erkenneRaeume, ordneRaeumeZu } from "../../../shared/sketch/rooms.ts";
+import { RAUM, type RaumData, type SkizzenElement } from "../../../shared/sketch/model.ts";
+import { ankerFuer, erkenneRaeume, festeId, ordneRaeume } from "../../../shared/sketch/rooms.ts";
 import { fromElements, linieEnden, oeffnungenVonWand } from "../../../shared/sketch/sketch.ts";
 import { oeffnungGeometrie } from "../../../shared/sketch/walls.ts";
 import { berechneLattung, type LattungEinstellungen, type LattungErgebnis } from "../../../shared/verlegeplan/lattung.ts";
@@ -118,6 +132,8 @@ export interface FlaecheInfo {
   aussparungenInfo: AussparungInfo[];
   /** Ergänzung: die Fläche aus shared/raum mit allen Maßen. */
   detail: RaumFlaeche;
+  /** true = "neu, bitte prüfen" (`FlaecheData.neuPruefen`): nach einer Wandteilung geerbt. */
+  neuPruefen: boolean;
   /**
    * Ergänzung, nur bei Wänden: woher die Höhe der Wandfläche kommt.
    * "wand" = eigene Wandhöhe, "deckenprofil" = Dachschräge, "raum" = Raumhöhe, "geschoss" = Geschosshöhe.
@@ -164,7 +180,15 @@ export interface RaumKante {
 export interface RaumInfo {
   geschossId: string;
   geschossName: string;
+  /**
+   * Dauerhafte Raum-id: id des Raum-Elements; ohne Raum-Element die vorläufige id aus dem
+   * Wand-Schlüssel (mit ihr wird das Raum-Element beim ersten Speichern angelegt).
+   */
   raumKey: string;
+  /** Aktuelle Wandmenge als Schlüssel (sortierte Wand-ids mit "|"); früher der `raumKey`. */
+  schluessel: string;
+  /** Punkt im Rauminneren (Anker für ein neues Raum-Element). */
+  anker: Pkt;
   name: string;
   /** Lichte Bodenfläche (abzüglich Inseln). */
   flaeche_m2: number;
@@ -173,7 +197,7 @@ export interface RaumInfo {
   kennwerte: RaumKennwerteInfo;
   /** false = der Raum hat noch keinen Namen ("Raum 1" ...). */
   benannt: boolean;
-  /** Kennung des `raum`-Elements (Name), falls vorhanden. */
+  /** Kennung des `raum`-Elements (= `raumKey`), falls es schon gespeichert ist; sonst null. */
   raumElementId: string | null;
   wandIds: string[];
   /** Lichte Kontur in Geschoss-Koordinaten, im Uhrzeigersinn (Bildschirm). */
@@ -198,6 +222,31 @@ export interface GeschossEingang {
 }
 
 type ElementEingang = { id: string; type: string; data: unknown };
+
+/** Raum-Element ohne erkannten Raum, an dem ein Name oder Daten hängen. */
+export interface VerwaisterRaum {
+  geschossId: string;
+  geschossName: string;
+  /** id des Raum-Elements. */
+  raumKey: string;
+  /** Vergebener Name; leer, wenn der Raum nie benannt wurde. */
+  name: string;
+  /** Raumhöhe oder Deckenprofil gespeichert. */
+  hatRaumDaten: boolean;
+  /** Gespeicherte Flächen (`flaeche`-Elemente) dieses Raums. */
+  flaechen: number;
+  /** Davon mit Aufbau. */
+  mitAufbau: number;
+  /** Gespeicherte Verlegepläne. */
+  plaene: number;
+  /** ids aller Elemente, die zu diesem Raum gehören (Raum-Element, `raum_daten`, `flaeche`). */
+  elementIds: string[];
+}
+
+export interface RaumStand {
+  raeume: RaumInfo[];
+  verwaist: VerwaisterRaum[];
+}
 
 // ---------------------------------------------------------------- Räume
 
@@ -267,29 +316,56 @@ export function oeffnungenAufKante(
 
 /** Räume und Flächen aller Geschosse berechnen. Rein: gleiche Eingabe, gleiches Ergebnis. */
 export function berechneRaeume(elemente: readonly ElementEingang[], geschosse?: readonly GeschossEingang[]): RaumInfo[] {
+  return berechneRaumStand(elemente, geschosse).raeume;
+}
+
+/** Wie `berechneRaeume`, dazu die verwaisten Raum-Elemente (Daten ohne erkannten Raum). */
+export function berechneRaumStand(roh: readonly ElementEingang[], geschosse?: readonly GeschossEingang[]): RaumStand {
+  // Alte Stände (raumKey = Wandmenge) im Speicher überführen; am gespeicherten Stand ändert das nichts.
+  const elemente = mitRaumUebernahme(roh);
   const gs = geschosse ?? geschosseAus(elemente);
   const raumDaten = elemente.filter((e) => e.type === RAUM_DATEN && istObjekt(e.data)) as { id: string; type: string; data: RaumDatenData }[];
   const flaechenEl = elemente.filter((e) => e.type === FLAECHE && istObjekt(e.data)) as { id: string; type: string; data: FlaecheData }[];
   const out: RaumInfo[] = [];
+  const verwaist: VerwaisterRaum[] = [];
 
   for (const g of gs) {
     const skizze = fromElements(elemente as readonly SkizzenElement[], g.id);
     const erkannt = erkenneRaeume(skizze);
+    const zuordnung = ordneRaeume(erkannt, [...skizze.raeume.values()], g.id);
+    for (const el of zuordnung.verwaist) {
+      const eigene = flaechenEl.filter((f) => f.data.geschossId === g.id && f.data.raumKey === el.id);
+      const rd = raumDaten.filter((d) => d.data.geschossId === g.id && d.data.raumKey === el.id);
+      const name = typeof el.data.name === "string" ? el.data.name.trim() : "";
+      if (!name && eigene.length === 0 && rd.length === 0) continue;
+      verwaist.push({
+        geschossId: g.id,
+        geschossName: g.name,
+        raumKey: el.id,
+        name,
+        hatRaumDaten: rd.some((d) => d.data.deckenprofil != null || positiv(d.data.hoehe_cm) != null),
+        flaechen: eigene.length,
+        mitAufbau: eigene.filter((f) => !!f.data.aufbauId).length,
+        plaene: eigene.reduce((n, f) => n + (istObjekt(f.data.verlegeplaene) ? Object.keys(f.data.verlegeplaene).length : 0), 0),
+        elementIds: [el.id, ...rd.map((d) => d.id), ...eigene.map((f) => f.id)],
+      });
+    }
     if (erkannt.length === 0) continue;
-    const namen = ordneRaeumeZu(erkannt, [...skizze.raeume.values()]);
-    const unbenannt = erkannt
-      .filter((r) => !namen.get(r.schluessel)?.data.name?.trim())
-      .map((r) => r.schluessel)
+    const unbenannt = zuordnung.raeume
+      .filter((z) => !z.element?.data.name?.trim())
+      .map((z) => z.raum.schluessel)
       .sort();
     const imGeschoss: RaumInfo[] = [];
 
-    for (const r of erkannt) {
+    for (const z of zuordnung.raeume) {
+      const r = z.raum;
+      const raumId = z.raumId;
       const hinweise: string[] = [];
-      const raumEl = namen.get(r.schluessel) ?? null;
+      const raumEl = z.element;
       const eigenerName = raumEl?.data.name?.trim() ?? "";
       const name = eigenerName || `Raum ${unbenannt.indexOf(r.schluessel) + 1}`;
-      const daten = raumDaten.find((d) => d.data.geschossId === g.id && d.data.raumKey === r.schluessel) ?? null;
-      const gespeichert = flaechenEl.filter((f) => f.data.geschossId === g.id && f.data.raumKey === r.schluessel);
+      const daten = raumDaten.find((d) => d.data.geschossId === g.id && d.data.raumKey === raumId) ?? null;
+      const gespeichert = flaechenEl.filter((f) => f.data.geschossId === g.id && f.data.raumKey === raumId);
 
       // Lichte Kontur; sie hat so viele Ecken wie die Bezugskontur (Kante i ↔ Kante i).
       const polygon = (r.innenPolygon.length === r.polygon.length ? r.innenPolygon : r.polygon).map((p) => ({ x: p.x, y: p.y }));
@@ -391,10 +467,10 @@ export function berechneRaeume(elemente: readonly ElementEingang[], geschosse?: 
         }
         const el = gespeichert.find((x) => x.data.flaecheKey === f.key) ?? null;
         flaechen.push({
-          id: `${g.id}|${r.schluessel}|${f.key}`,
+          id: `${g.id}|${raumId}|${f.key}`,
           geschossId: g.id,
           geschossName: g.name,
-          raumKey: r.schluessel,
+          raumKey: raumId,
           raumName: name,
           flaecheKey: f.key,
           name: f.name,
@@ -407,6 +483,7 @@ export function berechneRaeume(elemente: readonly ElementEingang[], geschosse?: 
           element: el ? { id: el.id, data: el.data } : null,
           aussparungenInfo: info,
           detail: f,
+          neuPruefen: el?.data.neuPruefen === true,
           ...(f.art === "wand" ? { hoeheHerkunft: f.eigeneHoehe_cm != null ? ("wand" as const) : herkunftDecke } : {}),
         });
       }
@@ -418,7 +495,9 @@ export function berechneRaeume(elemente: readonly ElementEingang[], geschosse?: 
       imGeschoss.push({
         geschossId: g.id,
         geschossName: g.name,
-        raumKey: r.schluessel,
+        raumKey: raumId,
+        schluessel: r.schluessel,
+        anker: ankerFuer(r),
         name,
         flaeche_m2: r.flaeche_m2,
         volumen_m3: volumen,
@@ -449,7 +528,87 @@ export function berechneRaeume(elemente: readonly ElementEingang[], geschosse?: 
     imGeschoss.sort((a, b) => a.name.localeCompare(b.name, "de", { numeric: true }) || (a.raumKey < b.raumKey ? -1 : 1));
     out.push(...imGeschoss);
   }
-  return out;
+  return { raeume: out, verwaist };
+}
+
+// ---------------------------------------------------------------- Raum-Element und Raumpflege
+
+/**
+ * Änderung, die das Raum-Element eines Raums anlegt, falls es noch fehlt (leer, wenn es da ist).
+ * Gehört in DENSELBEN `sync.send` wie die erste Festlegung für den Raum, damit nie Daten an einer
+ * Raum-id hängen, zu der es kein Raum-Element gibt. Die id ist die vorläufige des Raums: Legen zwei
+ * Clients gleichzeitig an, entsteht dasselbe Element.
+ */
+export function raumElementOps(r: Pick<RaumInfo, "geschossId" | "raumKey" | "raumElementId" | "wandIds" | "anker">): ElementOp[] {
+  if (r.raumElementId) return [];
+  const data: RaumData = { geschossId: r.geschossId, name: "", wandIds: [...r.wandIds].sort(), anker: { x: r.anker.x, y: r.anker.y } };
+  return [{ op: "put", id: r.raumKey, type: RAUM, data }];
+}
+
+/** Feste Element-id für die `flaeche` eines Raums (zwei Clients legen dasselbe Element an). */
+export function flaecheElementId(geschossId: string, raumKey: string, flaecheKey: string): string {
+  return festeId(`flaeche|${geschossId}|${raumKey}|${flaecheKey}`);
+}
+
+/** Feste Element-id für die `raum_daten` eines Raums. */
+export function raumDatenElementId(geschossId: string, raumKey: string): string {
+  return festeId(`raum_daten|${geschossId}|${raumKey}`);
+}
+
+/** Wandflächen eines Raums mit Lage im Grundriss und gespeicherten Daten (Eingang für erben.ts). */
+export function wandStaende(r: Pick<RaumInfo, "flaechen" | "kanten">): WandStand[] {
+  const aus: WandStand[] = [];
+  for (const f of r.flaechen) {
+    if (f.detail.art !== "wand") continue;
+    const k = r.kanten[f.detail.kante];
+    if (!k) continue;
+    aus.push({
+      flaecheKey: f.flaecheKey,
+      links: f.detail.xVonKantenEnde ? k.b : k.a,
+      rechts: f.detail.xVonKantenEnde ? k.a : k.b,
+      bodenY_cm: f.detail.bodenY_cm,
+      daten: f.element?.data ?? null,
+    });
+  }
+  return aus;
+}
+
+const merkSchluessel = (r: Pick<RaumInfo, "geschossId" | "raumKey">): string => `${r.geschossId}|${r.raumKey}`;
+
+/**
+ * Änderungen für geerbte Wandflächen: vergleicht je Raum den gemerkten Stand (`merk`, Schlüssel
+ * `${geschossId}|${raumKey}`) mit dem jetzigen. Regeln siehe shared/raum/erben.ts.
+ */
+export function erbOps(merk: ReadonlyMap<string, readonly WandStand[]>, raeume: readonly RaumInfo[]): ElementOp[] {
+  const ops: ElementOp[] = [];
+  const jeGeschoss = new Map<string, WandStand[]>();
+  const staende = new Map<RaumInfo, WandStand[]>();
+  for (const r of raeume) {
+    const st = wandStaende(r);
+    staende.set(r, st);
+    const l = jeGeschoss.get(r.geschossId);
+    if (l) l.push(...st);
+    else jeGeschoss.set(r.geschossId, [...st]);
+  }
+  for (const r of raeume) {
+    const vorher = merk.get(merkSchluessel(r));
+    if (!vorher || !vorher.some((v) => v.daten)) continue;
+    for (const e of erbeWandflaechen({ vorher, nachher: staende.get(r) ?? [], alleNachher: jeGeschoss.get(r.geschossId) ?? [] })) {
+      const vorhanden = r.flaechen.find((f) => f.flaecheKey === e.flaecheKey)?.element?.id;
+      ops.push({
+        op: "put",
+        id: vorhanden ?? flaecheElementId(r.geschossId, r.raumKey, e.flaecheKey),
+        type: FLAECHE,
+        data: { ...e.daten, geschossId: r.geschossId, raumKey: r.raumKey },
+      });
+    }
+  }
+  return ops;
+}
+
+/** Gemerkten Stand der Wandflächen fortschreiben (Räume, die gerade nicht erkannt sind, bleiben stehen). */
+export function merkeWandStaende(merk: Map<string, readonly WandStand[]>, raeume: readonly RaumInfo[]): void {
+  for (const r of raeume) merk.set(merkSchluessel(r), wandStaende(r));
 }
 
 // ---------------------------------------------------------------- Verlegepläne
@@ -769,7 +928,8 @@ export function zubehoerSchichten(
 
 // ---------------------------------------------------------------- Signale
 
-const raeumeSignal: ReadonlySignal<RaumInfo[]> = computed(() => berechneRaeume([...sync.elements.value.values()]));
+const standSignal: ReadonlySignal<RaumStand> = computed(() => berechneRaumStand([...sync.elements.value.values()]));
+const raeumeSignal: ReadonlySignal<RaumInfo[]> = computed(() => standSignal.value.raeume);
 const flaechenSignal: ReadonlySignal<FlaecheInfo[]> = computed(() => raeumeSignal.value.flatMap((r) => r.flaechen));
 
 /** Alle Räume des geöffneten Speicherstands (alle Geschosse). Liest Signale: Komponenten zeichnen bei Änderungen neu. */
@@ -781,3 +941,53 @@ export function alleRaeume(): RaumInfo[] {
 export function alleFlaechen(): FlaecheInfo[] {
   return flaechenSignal.value;
 }
+
+/** Raum-Elemente des geöffneten Speicherstands, die derzeit zu keinem erkannten Raum gehören und einen Namen oder Daten tragen. */
+export function verwaisteRaeume(): VerwaisterRaum[] {
+  return standSignal.value.verwaist;
+}
+
+/** Der Raum mit dieser Raum-id im Geschoss (liest Signale). */
+export function raumMitId(geschossId: string, raumKey: string): RaumInfo | undefined {
+  return raeumeSignal.value.find((r) => r.geschossId === geschossId && r.raumKey === raumKey);
+}
+
+// ---------------------------------------------------------------- Raumpflege (speichert selbst)
+
+/**
+ * RAUMPFLEGE: läuft kurz nach jeder Änderung am geöffneten Speicherstand und speichert, was aus dem
+ * Stand folgt und nicht vom Nutzer kommt:
+ *  1. Übernahme alter Raumbezüge und Nachführen von Wänden/Anker der Raum-Elemente
+ *     (`raumIdentitaetOps`). Feste ids und vom Stand bestimmter Inhalt: Öffnen zwei Clients
+ *     denselben alten Stand, schreiben beide dasselbe.
+ *  2. Erben von Wandflächen nach einer Teilung (`erbOps`). Verglichen wird mit dem Stand, den DIESER
+ *     Client zuletzt gesehen hat; deshalb erbt nur, wer die Teilung miterlebt (selbst gemacht oder
+ *     live empfangen). Auch hier feste ids; was schon ein anderer umgerechnet hat, bleibt stehen.
+ * Die Pause sammelt zusammengehörige Änderungen und lässt Zwischenstände beim Zeichnen aus.
+ */
+const PFLEGE_PAUSE_MS = 300;
+let pflegeUhr: ReturnType<typeof setTimeout> | null = null;
+let pflegeSave: string | null = null;
+let pflegeMerk = new Map<string, readonly WandStand[]>();
+
+function raumpflege(): void {
+  pflegeUhr = null;
+  const save = sync.saveId.peek();
+  if (!save || !sync.geladen.peek() || sync.fehler.peek() != null) return;
+  if (save !== pflegeSave) {
+    pflegeSave = save;
+    pflegeMerk = new Map();
+  }
+  const ops = raumIdentitaetOps([...sync.elements.peek().values()]);
+  const raeume = raeumeSignal.peek();
+  ops.push(...erbOps(pflegeMerk, raeume));
+  merkeWandStaende(pflegeMerk, raeume);
+  if (ops.length > 0) sync.send(ops);
+}
+
+effect(() => {
+  void sync.elements.value;
+  if (!sync.geladen.value || !sync.saveId.value) return;
+  if (pflegeUhr) clearTimeout(pflegeUhr);
+  pflegeUhr = setTimeout(raumpflege, PFLEGE_PAUSE_MS);
+});
