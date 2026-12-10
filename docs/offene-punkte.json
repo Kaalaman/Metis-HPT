@@ -592,12 +592,12 @@
   },
   {
     "id": "raeume-aufmass-ungeprueft",
-    "titel": "Aufmaß einer Fläche: in der Oberfläche noch nicht ausprobiert",
+    "titel": "Aufmaß einer Fläche: nur teilweise in der Oberfläche ausprobiert",
     "art": "pruefen",
     "bereich": "Räume",
-    "beschreibung": "Rechenkern, Diagonalen-Löser und Hilfen sind mit Tests geprüft. Anlegen, Ziehen, Diagonalen, Verwerfen und Rückgängig in der Flächenansicht sowie die 3D-Darstellung von Boden und Wand mit Aufmaß wurden noch nicht im Browser durchgespielt.",
+    "beschreibung": "Im Browser geprüft (0.13.1, Boden): Aufmaß anlegen, Ecke ziehen, Diagonale festlegen; Fläche und Vergleichsumriss stimmen. Noch nicht durchgespielt: Wand und Decke, Verwerfen und Rückgängig, 3D-Darstellung, Verlegeplan auf dem gemessenen Umriss.",
     "link": "#/p/{projekt}/s/{stand}/raum",
-    "seit_version": "0.13.0"
+    "seit_version": "0.13.1"
   },
   {
     "id": "raeume-aufmass-grenzen",

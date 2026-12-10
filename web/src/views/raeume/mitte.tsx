@@ -33,11 +33,13 @@ import {
   bearbeitbar,
   beendeZeichnen,
   gewaehlt,
+  legeAufmassAn,
   macheRueckgaengig,
   macheWiederholen,
   schliesseZeichnung,
   starteZeichnen,
   taste,
+  waehleAussparung,
   tasteAuf,
   zeichenModus,
   zeigerAb,
@@ -286,6 +288,21 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
           <button type="button" class={"btn sm rm-werkzeug" + (zeichnet ? " pri" : "")} aria-pressed={zeichnet} onClick={() => (zeichnet ? beendeZeichnen() : starteZeichnen())} title="Aussparung als Vieleck in die Fläche zeichnen">
             {zeichnet ? "Zeichnen beenden" : "Aussparung zeichnen"}
           </button>
+          {d.aufmass ? (
+            <button
+              type="button"
+              class={"btn sm" + (wahl === UMRISS ? " pri" : "")}
+              aria-pressed={wahl === UMRISS}
+              onClick={() => waehleAussparung(wahl === UMRISS ? null : UMRISS)}
+              title="Gemessenen Umriss bearbeiten: Ecken ziehen, Längen und Diagonalen eintragen"
+            >
+              {wahl === UMRISS ? "Umriss fertig" : "Umriss bearbeiten"}
+            </button>
+          ) : (
+            <button type="button" class="btn sm" onClick={legeAufmassAn} disabled={zeichnet} title="Fläche neu ausmessen: Umriss aus dem Grundriss übernehmen und anpassen">
+              Aufmaß anlegen
+            </button>
+          )}
           <button type="button" class="btn sm" disabled={verlauf.undo == null} onClick={macheRueckgaengig} title={verlauf.undo != null ? `Rückgängig: ${verlauf.undo} (Strg+Z)` : "Nichts rückgängig zu machen"} aria-label="Rückgängig">
             ↶
           </button>

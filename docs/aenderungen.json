@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.13.1",
+    "datum": "2026-12-10",
+    "eintraege": [
+      {
+        "titel": "Räume: Knopf „Aufmaß anlegen“ oben in der Flächenansicht",
+        "beschreibung": "Neben „Aussparung zeichnen“ steht jetzt „Aufmaß anlegen“, bei vorhandenem Aufmaß „Umriss bearbeiten“. Bisher gab es den Knopf nur rechts im Abschnitt „Umriss“.",
+        "art": "geaendert",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      }
+    ]
+  },
+  {
     "version": "0.13.0",
     "datum": "2026-12-10",
     "eintraege": [
