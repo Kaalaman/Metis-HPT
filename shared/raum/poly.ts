@@ -387,3 +387,85 @@ export function ueberdeckteFlaeche(basis: readonly Punkt[], loecher: readonly (r
   }
   return summe;
 }
+
+/** Liegt q auf der Strecke a–b (auf `eps` genau)? */
+function aufStrecke(q: Punkt, a: Punkt, b: Punkt, eps: number): boolean {
+  const l = abstand(a, b);
+  if (l <= eps) return abstand(q, a) <= eps;
+  const quer = Math.abs((b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x)) / l;
+  if (quer > eps) return false;
+  const t = ((q.x - a.x) * (b.x - a.x) + (q.y - a.y) * (b.y - a.y)) / l;
+  return t >= -eps && t <= l + eps;
+}
+
+/** Punkt im Vieleck (gerade-ungerade); Punkte auf dem Rand zählen als innen. */
+export function punktImVieleck(q: Punkt, p: readonly Punkt[], eps: number = EPS): boolean {
+  let innen = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const a = p[i]!;
+    const b = p[j]!;
+    if (aufStrecke(q, a, b, eps)) return true;
+    if (a.y > q.y !== b.y > q.y && q.x < ((b.x - a.x) * (q.y - a.y)) / (b.y - a.y) + a.x) innen = !innen;
+  }
+  return innen;
+}
+
+/** Treffen sich die Strecken a–b und c–d (Kreuzung, Berührung oder Überdeckung)? */
+function streckenTreffen(a: Punkt, b: Punkt, c: Punkt, d: Punkt, eps: number): boolean {
+  const o = (p: Punkt, q: Punkt, r: Punkt): number => {
+    const v = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+    const mass = Math.max(abstand(p, q), 1e-12);
+    return Math.abs(v) / mass <= eps ? 0 : v > 0 ? 1 : -1;
+  };
+  const o1 = o(a, b, c);
+  const o2 = o(a, b, d);
+  const o3 = o(c, d, a);
+  const o4 = o(c, d, b);
+  if (o1 !== o2 && o3 !== o4 && o1 !== 0 && o2 !== 0 && o3 !== 0 && o4 !== 0) return true;
+  return (
+    (o1 === 0 && aufStrecke(c, a, b, eps)) ||
+    (o2 === 0 && aufStrecke(d, a, b, eps)) ||
+    (o3 === 0 && aufStrecke(a, c, d, eps)) ||
+    (o4 === 0 && aufStrecke(b, c, d, eps))
+  );
+}
+
+/**
+ * Ist das Vieleck einfach? Mindestens 3 Ecken, Flächeninhalt > 0, keine doppelten Nachbarpunkte,
+ * und keine zwei Kanten treffen sich außer benachbarte in ihrer gemeinsamen Ecke
+ * (keine Selbstüberschneidung, keine Selbstberührung, keine zurücklaufende Kante).
+ */
+export function istEinfach(p: readonly Punkt[], eps: number = 1e-6): boolean {
+  const n = p.length;
+  if (n < 3 || !(flaeche(p) > eps)) return false;
+  for (let i = 0; i < n; i++) {
+    const a = p[i]!;
+    const b = p[(i + 1) % n]!;
+    if (abstand(a, b) <= eps) return false;
+    // Nachbarkanten: Die nächste darf nicht auf die Kante zurücklaufen.
+    const c = p[(i + 2) % n]!;
+    if (aufStrecke(c, a, b, eps) || aufStrecke(a, b, c, eps)) return false;
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue;
+      if (streckenTreffen(a, b, p[j]!, p[(j + 1) % n]!, eps)) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Flächeninhalt eines Vielecks nach der Regel gerade-ungerade. Für einfache Vielecke gleich
+ * `flaeche`; bei einem sich selbst überschneidenden Vieleck die tatsächlich bedeckte Fläche
+ * (die Trapezformel würde dort Teile gegeneinander aufrechnen).
+ */
+export function flaecheGeradeUngerade(p: readonly Punkt[]): number {
+  if (p.length < 3) return 0;
+  const r = rahmen(p);
+  const gross: Punkt[] = [
+    { x: r.minX - 1, y: r.minY - 1 },
+    { x: r.maxX + 1, y: r.minY - 1 },
+    { x: r.maxX + 1, y: r.maxY + 1 },
+    { x: r.minX - 1, y: r.maxY + 1 },
+  ];
+  return ueberdeckteFlaeche(gross, [p]);
+}

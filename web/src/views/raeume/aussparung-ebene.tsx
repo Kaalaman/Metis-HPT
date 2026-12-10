@@ -1,0 +1,247 @@
+import { pruefeAussparungen, randAbstand, RAND_NAME } from "../../../../shared/raum/aussparung.ts";
+import type { AussparungData, FlaechenRand } from "../../../../shared/raum/model.ts";
+import type { FlaecheInfo } from "../../modell/raumdaten.ts";
+import { nutzerAussparungen } from "./daten.ts";
+import { punkteText, z } from "./logik.ts";
+import {
+  eingabe,
+  fangRadius,
+  gewaehlt,
+  gewaehlteEcke,
+  offen,
+  rahmenVon,
+  zeichenModus,
+  ziehFang,
+  ziehForm,
+  ziehMeldung,
+  ziel,
+  type Treffer,
+  type ZeigerInfo,
+} from "./zeichnen.ts";
+
+/**
+ * Zeichen-Ebene der Flächenansicht: Vorschau beim Zeichnen einer Aussparung, Griffe und Maße der
+ * gewählten Aussparung. Alles in Flächenkoordinaten (cm) im SVG der Fläche; Größen von Griffen und
+ * Schrift richten sich nach der Größe der Fläche (die Ansicht hat keinen Zoom).
+ */
+
+type Pkt = { x: number; y: number };
+
+/** Zeigerlage in Flächenkoordinaten aus einem Ereignis auf dem SVG. */
+export function zeigerInfo(svg: SVGSVGElement, ev: PointerEvent | MouseEvent): ZeigerInfo | null {
+  const m = svg.getScreenCTM();
+  if (!m) return null;
+  const pt = svg.createSVGPoint();
+  pt.x = ev.clientX;
+  pt.y = ev.clientY;
+  const q = pt.matrixTransform(m.inverse());
+  return { modell: { x: q.x, y: q.y }, bildschirm: { x: ev.clientX, y: ev.clientY }, alt: ev.altKey };
+}
+
+/** Was unter dem Zeiger liegt (Griff, Kantenmitte oder Aussparung), aus den Kennungen am Element. */
+export function trefferVon(ziel: EventTarget | null): Treffer | null {
+  const el = ziel instanceof Element ? ziel.closest<SVGElement>("[data-aus]") : null;
+  const id = el?.dataset.aus;
+  if (!el || !id) return null;
+  if (el.dataset.ecke != null) return { art: "ecke", id, ecke: Number(el.dataset.ecke) };
+  if (el.dataset.kante != null) return { art: "kante", id, kante: Number(el.dataset.kante) };
+  return { art: "form", id };
+}
+
+/** Punkte einer Aussparung für die Anzeige: während des Ziehens die vorläufige Form. */
+export function anzeigePunkte(id: string, punkte: Pkt[]): Pkt[] {
+  const zf = ziehForm.value;
+  return zf && zf.id === id ? zf.punkte : punkte;
+}
+
+/** Hinweise zu den Aussparungen des Nutzers (außerhalb der Fläche, Überlappung, Selbstüberschneidung). */
+export function aussparungHinweise(f: FlaecheInfo): string[] {
+  const eigene = nutzerAussparungen(f);
+  if (eigene.length === 0) return [];
+  const ids = new Set(eigene.map((a) => a.id));
+  const andere = f.aussparungenInfo.filter((a) => !ids.has(a.id));
+  return pruefeAussparungen(f.polygon, eigene, andere).flatMap((p) => p.hinweise);
+}
+
+const mitteVon = (a: Pkt, b: Pkt): Pkt => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+
+function aufrecht(grad: number): number {
+  let w = grad;
+  if (w > 90) w -= 180;
+  if (w <= -90) w += 180;
+  return w;
+}
+
+/** Fußpunkt einer Ecke auf einer Seite des umschließenden Rechtecks der Fläche. */
+function fusspunkt(p: Pkt, rand: FlaechenRand, breite: number, hoehe: number): Pkt {
+  if (rand === "links") return { x: 0, y: p.y };
+  if (rand === "rechts") return { x: breite, y: p.y };
+  if (rand === "oben") return { x: p.x, y: 0 };
+  return { x: p.x, y: hoehe };
+}
+
+/** Maße und Griffe der gewählten Aussparung. */
+function Gewaehlte(p: { f: FlaecheInfo; a: AussparungData; fs: number }) {
+  const { f, a, fs } = p;
+  const punkte = anzeigePunkte(a.id, a.punkte);
+  const n = punkte.length;
+  const r = rahmenVon(f);
+  const griff = fangRadius(f) * 0.75;
+  const ecke = gewaehlteEcke.value;
+  // Außenseite für die Beschriftung der Kanten: weg vom Schwerpunkt der Ecken.
+  const c = { x: punkte.reduce((s, q) => s + q.x, 0) / Math.max(1, n), y: punkte.reduce((s, q) => s + q.y, 0) / Math.max(1, n) };
+  const fest = new Set((a.masse ?? []).filter((m) => m.art === "laenge").map((m) => (m.art === "laenge" ? m.kante : -1)));
+  const richtung = new Map((a.bedingungen ?? []).map((b) => [b.kante, b.art] as const));
+  const KURZ: Record<string, string> = { waagrecht: "—", senkrecht: "|", rechtwinklig: "∟", parallel: "∥" };
+  return (
+    <g class="rm-zk">
+      <polygon class="rm-aus-wahl" points={punkteText(punkte)} />
+      {(a.masse ?? []).map((m) => {
+        if (m.art !== "abstand") return null;
+        const q = punkte[m.ecke];
+        if (!q) return null;
+        const fuss = fusspunkt(q, m.rand, r.breite_cm, r.hoehe_cm);
+        const t = mitteVon(q, fuss);
+        const senkrecht = m.rand === "oben" || m.rand === "unten";
+        return (
+          <g key={m.id} class="rm-mass">
+            <line x1={q.x} y1={q.y} x2={fuss.x} y2={fuss.y} />
+            <text style={{ fontSize: `${fs}px` }} x={t.x} y={t.y} dx={senkrecht ? fs * 0.3 : 0} dy={senkrecht ? 0 : -fs * 0.3} text-anchor={senkrecht ? "start" : "middle"}>
+              {z(randAbstand(q, m.rand, r), 1)}
+            </text>
+            <title>{`Fester Abstand von ${RAND_NAME[m.rand]}: ${z(m.wert_cm, 1, "cm")}`}</title>
+          </g>
+        );
+      })}
+      {punkte.map((q, i) => {
+        const b = punkte[(i + 1) % n]!;
+        const m = mitteVon(q, b);
+        const l = Math.hypot(b.x - q.x, b.y - q.y);
+        if (!(l > 1e-6)) return null;
+        // Normale nach außen
+        let nx = (b.y - q.y) / l;
+        let ny = -(b.x - q.x) / l;
+        if ((m.x - c.x) * nx + (m.y - c.y) * ny < 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+        const w = aufrecht((Math.atan2(b.y - q.y, b.x - q.x) * 180) / Math.PI);
+        const tx = m.x + nx * fs * 0.9;
+        const ty = m.y + ny * fs * 0.9;
+        const marke = richtung.get(i);
+        return (
+          <g key={`k${i}`}>
+            <text class={"rm-kmass" + (fest.has(i) ? " fest" : "")} style={{ fontSize: `${fs}px` }} x={tx} y={ty} text-anchor="middle" dominant-baseline="central" transform={`rotate(${w} ${tx} ${ty})`}>
+              {`${z(l, 1)}${marke ? ` ${KURZ[marke] ?? ""}` : ""}`}
+            </text>
+            <circle class="rm-griff mitte" data-aus={a.id} data-kante={i} cx={m.x} cy={m.y} r={griff * 0.7}>
+              <title>{`Kante ${i + 1}: hier ziehen, um eine Ecke einzufügen`}</title>
+            </circle>
+          </g>
+        );
+      })}
+      {punkte.map((q, i) => (
+        <circle key={`e${i}`} class={"rm-griff" + (ecke === i ? " on" : "")} data-aus={a.id} data-ecke={i} cx={q.x} cy={q.y} r={griff}>
+          <title>{`Ecke ${i + 1}: ziehen zum Verschieben`}</title>
+        </circle>
+      ))}
+      {punkte.map((q, i) => (
+        <text key={`n${i}`} class="rm-enr" style={{ fontSize: `${fs * 0.8}px` }} x={q.x + (q.x >= c.x ? 1 : -1) * fs * 0.9} y={q.y + (q.y >= c.y ? 1 : -1) * fs * 0.9} text-anchor="middle" dominant-baseline="central">
+          {i + 1}
+        </text>
+      ))}
+    </g>
+  );
+}
+
+function FangBild(p: { fang: { art: string; punkt: Pkt; hilfslinien: [Pkt, Pkt][] }; groesse: number }) {
+  const { fang, groesse } = p;
+  return (
+    <g class="rm-fang">
+      {fang.hilfslinien.map(([a, b], i) => (
+        <line key={i} class="hilf" x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+      ))}
+      {fang.art === "endpunkt" ? (
+        <rect x={fang.punkt.x - groesse} y={fang.punkt.y - groesse} width={groesse * 2} height={groesse * 2} />
+      ) : fang.art === "mittelpunkt" ? (
+        <polygon points={`${fang.punkt.x},${fang.punkt.y - groesse} ${fang.punkt.x + groesse},${fang.punkt.y + groesse} ${fang.punkt.x - groesse},${fang.punkt.y + groesse}`} />
+      ) : fang.art === "linie" ? (
+        <path d={`M${fang.punkt.x - groesse} ${fang.punkt.y - groesse}L${fang.punkt.x + groesse} ${fang.punkt.y + groesse}M${fang.punkt.x - groesse} ${fang.punkt.y + groesse}L${fang.punkt.x + groesse} ${fang.punkt.y - groesse}`} />
+      ) : null}
+    </g>
+  );
+}
+
+/** Vorschau der Aussparung, die gerade gezeichnet wird. */
+function Vorschau(p: { f: FlaecheInfo; fs: number }) {
+  const punkte = offen.value;
+  const zl = ziel.value;
+  const griff = fangRadius(p.f) * 0.6;
+  const linie = zl ? [...punkte, zl.punkt] : punkte;
+  return (
+    <g class="rm-vorschau">
+      {linie.length >= 2 ? <polyline points={punkteText(linie)} /> : null}
+      {zl && punkte.length >= 2 && !zl.schliesst ? <line class="schluss" x1={zl.punkt.x} y1={zl.punkt.y} x2={punkte[0]!.x} y2={punkte[0]!.y} /> : null}
+      {punkte.map((q, i) => (
+        <circle key={i} class={i === 0 && zl?.schliesst ? "on" : ""} cx={q.x} cy={q.y} r={i === 0 && punkte.length >= 3 ? griff * 1.4 : griff} />
+      ))}
+      {zl ? <FangBild fang={zl.fang} groesse={griff} /> : null}
+      {zl ? <circle class="ziel" cx={zl.punkt.x} cy={zl.punkt.y} r={griff * 0.6} /> : null}
+      {zl?.start && zl.laenge > 0.5 ? (
+        <text class="rm-kmass" style={{ fontSize: `${p.fs}px` }} x={zl.punkt.x + p.fs} y={zl.punkt.y - p.fs} text-anchor="start">
+          {`${z(zl.laenge, 1, "cm")} · ${z(zl.winkel, 1)}°`}
+        </text>
+      ) : null}
+    </g>
+  );
+}
+
+/** Alles, was über der Fläche gezeichnet wird: gewählte Aussparung, Fang beim Ziehen, Vorschau. */
+export function AussparungEbene(p: { f: FlaecheInfo; fs: number }) {
+  const { f, fs } = p;
+  const id = gewaehlt.value;
+  const a = id ? nutzerAussparungen(f).find((x) => x.id === id) : undefined;
+  const zf = ziehFang.value;
+  return (
+    <g>
+      {a ? <Gewaehlte f={f} a={a} fs={fs} /> : null}
+      {zf ? <FangBild fang={zf} groesse={fangRadius(f) * 0.6} /> : null}
+      {zeichenModus.value ? <Vorschau f={f} fs={fs} /> : null}
+    </g>
+  );
+}
+
+/** Zeile über der Zeichnung: Bedienhinweis und die getippte Länge / der getippte Winkel. */
+export function ZeichenLeiste() {
+  const melde = ziehMeldung.value;
+  if (!zeichenModus.value) {
+    return melde ? (
+      <p class="note rm-modus" role="status">
+        {melde}
+      </p>
+    ) : null;
+  }
+  const e = eingabe.value;
+  const zl = ziel.value;
+  const n = offen.value.length;
+  const feld = (name: "laenge" | "winkel", titel: string, live: string, einheit: string) => (
+    <span class={"rm-tipp" + (e.feld === name && n > 0 ? " on" : "")}>
+      {titel} <b>{e[name] !== "" ? e[name] : live}</b> {einheit}
+    </span>
+  );
+  return (
+    <p class="note rm-modus" role="status">
+      {n === 0
+        ? "Aussparung zeichnen: erste Ecke in die Fläche klicken. Der Punkt rastet an Rand, Ecken und vorhandenen Aussparungen; Alt setzt den Fang aus. Esc beendet."
+        : n < 3
+          ? "Nächste Ecke klicken – oder Länge tippen (Tab: Winkel) und Enter. Rücktaste nimmt die letzte Ecke zurück, Esc verwirft."
+          : "Nächste Ecke klicken. Klick auf die erste Ecke, Doppelklick oder Enter schließt die Aussparung."}
+      {n > 0 ? (
+        <span class="rm-tipps">
+          {feld("laenge", "Länge", zl ? z(zl.laenge, 1) : "–", "cm")}
+          {feld("winkel", "Winkel", zl ? z(zl.winkel, 1) : "–", "°")}
+        </span>
+      ) : null}
+    </p>
+  );
+}

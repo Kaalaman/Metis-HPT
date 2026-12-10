@@ -1,7 +1,8 @@
 import { computed, effect, signal } from "@preact/signals";
 import type { ElementOp } from "../../../../shared/element.ts";
 import type { Aufbau, Material, Schicht } from "../../../../shared/library.ts";
-import { FLAECHE, RAUM_DATEN, type AussparungData, type Deckenprofil } from "../../../../shared/raum/model.ts";
+import { FLAECHE, RAUM_DATEN, type AussparungData, type Deckenprofil, type FlaecheData } from "../../../../shared/raum/model.ts";
+import { Verlauf, type Zustand } from "../../../../shared/sketch/history.ts";
 import { RAUM, type RaumData } from "../../../../shared/sketch/model.ts";
 import {
   alleRaeume,
@@ -264,12 +265,96 @@ export function setzeAufbau(f: FlaecheInfo, aufbauId: string | null): void {
   if (schichtWahl.peek() != null) geheZuOrt({ ...ort.peek(), schichtIndex: null }, true);
 }
 
+// Aussparungen: eigener Verlauf (Rückgängig/Wiederholen in der Flächenansicht), je Speicherstand.
+// Derselbe Verlauf wie im Grundriss (shared/sketch/history.ts), hier nur für `flaeche`-Elemente.
+const aussparungVerlaeufe = new Map<string, Verlauf>();
+/** Zählt bei jeder Änderung am Verlauf hoch, damit die Knöpfe neu zeichnen. */
+export const aussparungVerlaufStand = signal(0);
+
+function aussparungVerlauf(): Verlauf | null {
+  const save = sync.saveId.peek();
+  if (!save) return null;
+  let v = aussparungVerlaeufe.get(save);
+  if (!v) aussparungVerlaeufe.set(save, (v = new Verlauf()));
+  return v;
+}
+
+const elementStand: Zustand = (id) => {
+  const el = sync.elements.peek().get(id);
+  return el ? { type: el.type, data: el.data } : undefined;
+};
+
+/**
+ * Umkehren betrifft NUR die Aussparungen: Aufbau, Verlegepläne und Prüfmarke der Fläche bleiben,
+ * wie sie jetzt sind (auch wenn sie nach dem Schritt geändert wurden). Ein dabei angelegtes
+ * Raum-Element wird nie gelöscht oder überschrieben; eine Fläche wird nicht gelöscht, sondern
+ * verliert nur ihre Aussparungen.
+ */
+function nurAussparungen(ops: readonly ElementOp[]): ElementOp[] {
+  const aus: ElementOp[] = [];
+  for (const op of ops) {
+    const jetzt = sync.elements.peek().get(op.id);
+    if (!jetzt) {
+      if (op.op === "put") aus.push(op);
+      continue;
+    }
+    if (jetzt.type !== FLAECHE) continue;
+    const ziel = op.op === "put" ? (op.data as FlaecheData).aussparungen : [];
+    aus.push({ op: "put", id: op.id, type: FLAECHE, data: { ...(jetzt.data as FlaecheData), aussparungen: Array.isArray(ziel) ? ziel : [] } });
+  }
+  return aus;
+}
+
+/** Gespeicherte Aussparungen des Nutzers an einer Fläche (ohne Öffnungen und Inseln). */
+export function nutzerAussparungen(f: FlaecheInfo): AussparungData[] {
+  const liste = f.element?.data.aussparungen;
+  return Array.isArray(liste) ? liste : [];
+}
+
+/** Alle Aussparungen einer Fläche neu setzen; ein Schritt im Verlauf der Aussparungen. */
+export function setzeAussparungen(f: FlaecheInfo, aussparungen: AussparungData[], name: string): void {
+  const ops: ElementOp[] = [
+    ...raumOps(f.geschossId, f.raumKey),
+    { op: "put", id: f.element?.id ?? flaecheElementId(f.geschossId, f.raumKey, f.flaecheKey), type: FLAECHE, data: flaecheDatenMit(f, { aussparungen }) },
+  ];
+  aussparungVerlauf()?.ausfuehren(elementStand, ops, name);
+  sync.send(ops);
+  aussparungVerlaufStand.value++;
+}
+
+export function aussparungVerlaufInfo(): { undo: string | null; redo: string | null } {
+  void aussparungVerlaufStand.value;
+  const v = aussparungVerlauf();
+  return { undo: v?.kannUndo ? (v.undoName ?? "") : null, redo: v?.kannRedo ? (v.redoName ?? "") : null };
+}
+
+/** Letzte eigene Änderung an Aussparungen umkehren. Liefert den Namen des Schritts oder null. */
+export function aussparungRueckgaengig(): string | null {
+  const v = aussparungVerlauf();
+  if (!v?.kannUndo) return null;
+  const name = v.undoName ?? "";
+  const ops = nurAussparungen(v.undo(elementStand));
+  if (ops.length > 0) sync.send(ops);
+  aussparungVerlaufStand.value++;
+  return name;
+}
+
+export function aussparungWiederholen(): string | null {
+  const v = aussparungVerlauf();
+  if (!v?.kannRedo) return null;
+  const name = v.redoName ?? "";
+  const ops = nurAussparungen(v.redo(elementStand));
+  if (ops.length > 0) sync.send(ops);
+  aussparungVerlaufStand.value++;
+  return name;
+}
+
 export function aussparungAnlegen(f: FlaecheInfo, a: AussparungData): void {
-  speichereFlaeche(f, { aussparungen: [...(f.element?.data.aussparungen ?? []), a] });
+  setzeAussparungen(f, [...nutzerAussparungen(f), a], "Aussparung anlegen");
 }
 
 export function aussparungLoeschen(f: FlaecheInfo, id: string): void {
-  speichereFlaeche(f, { aussparungen: (f.element?.data.aussparungen ?? []).filter((a) => a.id !== id) });
+  setzeAussparungen(f, nutzerAussparungen(f).filter((a) => a.id !== id), "Aussparung löschen");
 }
 
 export function speicherePlan(f: FlaecheInfo, schichtIndex: number, plan: VerlegeplanGespeichert | null): void {

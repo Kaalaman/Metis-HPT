@@ -44,6 +44,27 @@ import {
 } from "./logik.ts";
 
 import { SystemEinstellungen, SystemErgebnisAnzeige } from "./system.tsx";
+import { abweichendeMasse, bedingungName, kantenLaenge, massName, massZuEcke, massZuKante, pruefeAussparungen, randAbstand, richtungVon } from "../../../../shared/raum/aussparung.ts";
+import type { AussparungData, FlaechenRand } from "../../../../shared/raum/model.ts";
+import {
+  abgelehnt,
+  beendeZeichnen,
+  benenneGewaehlte,
+  fuegeEckeEin,
+  gewaehlteAussparung,
+  gewaehlteEcke,
+  loescheEcke,
+  loescheGewaehlte,
+  loeseBedingung,
+  rahmenVon,
+  setzeAbstand,
+  setzeLaenge,
+  setzeRichtung,
+  starteZeichnen,
+  waehleAussparung,
+  wendeMasseAn,
+  zeichenModus,
+} from "./zeichnen.ts";
 
 /** Rechte Spalte: Eigenschaften des Raums, der Fläche oder des Verlegeplans. */
 
@@ -267,6 +288,144 @@ function AussparungNeu(p: { f: FlaecheInfo }) {
   );
 }
 
+const runde2 = (v: number): number => Math.round(v * 100) / 100;
+
+/**
+ * Die gewählte Aussparung bearbeiten: Name, Kantenlängen, Richtung der Kanten, Abstände der
+ * gewählten Ecke zum Flächenrand. Ein eingetragenes Maß ist fest (der Zeichenkern hält es beim
+ * Ziehen); "lösen" gibt es wieder frei, ohne die Form zu ändern.
+ */
+function AussparungBearbeiten(p: { f: FlaecheInfo; a: AussparungData }) {
+  const { f, a } = p;
+  const wand = f.detail.art === "wand";
+  const r = rahmenVon(f);
+  const n = a.punkte.length;
+  const ecke = gewaehlteEcke.value;
+  const eckPunkt = ecke != null ? a.punkte[ecke] : undefined;
+  const abw = abweichendeMasse(a, r, 0.05);
+  const pr = pruefeAussparungen(f.polygon, [a])[0];
+  const RAND: readonly (readonly [FlaechenRand, string])[] = [
+    ["links", "Abstand von links"],
+    ["rechts", "Abstand von rechts"],
+    ["oben", "Abstand von oben"],
+    ["unten", wand ? "Höhe über Boden" : "Abstand von unten"],
+  ];
+  return (
+    // Nach einer abgelehnten Eingabe neu aufbauen, damit wieder der gültige Wert im Feld steht.
+    <div class="rm-aus-edit" key={abgelehnt.value}>
+      <F label="Name" value={a.name} maxLength={40} onCommit={(t) => (t.trim() ? benenneGewaehlte(t) : false)} />
+      {pr ? (
+        <Kv name="Fläche">
+          {z(pr.flaeche_cm2 / 1e4, 2, "m²")}
+          {pr.lage !== "innen" ? ` (in der Fläche ${z(pr.wirksam_cm2 / 1e4, 2, "m²")})` : ""}
+        </Kv>
+      ) : null}
+      {abw.length > 0 ? (
+        <>
+          <Hinweis>Feste Maße stimmen nicht mehr mit der Form überein ({abw.map(massName).join("; ")}) – zum Beispiel, weil sich die Fläche geändert hat. Gerechnet wird mit der gezeichneten Form.</Hinweis>
+          <Reihe>
+            <Knopf klein onClick={() => void wendeMasseAn()}>
+              Maße anwenden
+            </Knopf>
+          </Reihe>
+        </>
+      ) : null}
+      <h3 class="rm-h">Kanten</h3>
+      {a.punkte.map((_, i) => {
+        const l = kantenLaenge(a.punkte, i);
+        const m = massZuKante(a, i);
+        const b = richtungVon(a, i);
+        return (
+          <div key={i} class="rm-kante">
+            <ZahlFeld label={`Kante ${i + 1} (Ecke ${i + 1} → ${((i + 1) % n) + 1})`} wert={l == null ? null : runde2(l)} einheit="cm" min={0.1} nachkomma={2} onCommit={(w) => (w != null ? setzeLaenge(i, w) : undefined)} />
+            <div class="rm-zusatz">
+              {m ? (
+                <>
+                  <span class="fest">Länge fest</span>
+                  <button type="button" onClick={() => setzeLaenge(i, null)}>
+                    lösen
+                  </button>
+                </>
+              ) : (
+                <button type="button" onClick={() => (l != null ? setzeLaenge(i, Math.round(l * 1000) / 1000) : undefined)} title="Die jetzige Länge als festes Maß eintragen">
+                  Länge festlegen
+                </button>
+              )}
+              <button type="button" aria-pressed={b?.art === "waagrecht"} onClick={() => void setzeRichtung(i, b?.art === "waagrecht" ? null : "waagrecht")}>
+                waagrecht
+              </button>
+              <button type="button" aria-pressed={b?.art === "senkrecht"} onClick={() => void setzeRichtung(i, b?.art === "senkrecht" ? null : "senkrecht")}>
+                senkrecht
+              </button>
+              {b && (b.art === "rechtwinklig" || b.art === "parallel") ? (
+                <>
+                  <span class="fest">{bedingungName(b).replace(/^Kante \d+ /, "")}</span>
+                  <button type="button" onClick={() => loeseBedingung(b)}>
+                    lösen
+                  </button>
+                </>
+              ) : null}
+              <button type="button" onClick={() => fuegeEckeEin(i)} title="Ecke in der Mitte dieser Kante einfügen">
+                Ecke einfügen
+              </button>
+            </div>
+          </div>
+        );
+      })}
+      <h3 class="rm-h">Ecke</h3>
+      <Sel
+        label="Ecke"
+        optionen={[["", "– wählen –"] as const, ...a.punkte.map((_, i) => [String(i), `Ecke ${i + 1}`] as const)]}
+        wert={ecke != null && ecke < n ? String(ecke) : ""}
+        onChange={(w) => waehleAussparung(a.id, w === "" ? null : Number(w))}
+      />
+      {ecke != null && eckPunkt ? (
+        <>
+          {RAND.map(([rand, label]) => {
+            const m = massZuEcke(a, ecke, rand);
+            const ist = randAbstand(eckPunkt, rand, r);
+            return (
+              <div key={rand} class="rm-kante">
+                <ZahlFeld label={label} wert={runde2(ist)} einheit="cm" nachkomma={2} onCommit={(w) => (w != null ? setzeAbstand(ecke, rand, w) : undefined)} />
+                <div class="rm-zusatz">
+                  {m ? (
+                    <>
+                      <span class="fest">fest</span>
+                      <button type="button" onClick={() => setzeAbstand(ecke, rand, null)}>
+                        lösen
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" onClick={() => setzeAbstand(ecke, rand, Math.round(ist * 1000) / 1000)} title="Den jetzigen Abstand als festes Maß eintragen">
+                      festlegen
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          <Klein>Abstände zählen zum umschließenden Rechteck der Fläche{wand ? " (unten = Boden)" : ""}.</Klein>
+          <Reihe>
+            <Knopf klein disabled={n <= 3} onClick={() => loescheEcke(ecke)} title={n <= 3 ? "Eine Aussparung braucht mindestens drei Ecken" : undefined}>
+              Ecke löschen
+            </Knopf>
+          </Reihe>
+        </>
+      ) : (
+        <Klein>Eine Ecke in der Zeichnung anklicken oder hier wählen, um ihre Abstände zum Flächenrand einzutragen.</Klein>
+      )}
+      <Reihe>
+        <Knopf klein onClick={() => loescheGewaehlte()}>
+          Aussparung löschen
+        </Knopf>
+        <Knopf klein onClick={() => waehleAussparung(null)}>
+          Fertig
+        </Knopf>
+      </Reihe>
+    </div>
+  );
+}
+
 function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
   const { r, f } = p;
   const d = f.detail;
@@ -276,6 +435,7 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
   const geladen = bibliothekStand.value === "ja";
   const kz = a ? kennzahlenAnzeige(aufbauKennzahlen(a, (id) => materialVon(id)), a.schichten.length) : null;
   const planbar = liste.filter((s) => s.planArt);
+  const wahlAus = gewaehlteAussparung.value;
 
   return (
     <P
@@ -387,11 +547,18 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
       <h3 class="rm-h">Aussparungen</h3>
       {f.aussparungenInfo.length === 0 ? <Klein>Keine. Türen und Fenster aus dem Grundriss erscheinen hier von selbst.</Klein> : null}
       {f.aussparungenInfo.map((x) => (
-        <div key={x.id} class="rm-aus-zeile">
-          <span class="t">
-            {x.name}
-            <span class="cap rm-unter">{x.quelle === "oeffnung" ? "aus dem Grundriss" : x.quelle === "insel" ? "Insel im Raum" : "eigene Aussparung"}</span>
-          </span>
+        <div key={x.id} class={"rm-aus-zeile" + (wahlAus?.id === x.id ? " on" : "")}>
+          {x.quelle === "nutzer" ? (
+            <button type="button" class="rm-aus-name" aria-pressed={wahlAus?.id === x.id} onClick={() => waehleAussparung(wahlAus?.id === x.id ? null : x.id)} title="Zum Bearbeiten wählen">
+              {x.name}
+              <span class="cap rm-unter">eigene Aussparung · {x.punkte.length} Ecken</span>
+            </button>
+          ) : (
+            <span class="t">
+              {x.name}
+              <span class="cap rm-unter">{x.quelle === "oeffnung" ? "aus dem Grundriss" : "Insel im Raum"}</span>
+            </span>
+          )}
           <span class="n">{z(x.flaeche_m2, 2, "m²")}</span>
           {x.quelle === "nutzer" ? (
             <Knopf klein label={`Aussparung ${x.name} löschen`} onClick={() => aussparungLoeschen(f, x.id)}>
@@ -400,6 +567,12 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
           ) : null}
         </div>
       ))}
+      {wahlAus ? <AussparungBearbeiten f={f} a={wahlAus} /> : null}
+      <Reihe>
+        <Knopf klein art={zeichenModus.value ? "pri" : undefined} onClick={() => (zeichenModus.value ? beendeZeichnen() : starteZeichnen())} title="Beliebige Form Ecke für Ecke in die Fläche klicken">
+          {zeichenModus.value ? "Zeichnen beenden" : "Aussparung zeichnen"}
+        </Knopf>
+      </Reihe>
       <details class="rm-details">
         <summary>Rechteckige Aussparung anlegen</summary>
         <AussparungNeu f={f} />

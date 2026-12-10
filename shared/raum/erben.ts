@@ -25,9 +25,11 @@
  *  - Verlegepläne (Material, Format, Verband, Verfahren …): ja, auf jedes Teilstück.
  *    Startpunkt: Liegt er im Teilstück, wandert er mit (um x0 verschoben). Sonst ist seine Lage
  *    für dieses Stück nicht eindeutig: Er wird auf die Vorgabe (0/0, linke obere Ecke) gesetzt.
- *  - Aussparungen des Nutzers: Liegt eine ganz in einem Teilstück, wandert sie dorthin (verschoben).
- *    Liegt sie über der Teilung, bleibt sie ungeteilt bei dem Stück, in dem ihre Mitte liegt.
- *    Was ganz außerhalb des Teilstücks liegt, entfällt dort (es gehört zum anderen Stück).
+ *  - Aussparungen des Nutzers (beliebige Vielecke): Liegt eine ganz in einem Teilstück, wandert
+ *    sie dorthin (verschoben). Liegt sie über der Teilung, bleibt sie ungeteilt bei dem Stück, in
+ *    dem ihr Flächenschwerpunkt liegt (beim Rechteck die Mitte). Was ganz außerhalb des Teilstücks
+ *    liegt, entfällt dort (es gehört zum anderen Stück). Feste Maße und Bedingungen der Aussparung
+ *    wandern mit; Abstände zum Flächenrand werden auf das Teilstück umgerechnet (`aufTeilstueck`).
  *  - Höhen: Hat das Teilstück eine andere größte Wandhöhe (Dachschräge), werden y-Werte um die
  *    Differenz verschoben, damit der Abstand zum Boden gleich bleibt.
  *  - Jedes Teilstück bekommt `neuPruefen: true`.
@@ -38,7 +40,9 @@
  * Teilstücke in einem ANDEREN Raum (der neue Raum nach dem Teilen eines Raums) erben nichts.
  */
 import type { AussparungData, FlaecheData } from "./model.ts";
+import { aufTeilstueck } from "./aussparung.ts";
 import type { Punkt } from "./poly.ts";
+import { schwerpunkt } from "./poly.ts";
 
 /** Lage einer Wandfläche im Grundriss. */
 export interface WandLage {
@@ -129,11 +133,11 @@ export function datenFuerTeilstueck(
     const r = rahmenX(a);
     if (!r) continue;
     const ganzDrin = r.min >= x0 - tol && r.max <= x1 + tol;
-    const mitte = (r.min + r.max) / 2;
+    const mitte = schwerpunkt(a.punkte).x;
     const ueberTeilung = !ganzDrin && r.max > x0 + tol && r.min < x1 - tol;
     const mitteDrin = mitte >= x0 && (mitte < x1 || (teil.letztes && mitte <= x1 + tol));
     if (!ganzDrin && !(ueberTeilung && mitteDrin)) continue;
-    aussparungen.push({ ...a, punkte: a.punkte.map((p) => ({ x: p.x - x0, y: p.y + dy })) });
+    aussparungen.push(aufTeilstueck(a, x0, x1, dy));
   }
   const neu: FlaecheData = { ...alt, flaecheKey: teil.flaecheKey, aufbauId: alt.aufbauId ?? null, aussparungen, neuPruefen: true };
   if (istObjekt(alt.verlegeplaene)) {

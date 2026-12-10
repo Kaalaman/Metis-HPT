@@ -1,10 +1,11 @@
 import type { ComponentChildren } from "preact";
-import { useMemo } from "preact/hooks";
+import { useEffect, useMemo } from "preact/hooks";
 import type { FlaecheInfo, RaumInfo, VerlegeRechnung } from "../../modell/raumdaten.ts";
 import { aktuellesGeschoss, geschossName } from "../../geschosse.ts";
 import { bestaetige, Karte, Klein, Knopf, Li, Liste, Sec, type PfadTeil } from "../../ui/index.ts";
 import { Ansicht3D, ist3D, Umschalter3D } from "../../drei/index.ts";
 import {
+  aussparungVerlaufInfo,
   deckeAusblenden,
   flaeche,
   geheZuOrt,
@@ -27,6 +28,23 @@ import { baueGeschossSzene, baueRaumSzene, hatHoehe } from "./drei.ts";
 import { pfadStufen, type PfadEingabe } from "./pfad.ts";
 import { abwicklung, pfadText, punkteText, verwaistText, z } from "./logik.ts";
 import { SystemBild } from "./system.tsx";
+import { anzeigePunkte, AussparungEbene, aussparungHinweise, trefferVon, ZeichenLeiste, zeigerInfo } from "./aussparung-ebene.tsx";
+import {
+  bearbeitbar,
+  beendeZeichnen,
+  gewaehlt,
+  macheRueckgaengig,
+  macheWiederholen,
+  schliesseZeichnung,
+  starteZeichnen,
+  taste,
+  tasteAuf,
+  zeichenModus,
+  zeigerAb,
+  zeigerAuf,
+  zeigerBewegt,
+  zeigerWeg,
+} from "./zeichnen.ts";
 
 /**
  * Mittlere Spalte: Raumübersicht mit Abwicklung oder die gewählte Fläche mit Verlegeplan (2D),
@@ -223,11 +241,55 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
     setzeStart(ziel);
   };
 
+  // Aussparungen zeichnen und bearbeiten (nur auf der Ebene der Fläche, nicht im Verlegeplan).
+  const edit = bearbeitbar.value;
+  const zeichnet = edit && zeichenModus.value;
+  const wahl = gewaehlt.value;
+  const verlauf = aussparungVerlaufInfo();
+  useEffect(() => {
+    if (!edit) return;
+    window.addEventListener("keydown", taste);
+    window.addEventListener("keyup", tasteAuf);
+    return () => {
+      window.removeEventListener("keydown", taste);
+      window.removeEventListener("keyup", tasteAuf);
+    };
+  }, [edit]);
+  const zeigerDrueckt = (e: PointerEvent): void => {
+    if (!edit || e.button !== 0) return;
+    const svg = e.currentTarget as SVGSVGElement;
+    const zi = zeigerInfo(svg, e);
+    if (!zi) return;
+    // Fokus aus einem Eingabefeld nehmen, damit die Tastatur (Länge tippen, Entf, Esc) hier ankommt.
+    const aktiv = document.activeElement;
+    if (aktiv instanceof HTMLElement && aktiv !== document.body) aktiv.blur();
+    svg.setPointerCapture(e.pointerId);
+    zeigerAb(zi, zeichenModus.peek() ? null : trefferVon(e.target));
+  };
+  const zeigerZieht = (e: PointerEvent): void => {
+    if (!edit) return;
+    const zi = zeigerInfo(e.currentTarget as SVGSVGElement, e);
+    if (zi) zeigerBewegt(zi);
+  };
+
   const pfad = pfadTeile(r, f, s ? { index: s.index, name: `${s.planArt === "platten" ? "Verlegeplan" : "Lattung"} ${s.material?.name ?? ""}`.trim() } : null);
 
   const kopf = (
     <>
-      <button type="button" class="btn sm rm-zurueck" onClick={() => (s ? waehleSchicht(null) : waehleFlaeche(null))}>
+      {edit ? (
+        <>
+          <button type="button" class={"btn sm rm-werkzeug" + (zeichnet ? " pri" : "")} aria-pressed={zeichnet} onClick={() => (zeichnet ? beendeZeichnen() : starteZeichnen())} title="Aussparung als Vieleck in die Fläche zeichnen">
+            {zeichnet ? "Zeichnen beenden" : "Aussparung zeichnen"}
+          </button>
+          <button type="button" class="btn sm" disabled={verlauf.undo == null} onClick={macheRueckgaengig} title={verlauf.undo != null ? `Rückgängig: ${verlauf.undo} (Strg+Z)` : "Nichts rückgängig zu machen"} aria-label="Rückgängig">
+            ↶
+          </button>
+          <button type="button" class="btn sm" disabled={verlauf.redo == null} onClick={macheWiederholen} title={verlauf.redo != null ? `Wiederholen: ${verlauf.redo} (Strg+Y)` : "Nichts zu wiederholen"} aria-label="Wiederholen">
+            ↷
+          </button>
+        </>
+      ) : null}
+      <button type="button" class={"btn sm" + (edit ? "" : " rm-zurueck")} onClick={() => (s ? waehleSchicht(null) : waehleFlaeche(null))}>
         {s ? "Zur Fläche" : "Zur Raumübersicht"}
       </button>
       <Umschalter3D merkKey={MERK} />
@@ -286,7 +348,8 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
           </>
         ) : null}
       </div>
-      <Hinweise texte={planHinweise} />
+      <Hinweise texte={[...aussparungHinweise(f), ...planHinweise]} />
+      {edit ? <ZeichenLeiste /> : null}
       {klickbar ? (
         <p class="note rm-modus" role="status">
           Startpunkt setzen: in die Fläche klicken. Nahe an einer Ecke rastet der Punkt auf die Ecke.
@@ -294,20 +357,32 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
       ) : null}
       <div class="canvas">
         <svg
-          class={klickbar ? "rm-klick" : ""}
+          class={(klickbar || zeichnet ? "rm-klick" : "") + (edit ? " rm-edit" : "")}
           viewBox={`${-rand} ${-rand} ${b + 2 * rand} ${h + 2 * rand + fs * 1.6}`}
           role="img"
           aria-label={`${f.name}, ${r.name}${s ? ", mit Verlegeplan" : ""}`}
           onClick={klick}
+          onPointerDown={zeigerDrueckt}
+          onPointerMove={zeigerZieht}
+          onPointerUp={() => (edit ? zeigerAuf() : undefined)}
+          onPointerCancel={() => (edit ? zeigerAuf() : undefined)}
+          onPointerLeave={() => (edit ? zeigerWeg() : undefined)}
+          onDblClick={() => (zeichnet ? schliesseZeichnung() : undefined)}
         >
           <polygon class="rm-grund" points={punkteText(f.polygon)} />
           {re && !re.grund ? <PlanBild rechnung={re} /> : null}
           {f.aussparungenInfo.map((a) => (
-            <polygon key={a.id} class={"rm-aus" + (a.quelle === "nutzer" ? " nutzer" : "")} points={punkteText(a.punkte)}>
+            <polygon
+              key={a.id}
+              class={"rm-aus" + (a.quelle === "nutzer" ? " nutzer" : "") + (edit && a.quelle === "nutzer" ? " greifbar" : "") + (edit && wahl === a.id ? " on" : "")}
+              data-aus={edit && a.quelle === "nutzer" ? a.id : undefined}
+              points={punkteText(edit && a.quelle === "nutzer" ? anzeigePunkte(a.id, a.punkte) : a.punkte)}
+            >
               <title>{`${a.name}: ${z(a.flaeche_m2, 2, "m²")}`}</title>
             </polygon>
           ))}
           <polygon class="rm-umriss" points={punkteText(f.polygon)} />
+          {edit ? <AussparungEbene f={f} fs={fs} /> : null}
           {start && re && !re.grund && re.art !== "system" ? (
             <g class="rm-start">
               <line x1={start.x} y1={start.y} x2={start.x + Math.cos(winkel) * pfeil} y2={start.y + Math.sin(winkel) * pfeil} />
@@ -331,6 +406,7 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
               ? "Decke in Draufsicht, bei Schrägen abgewickelt (in echter Länge). "
               : "Boden in Draufsicht wie im Grundriss. "}
           Gestrichelt: Öffnungen und Aussparungen.
+          {edit ? " Eigene Aussparung anklicken: Ecken ziehen, in der Fläche der Aussparung ziehen verschiebt sie, der kleine Punkt in der Kantenmitte fügt eine Ecke ein; Maße rechts eintragen. Entf löscht die gewählte Ecke bzw. Aussparung." : ""}
           {re?.art === "platten" && !re.grund ? " Weiß: ganze Platten. Getönt: Zuschnitte. Rot umrandet: kleiner als das Mindest-Reststück." : ""}
           {re?.art === "system" && !re.grund
             ? " Weiß: ganze Platten. Getönt: Zuschnitte; gestrichelt umrandet: aus einem Reststück. Dunkel: Leisten. Rot umrandet: kürzer als die Mindestlänge. Die Nummern nennen die Platte, aus der ein Stück kommt (7a, 7b = zwei Stücke aus Platte 7)."

@@ -69,3 +69,41 @@ svg.rm-klick{cursor:crosshair}
 .rm-pruefzeile .rm-pruef{margin-left:0}
 .rm-pruefzeile .t{flex:1;min-width:0;overflow-wrap:anywhere}
 .rm-verwaist{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+
+/* Aussparung zeichnen und bearbeiten (Flächenansicht): Griffe, Maße, Vorschau, Fang */
+.btn.rm-werkzeug{margin-left:auto}
+svg.rm-edit{touch-action:none;user-select:none}
+svg.rm-edit .rm-aus.greifbar{cursor:move}
+svg.rm-edit.rm-klick .rm-aus.greifbar{cursor:crosshair}
+.rm-aus.on{stroke:var(--accent-strong)}
+.rm-zk text,.rm-vorschau text{pointer-events:none}
+.rm-aus-wahl{fill:none;stroke:var(--accent-strong);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
+.rm-griff{fill:var(--surface);stroke:var(--accent-strong);stroke-width:2;vector-effect:non-scaling-stroke;cursor:grab}
+.rm-griff.on{fill:var(--accent-strong)}
+.rm-griff.mitte{stroke-width:1;stroke:var(--muted);cursor:copy}
+.rm-griff.mitte:hover{stroke:var(--accent-strong);stroke-width:2}
+.rm-kmass{fill:var(--muted)}
+.rm-kmass.fest{fill:var(--ink);font-weight:600}
+.rm-enr{fill:var(--accent-strong);font-weight:600}
+.rm-mass line{stroke:var(--accent-strong);stroke-width:1;vector-effect:non-scaling-stroke;stroke-dasharray:3 3;pointer-events:none}
+.rm-mass text{fill:var(--ink);font-weight:600}
+.rm-vorschau{pointer-events:none}
+.rm-vorschau polyline{fill:none;stroke:var(--accent-strong);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.rm-vorschau line.schluss{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.rm-vorschau circle{fill:var(--surface);stroke:var(--accent-strong);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.rm-vorschau circle.on,.rm-vorschau circle.ziel{fill:var(--accent-strong)}
+.rm-fang{pointer-events:none}
+.rm-fang line.hilf{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 4;vector-effect:non-scaling-stroke}
+.rm-fang rect,.rm-fang polygon,.rm-fang path{fill:none;stroke:var(--accent-strong);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.rm-tipps{display:inline-flex;gap:10px;margin-left:10px;white-space:nowrap}
+.rm-tipp{color:var(--muted)}
+.rm-tipp.on{color:var(--ink);text-decoration:underline}
+.rm-aus-zeile.on{outline:1px solid var(--accent-strong);outline-offset:2px;border-radius:6px}
+.rm-aus-zeile button.rm-aus-name{flex:1;min-width:0;text-align:left;border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;overflow-wrap:anywhere}
+.rm-aus-edit{display:flex;flex-direction:column;gap:5px;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.rm-kante{display:flex;flex-direction:column;gap:3px}
+.rm-kante + .rm-kante{border-top:1px dashed var(--line);padding-top:5px}
+.rm-zusatz{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:calc(11px*var(--fs));color:var(--muted)}
+.rm-zusatz .fest{color:var(--ink);font-weight:600}
+.rm-zusatz button{border:0;background:none;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
+.rm-zusatz button[aria-pressed="true"]{color:var(--ink);font-weight:600;text-decoration:none}

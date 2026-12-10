@@ -71,12 +71,49 @@ export interface RaumDatenData {
   hoehe_cm?: number | null;
 }
 
-/** Aussparung, die der Nutzer in eine Fläche gezeichnet hat (Kamin, Schacht, Nische ...). */
+/** Seite des umschließenden Rechtecks einer Fläche (x = 0, x = Breite, y = 0, y = Höhe). */
+export type FlaechenRand = "links" | "rechts" | "oben" | "unten";
+
+/**
+ * Festes Maß einer Aussparung. Ecke i = `punkte[i]`, Kante i = `punkte[i]` → `punkte[(i + 1) % n]`.
+ *  - "laenge":  Länge der Kante `kante`.
+ *  - "abstand": Abstand der Ecke `ecke` von einer Seite des umschließenden Rechtecks der Fläche,
+ *               senkrecht dazu gemessen ("unten" ist bei einer Wand der Boden).
+ * Maßgeblich für die Rechnung sind immer die `punkte`. Die Maße halten die Form beim Bearbeiten
+ * (Zeichenkern, shared/raum/skizze.ts): Wer eine Ecke zieht oder ein anderes Maß ändert, verletzt
+ * sie nicht. Ändert sich die Fläche selbst (Wand wird länger), bleiben die Punkte stehen; ein Maß,
+ * das dann nicht mehr stimmt, zeigt die Oberfläche an (`massIstwert` in aussparung.ts).
+ */
+export type AussparungMass =
+  | { id: string; art: "laenge"; kante: number; wert_cm: number }
+  | { id: string; art: "abstand"; ecke: number; rand: FlaechenRand; wert_cm: number };
+
+/**
+ * Bedingung an die Form einer Aussparung (wie die Bedingungen des Grundrisses, nur mit Kanten-
+ * nummern statt Element-ids): Kante `kante` liegt waagrecht/senkrecht bzw. rechtwinklig/parallel
+ * zur Kante `zu`.
+ */
+export type AussparungBedingung =
+  | { art: "waagrecht" | "senkrecht"; kante: number }
+  | { art: "rechtwinklig" | "parallel"; kante: number; zu: number };
+
+/**
+ * Aussparung, die der Nutzer in eine Fläche gezeichnet hat (Kamin, Schacht, Nische ...).
+ *
+ * Die Form ist ein beliebiges einfaches Vieleck (`punkte`, mindestens 3 Ecken, ohne wiederholten
+ * Schlusspunkt, Umlaufsinn beliebig). Eine rechteckige Aussparung ist ein Vieleck mit vier Ecken;
+ * ältere Daten (nur `id`, `name`, `punkte`) gelten unverändert. `masse` und `bedingungen` sind
+ * freiwillig und ändern die Rechnung nicht.
+ */
 export interface AussparungData {
   id: string;
   name: string;
   /** Vieleck in Flächenkoordinaten (siehe flaechen.ts, Abschnitt Koordinaten). */
   punkte: Punkt[];
+  /** Feste Maße (Kantenlängen, Abstände zum Flächenrand). */
+  masse?: AussparungMass[];
+  /** Formbedingungen (waagrecht, senkrecht, rechtwinklig, parallel). */
+  bedingungen?: AussparungBedingung[];
 }
 
 /**

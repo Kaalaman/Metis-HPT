@@ -44,13 +44,16 @@
  */
 
 import type { AussparungData, Deckenprofil, FlaecheData, RaumDatenData } from "./model.ts";
+import { aussparungPunkte } from "./aussparung.ts";
 import type { Punkt } from "./poly.ts";
 import {
   EPS,
   abstand,
   bereinige,
   flaeche,
+  flaecheGeradeUngerade,
   flaecheSigniert,
+  istEinfach,
   rahmen,
   runde,
   teileInStreifen,
@@ -126,9 +129,13 @@ export interface Aussparung {
   quelle: "oeffnung" | "nutzer";
   /** Nur bei quelle "oeffnung". */
   oeffnungArt?: "tuer" | "fenster";
-  /** Vieleck in Flächenkoordinaten. Öffnungen sind bereits auf die Wandfläche begrenzt. */
+  /**
+   * Vieleck in Flächenkoordinaten. Öffnungen sind bereits auf die Wandfläche begrenzt.
+   * Aussparungen des Nutzers stehen hier, wie sie gezeichnet sind: Sie dürfen über die Fläche
+   * hinausragen und sich überlappen; `flaecheNetto_m2` und die Verlegepläne rechnen damit richtig.
+   */
   punkte: Punkt[];
-  /** Flächeninhalt dieses Vielecks für sich (ohne Abgleich mit anderen Aussparungen). */
+  /** Flächeninhalt dieses Vielecks für sich (ohne Abgleich mit anderen Aussparungen und ohne Beschnitt auf die Fläche). */
   flaeche_m2: number;
 }
 
@@ -287,16 +294,20 @@ function deckeVon(e: RaumEingang): Decke {
   return { profil, lage, abschnitte, hoeheBei, hoeheAn: (p) => hoeheBei(abstandVon(p)), abstandVon };
 }
 
+/**
+ * Aussparungen des Nutzers: beliebige Vielecke (ein Rechteck ist ein Vieleck mit vier Ecken).
+ * Einträge ohne gültiges Vieleck (weniger als 3 Ecken, ungültige Koordinaten) entfallen. Bei einem
+ * sich selbst überschneidenden Vieleck zählt die tatsächlich bedeckte Fläche (gerade-ungerade),
+ * so wie sie auch in die Nettofläche eingeht.
+ */
 function nutzerAussparungen(liste: readonly AussparungData[] | undefined): Aussparung[] {
-  return (liste ?? [])
-    .filter((a) => Array.isArray(a.punkte) && a.punkte.length >= 3)
-    .map((a) => ({
-      id: a.id,
-      name: a.name,
-      quelle: "nutzer" as const,
-      punkte: a.punkte.map((p) => ({ x: p.x, y: p.y })),
-      flaeche_m2: flaeche(a.punkte) * M2,
-    }));
+  const aus: Aussparung[] = [];
+  for (const a of liste ?? []) {
+    const punkte = aussparungPunkte(a);
+    if (punkte.length < 3) continue;
+    aus.push({ id: a.id, name: a.name, quelle: "nutzer", punkte, flaeche_m2: (istEinfach(punkte) ? flaeche(punkte) : flaecheGeradeUngerade(punkte)) * M2 });
+  }
+  return aus;
 }
 
 function gemeinsam(

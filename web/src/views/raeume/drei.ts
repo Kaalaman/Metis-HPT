@@ -27,6 +27,7 @@ import { flaecheZuPlan } from "../../../../shared/raum/flaechen.ts";
 import { hoeheAnPunkt } from "../../../../shared/raum/profil.ts";
 import type { Flaeche3, Linie3, Marke3, Szene, V3 } from "../../drei/typen.ts";
 import type { FlaecheInfo, RaumInfo } from "../../modell/raumdaten.ts";
+import { lochStuecke } from "./zeichenlogik.ts";
 
 type Pkt = { x: number; y: number };
 
@@ -114,7 +115,9 @@ export function flaecheImRaum(raum: RaumInfo, f: FlaecheInfo): { punkte: V3[]; l
     };
   }
   if (punkte.length < 3) return null;
-  const loecher = f.aussparungenInfo.filter((a) => a.punkte.length >= 3).map((a) => a.punkte.map(zu));
+  // Aussparungen dürfen über die Fläche hinausragen und sich überlappen: für das Bild auf die Fläche
+  // beschneiden und entflechten (sonst unverändert), siehe `lochStuecke`.
+  const loecher = lochStuecke(f.polygon, f.aussparungenInfo.map((a) => a.punkte)).map((l) => l.map(zu));
   return { punkte, loecher };
 }
 
