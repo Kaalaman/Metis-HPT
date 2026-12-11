@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.37.0",
+    "datum": "2026-12-11",
+    "eintraege": [
+      {
+        "titel": "Ausbau: Wandansicht",
+        "beschreibung": "Im Grundriss-Modus „Ausbau“ zeigt der Knopf „Wandansicht“ eine Raumwand von vorn, wie im Reiter „Räume“: Raum und Wand oben wählen oder mit ◀ ▶ weiterblättern; ist ein Element gewählt, öffnet sich die Wand, an der es steht. Gezeigt werden die Elemente des Ausbaus als Umriss – kräftig, was an oder in die Wand reicht, dünn, was davor steht (bis 1,2 m), gestrichelt, was hinter der Oberfläche im Aufbau liegt (bis 60 cm). Klick wählt aus, Rechtsklick öffnet das Menü, Entf löscht.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/grundriss"
+      },
+      {
+        "titel": "Wandansicht: in der Höhe setzen",
+        "beschreibung": "Mit gewählter Vorlage setzt ein Klick in die Wand das Element mit der Rückseite an die Wand, die Mitte seiner Ansicht an der Klickstelle; eine Nische geht in die Wand. Liegt die Unter- oder Oberkante nahe am Boden bzw. an der Decke, rückt sie dorthin. Balken, Träger, Rohre und Kanäle mit zwei Klicks entlang der Wand, waagrecht auf der mittleren Höhe. Die Vorschau nennt Unter- und Oberkante.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/grundriss"
+      }
+    ]
+  },
+  {
     "version": "0.36.0",
     "datum": "2026-12-11",
     "eintraege": [

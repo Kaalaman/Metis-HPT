@@ -26,6 +26,7 @@ import {
 } from "./daten.ts";
 import { ausbauAllesZeigen } from "./mitte.tsx";
 import { VorlagenWahl } from "./vorlagenwahl.tsx";
+import { wandAllesZeigen, wandAn } from "./wand-daten.ts";
 
 const HINWEIS_SETZEN = "Klick setzt die Vorlage ab, R dreht um 90°, Esc beendet. Alt setzt den Fang aus.";
 const HINWEIS_ACHSE = "Zwei Klicks: Anfang und Ende des Bauteils (Länge aus der Achse, Querschnitt aus der Vorlage). Esc bricht ab.";
@@ -69,8 +70,8 @@ export function AusbauLinks() {
               <Knopf klein art={w.art === "auswahl" ? "pri" : undefined} onClick={() => setzeWerkzeug({ art: "auswahl" })} title="Auswählen (Esc)">
                 Auswahl
               </Knopf>
-              {drei ? null : (
-                <Knopf klein onClick={ausbauAllesZeigen}>
+              {drei && !wandAn.value ? null : (
+                <Knopf klein onClick={wandAn.value ? wandAllesZeigen : ausbauAllesZeigen}>
                   Alles zeigen
                 </Knopf>
               )}
@@ -83,7 +84,13 @@ export function AusbauLinks() {
               platzhalter="Esstisch, Bett, Balken …"
             />
             <Klein>
-              {drei
+              {wandAn.value
+                ? w.art === "auswahl"
+                  ? "Wandansicht: Vorlage wählen und in die Wand klicken – der Klick gibt Stelle und Höhe der Mitte; nahe am Boden oder an der Decke rückt es dorthin. Ohne Vorlage wählt ein Klick aus."
+                  : w.art === "achse"
+                    ? "Wandansicht: Anfang und Ende entlang der Wand klicken (Höhe = Mitte der beiden Klicks)."
+                    : "Wandansicht: Klick setzt mit der Rückseite an die Wand (Nische in die Wand)."
+                : drei
                 ? w.art === "auswahl"
                   ? "In 3D: Vorlage wählen und auf Boden, Wand oder Decke klicken. Ohne Vorlage wählt ein Klick ein Element aus."
                   : "Klick auf Boden, Wand oder Decke setzt; Hinweis unter der Ansicht."

@@ -1021,5 +1021,14 @@
     "beschreibung": "Ein Stück einer Rohr- oder Kanalkette wird waagrecht auf die mittlere Höhe seiner beiden Punkte gelegt; geht es vom Boden an die Wand, schwebt es dazwischen. Senkrechte Stücke werden übergangen (mit Hinweis), schräge gibt es nicht. In 3D gibt es keinen Fang auf Wandecken oder andere Elemente und keine Vorschau des Körpers vor dem Klick; genaue Lage danach rechts oder in 2D einstellen. Zielflächen sind die Flächen der Räume: außerhalb erkannter Räume kann in 3D nicht gesetzt werden.",
     "link": "#/p/{projekt}/s/{stand}/grundriss",
     "seit_version": "0.36.0"
+  },
+  {
+    "id": "ausbau-wandansicht-grenzen",
+    "titel": "Wandansicht: Darstellungsgrenzen und was fehlt",
+    "art": "einschraenkung",
+    "bereich": "Grundriss – Ausbau",
+    "beschreibung": "Gezeigt wird je Element das Rechteck seiner Hülle (gedrehte Elemente als umschließendes Rechteck, keine Teile der Form). Elemente davor nur bis 1,2 m vor der Wand, dahinter bis 60 cm tief – beides Darstellungswahl ohne fachlichen Hintergrund. Verschieben durch Ziehen gibt es in der Wandansicht nicht (Lage rechts oder in der Draufsicht ändern). Fang nur an Boden und Decke (10 Bildpunkte), nicht an Öffnungen oder anderen Elementen. Bei Dachschrägen wird die Decke am Grundrisspunkt genommen.",
+    "link": "#/p/{projekt}/s/{stand}/grundriss",
+    "seit_version": "0.37.0"
   }
 ]

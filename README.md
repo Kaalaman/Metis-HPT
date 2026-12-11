@@ -81,6 +81,8 @@ Nach den ersten Tests ergänzt:
   Setzen auch direkt in 3D (`ausbau/drei-setzen.ts`): Klick auf Boden, Wand oder Decke, Einrichtung mit der
   Rückseite an die Wand, Stützen Boden bis Decke, Balken mit Oberkante an der Decke, Rohre/Kanäle als Kette; die
   Zielflächen teilen sich Installation und Ausbau (`web/src/drei/ziele.ts`, Decken nur von unten anklickbar).
+  Wandansicht: eine Raumwand von vorn mit den Elementen davor, darin und dahinter; Setzen in der Höhe (Nische,
+  Oberschrank, Balken, Kanal) mit Fang an Boden und Decke (Umrechnung Wand ↔ Raum in `ausbau/wand.ts`).
 - Räume: Aussparungen als beliebiges Vieleck (`shared/raum/aussparung.ts`, `skizze.ts`): zeichnen mit Fang und
   Längeneingabe, Ecken ziehen, einfügen und löschen, feste Maße.
 - Räume: „Fläche bearbeiten“ – Umriss nachmessen (Ecken, Kantenlängen, Diagonalen) und Aussparungen in einem

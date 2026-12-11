@@ -16,13 +16,15 @@ import { boxAus } from "../kamera.ts";
 import { MERK_3D } from "../mitte.tsx";
 import { grundrissSzene } from "../szene.ts";
 import { Fest, tipptInFeld, Zeichenflaeche, zeigeAlles, type ZeigerInfo } from "../Zeichenflaeche.tsx";
-import { ansicht, anzeige, ausbauImGeschoss, befunde, drehe, melde, rueckgaengig, verlaufInfo, wiederholen, wz } from "./daten.ts";
+import { ansicht, anzeige, auswahlAusbau, ausbauImGeschoss, befunde, drehe, melde, rueckgaengig, verlaufInfo, wiederholen, wz } from "./daten.ts";
 import { baueAusbauSzene } from "./drei.ts";
 import { beende3D, brich3DAb, hinweis3D, kette3D, klick3D, nimm3DZurueck, setztIn3D, ziele3D } from "./drei-daten.ts";
 import { kettenVorschau, zielFlaechen } from "../../../drei/ziele.ts";
 import { oeffneAusbauMenue } from "./kontext.ts";
 import { teilUmriss } from "./koerper.ts";
 import { ModusUmschalter } from "./umschalter.tsx";
+import { WandAnsicht, wandEsc } from "./wand.tsx";
+import { aktuelleWand, setzeWandAn, wandAn, wandBei } from "./wand-daten.ts";
 import { zugZiel } from "./werkzeug.ts";
 
 const FANG_PX = 10;
@@ -88,6 +90,19 @@ function zeigerBewegt(z: ZeigerInfo): void {
 
 function taste(ev: KeyboardEvent): void {
   if (tipptInFeld()) return;
+  if (wandAn.peek()) {
+    const strg = ev.ctrlKey || ev.metaKey;
+    const k = ev.key.toLowerCase();
+    if (strg && (k === "z" || k === "y")) {
+      ev.preventDefault();
+      if (k === "y" || ev.shiftKey) wiederholen();
+      else rueckgaengig();
+    } else if (!strg && !ev.altKey) {
+      if (ev.key === "Escape") wandEsc();
+      else if (ev.key === "Delete") melde({ art: "entf", auswahl: auswahl.peek() });
+    }
+    return;
+  }
   if (ist3D(MERK_3D)) {
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const setzt = wz.peek().werkzeug.art !== "auswahl";
@@ -210,10 +225,11 @@ function Vorschau() {
 
 function Kopf(p: { drei: boolean }) {
   const v = verlaufInfo();
+  const wand = wandAn.value;
   return (
     <>
       <ModusUmschalter />
-      {p.drei ? null : (
+      {p.drei && !wand ? null : (
         <>
           <Knopf klein disabled={v.undo === null} onClick={rueckgaengig} title={v.undo === null ? "Nichts rückgängig zu machen (Strg+Z)" : `Rückgängig: ${v.undo} (Strg+Z)`}>
             ↶ {v.undo || "Rückgängig"}
@@ -223,7 +239,21 @@ function Kopf(p: { drei: boolean }) {
           </Knopf>
         </>
       )}
-      <Umschalter3D merkKey={MERK_3D} />
+      <Knopf
+        klein
+        art={wand ? "pri" : undefined}
+        onClick={() => {
+          if (!wand) {
+            const e = auswahlAusbau.peek()[0];
+            if (e) wandBei(e.data);
+          }
+          setzeWandAn(!wand);
+        }}
+        title={wand ? "Zurück zu Draufsicht bzw. 3D" : "Eine Raumwand von vorn zeigen und in der Höhe setzen (Nische, Balken, Kanal, Oberschrank)"}
+      >
+        Wandansicht
+      </Knopf>
+      {wand ? null : <Umschalter3D merkKey={MERK_3D} />}
     </>
   );
 }
@@ -293,6 +323,14 @@ export function AusbauMitte() {
           <p>In diesem Speicherstand gibt es noch kein Geschoss.</p>
           <Klein>Lege im Rohbau ein Geschoss an und zeichne die Wände; danach richtest du es hier ein.</Klein>
         </Sec>
+      </Karte>
+    );
+  }
+  if (wandAn.value) {
+    const wand = aktuelleWand.value;
+    return (
+      <Karte pfad={["Grundriss", geschossName(g), "Ausbau", wand ? `${wand.raum.name} – ${wand.f.name}` : "Wandansicht"]} rechts={<Kopf drei={drei} />}>
+        <WandAnsicht />
       </Karte>
     );
   }
