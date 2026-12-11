@@ -12,7 +12,8 @@
  *     Flächen, ohne Tiefenschreiben, etwas nach vorn gerückt; über den durchscheinenden Flächen.
  *  6. Linien der Szene (und Lote der Marken).
  * Kanten und Linien sind Bänder in Bildschirmbreite (je Strecke ein Viereck, im Vertex-Shader
- * aufgezogen), mit Tiefentest gegen die deckenden Flächen und kleinem Tiefenversatz.
+ * aufgezogen), mit Tiefentest gegen die deckenden Flächen und kleinem Tiefenversatz (wenige
+ * Bildpunkte, in Augenabstand umgerechnet).
  * Marken und Beschriftungen zeichnet Ansicht3D als Überlagerung.
  *
  * Orte gehen bezogen auf die Mitte der Szene an die Grafikkarte (32-Bit-Zahlen bleiben so genau).
@@ -64,6 +65,7 @@ uniform mat4 u_mvp;
 uniform vec2 u_bild;
 uniform float u_nah;
 uniform float u_zA;
+uniform float u_zB;
 uniform float u_f;
 varying vec4 v_farbe;
 varying vec3 v_lin;
@@ -93,8 +95,12 @@ void main() {
   vec4 p = anfang ? pa : pb;
   float entlang = anfang ? -ueber : lang + ueber;
   p.xy += (n * quer + r * (anfang ? -ueber : ueber)) / halb * p.w;
-  // Tiefenversatz zur Kamera hin (cm, wächst leicht mit der Entfernung)
-  p.z -= u_zA * a_art.z * (1.0 + p.w * 0.001);
+  // Tiefenversatz zur Kamera hin: a_art.z in Bildpunkten (Größe eines Bildpunkts in der Tiefe w
+  // ist w / u_f cm). Die Tiefe wird als Augenabstand w - rueck neu projiziert, x und y bleiben:
+  // z / w = A + B / (w - rueck). (Früher wurde z im Clip-Raum verschoben – das waren je nach
+  // Abstand 20 cm und mehr, verdeckte Kanten schienen an Ecken ein Stück durch.)
+  float rueck = a_art.z * 2.5 * p.w / u_f;
+  p.z = p.w * (u_zA + u_zB / max(p.w - rueck, u_nah * 0.5));
   // Strichelung: Versatz aus dem Weg entlang des Linienzugs
   float versatz = a_art.y >= 0.0 ? a_art.y * u_f / pa.w : 0.0;
   // Mit w multipliziert und im Fragment wieder geteilt: so wird im Bild gleichmäßig interpoliert.
@@ -216,7 +222,7 @@ export class GlBild {
     const gl = this.gl;
     if (gl.isContextLost()) throw new Error("WebGL-Kontext verloren");
     this.flaeche = this.programm(VS_FLAECHE, FS_FLAECHE, ["a_ort", "a_normale", "a_farbe"], ["u_mvp", "u_auge", "u_licht", "u_dunkel"]);
-    this.linie = this.programm(VS_LINIE, FS_LINIE, ["a_a", "a_b", "a_ecke", "a_farbe", "a_art"], ["u_mvp", "u_bild", "u_nah", "u_zA", "u_f", "u_dpr"]);
+    this.linie = this.programm(VS_LINIE, FS_LINIE, ["a_a", "a_b", "a_ecke", "a_farbe", "a_art"], ["u_mvp", "u_bild", "u_nah", "u_zA", "u_zB", "u_f", "u_dpr"]);
     this.flPuffer = gl.createBuffer();
     this.liPuffer = gl.createBuffer();
     this.ixPuffer = gl.createBuffer();
@@ -509,6 +515,7 @@ export class GlBild {
       gl.uniform2f(p.uniform.u_bild!, s.b, s.h);
       gl.uniform1f(p.uniform.u_nah!, nah);
       gl.uniform1f(p.uniform.u_zA!, A);
+      gl.uniform1f(p.uniform.u_zB!, B);
       gl.uniform1f(p.uniform.u_f!, s.f);
       gl.uniform1f(p.uniform.u_dpr!, bp / Math.max(1, s.b));
       gl.drawArrays(gl.TRIANGLES, teil.ab, teil.anzahl);

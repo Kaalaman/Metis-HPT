@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.33.1",
+    "datum": "2026-12-11",
+    "eintraege": [
+      {
+        "titel": "3D: verdeckte Kanten scheinen nicht mehr an Ecken durch",
+        "beschreibung": "In allen 3D-Ansichten (Grundriss, Räume, Installation) waren an Ecken von Möbeln und Wänden kurze Stücke verdeckter Kanten zu sehen. Ursache: Der kleine Versatz, mit dem Kanten und Linien zur Kamera hin gerückt werden, wirkte je nach Abstand wie 20 cm und mehr statt wie wenige Millimeter. Er ist jetzt in Bildpunkten bemessen (etwa 1 Bildpunkt für Kanten, 3 für Linien).",
+        "art": "behoben",
+        "link": "#/p/{projekt}/s/{stand}/grundriss"
+      }
+    ]
+  },
+  {
     "version": "0.33.0",
     "datum": "2026-12-10",
     "eintraege": [
