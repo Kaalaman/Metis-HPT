@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { schichtenImBereich } from "../../../../shared/raum/bauteil-schnitt.ts";
 import { newId } from "../../../../shared/id.ts";
 import { aufbauKennzahlen } from "../../../../shared/library.ts";
 import { VERBAENDE, VERBAND_NAME, type Verband } from "../../../../shared/verlegeplan/model.ts";
@@ -533,6 +534,52 @@ function AussparungBearbeiten(p: { f: FlaecheInfo; a: AussparungData }) {
   );
 }
 
+/** Zweite Zeile einer Aussparung, die nicht vom Nutzer gezeichnet ist. */
+function aussparungHerkunft(x: FlaecheInfo["aussparungenInfo"][number]): string {
+  if (x.quelle === "oeffnung") return "aus dem Grundriss";
+  if (x.quelle === "insel") return "Insel im Raum";
+  const art = x.negativ ? "Nische aus dem Ausbau" : "aus Bauteil im Ausbau";
+  return x.tiefe ? `${art} · reicht ${laengeText(x.tiefe.bis_cm)} in den Aufbau` : art;
+}
+
+/** Bauteile, die ganz hinter der Oberfläche liegen: welche Schichten sie berühren. */
+function BauteileImAufbau(p: { f: FlaecheInfo }) {
+  const liste = p.f.bauteileImAufbau ?? [];
+  const a = aufbau.value;
+  if (liste.length === 0) return null;
+  const gesamt_cm = a ? a.schichten.reduce((s, x) => s + Math.max(0, x.dicke_mm), 0) / 10 : null;
+  // Ohne Aufbau nur, was nahe an der Oberfläche liegt; mit Aufbau, was in ihm liegt.
+  const sichtbar = liste.filter((b) => b.tiefe.von_cm < (gesamt_cm ?? 0) - 1e-6 || (gesamt_cm == null && b.tiefe.von_cm < 1e-6));
+  if (sichtbar.length === 0) return null;
+  return (
+    <>
+      <h3 class="rm-h">Bauteile im Aufbau</h3>
+      <Klein>Liegen ganz hinter der Oberfläche: Die Fläche bleibt ganz, der Aufbau ist dort unterbrochen (Mengen nicht abgezogen).</Klein>
+      {sichtbar.map((b) => {
+        let schichtText: string;
+        if (!a) schichtText = "Kein Aufbau gewählt";
+        else if (p.f.art === "decke") schichtText = "Schichtfolge der Decke nicht festgelegt";
+        else {
+          const s = schichtenImBereich(
+            a.schichten.map((x) => x.dicke_mm),
+            b.tiefe,
+          );
+          const namen = s.schichten.map((i) => materialVon(a.schichten[i]!.materialId)?.name ?? `Schicht ${i + 1}`);
+          schichtText = (namen.length ? namen.join(", ") : "keine Schicht") + (s.dahinter ? " und dahinter" : "");
+        }
+        return (
+          <div key={b.id} class="rm-aus-zeile">
+            <span class="t">
+              {b.name}
+              <span class="cap rm-unter">{`${laengeText(b.tiefe.von_cm)} bis ${laengeText(b.tiefe.bis_cm)} hinter der Oberfläche · ${schichtText}`}</span>
+            </span>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
   const { r, f } = p;
   const d = f.detail;
@@ -696,7 +743,7 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
           ) : (
             <span class="t">
               {x.name}
-              <span class="cap rm-unter">{x.quelle === "oeffnung" ? "aus dem Grundriss" : "Insel im Raum"}</span>
+              <span class="cap rm-unter">{aussparungHerkunft(x)}</span>
             </span>
           )}
           <span class="n">{z(x.flaeche_m2, 2, "m²")}</span>
@@ -707,6 +754,7 @@ function FlaecheEigenschaften(p: { r: RaumInfo; f: FlaecheInfo }) {
           ) : null}
         </div>
       ))}
+      <BauteileImAufbau f={f} />
       {auswahlIds.value.length > 1 ? (
         <>
           <Hinweis>{`${auswahlIds.value.length} Teile gewählt (Umschalt+Klick nimmt weitere dazu oder heraus). In einer davon ziehen verschiebt alle.`}</Hinweis>

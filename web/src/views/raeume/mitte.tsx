@@ -509,7 +509,7 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
           {f.aussparungenInfo.map((a) => (
             <polygon
               key={a.id}
-              class={"rm-aus" + (a.quelle === "nutzer" ? " nutzer" : "") + (edit && a.quelle === "nutzer" ? " greifbar" : "") + (edit && gewaehlte.has(a.id) ? " on" : "")}
+              class={"rm-aus" + (a.quelle === "nutzer" ? " nutzer" : "") + (a.quelle === "bauteil" ? " bauteil" : "") + (edit && a.quelle === "nutzer" ? " greifbar" : "") + (edit && gewaehlte.has(a.id) ? " on" : "")}
               data-aus={edit && a.quelle === "nutzer" ? a.id : undefined}
               points={punkteText(edit && a.quelle === "nutzer" ? anzeigePunkte(a.id, a.punkte) : a.punkte)}
             >

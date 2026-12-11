@@ -40,6 +40,7 @@ button.layer.rm-layer:hover{border-color:var(--ink)}
 .rm-aus{fill:var(--faint);stroke:var(--muted);stroke-width:1;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;pointer-events:none}
 svg:not(.rm-klick) .rm-aus{pointer-events:auto}
 .rm-aus.nutzer{stroke:var(--ink)}
+.rm-aus.bauteil{fill:color-mix(in srgb,var(--muted) 30%,transparent);stroke:var(--ink);stroke-dasharray:none}
 .rm-st{fill:var(--surface);stroke:var(--muted);stroke-width:.8;vector-effect:non-scaling-stroke}
 .rm-st.cut{fill:var(--accent-soft)}
 .rm-st.klein{stroke:var(--g-fb);stroke-width:2;fill:color-mix(in srgb,var(--g-fb) 18%,var(--surface))}

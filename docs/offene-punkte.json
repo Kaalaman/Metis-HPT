@@ -969,15 +969,6 @@
     "seit_version": "0.34.0"
   },
   {
-    "id": "ausbau-bauteil-aussparung-offen",
-    "titel": "Bauteile sparen noch nichts aus",
-    "art": "offen",
-    "bereich": "Grundriss",
-    "beschreibung": "Balken, Stützen, Rohre, Kanäle und Nischen im Ausbau werden gezeigt, schneiden aber noch keine Aussparungen in Flächen; Aufmaß, Verlegeplan und Mengen berücksichtigen sie noch nicht (geplant für 0.35.0). Bis dahin Aussparungen in „Räume“ von Hand zeichnen.",
-    "link": "#/p/{projekt}/s/{stand}/grundriss",
-    "seit_version": "0.34.0"
-  },
-  {
     "id": "ausbau-ohne-hoehe",
     "titel": "Vorlagen ohne Höhe: 75 cm Darstellungshöhe",
     "art": "einschraenkung",
@@ -985,5 +976,32 @@
     "beschreibung": "Hat eine Vorlage keine Höhe oder ein übernommenes altes Möbel keine, wird im Ausbau mit 75 cm gerechnet und gezeigt (Darstellungsannahme). Höhe rechts am Element eintragen.",
     "link": "#/p/{projekt}/s/{stand}/grundriss",
     "seit_version": "0.34.0"
+  },
+  {
+    "id": "bauteil-schnitt-regel",
+    "titel": "Annahme prüfen: Wann ein Bauteil ausspart",
+    "art": "pruefen",
+    "bereich": "Räume",
+    "beschreibung": "Ein Bauteil spart aus, wenn es die fertige Oberfläche berührt oder durchdringt und dabei in den Raum ragt (Toleranz 0,5 cm, Annahme). Damit sparen auch eine Stütze auf dem fertigen Boden und ein Balken bündig unter der Decke aus – angenommen, dass dort kein Belag liegt. Liegt ein Bauteil ganz hinter der Oberfläche, bleibt die Fläche ganz. Das weicht vom ersten Plan ab („nur Berühren schneidet nicht“). Schnittflächen unter 1 cm² entfallen. Am Bestand bzw. mit der Ausführung abgleichen.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.35.0"
+  },
+  {
+    "id": "bauteil-schnitt-grenzen",
+    "titel": "Bauteil-Aussparungen: vereinfachte Form",
+    "art": "einschraenkung",
+    "bereich": "Räume",
+    "beschreibung": "Bauteile zählen mit ihrem Hüllkörper: ein I-Träger als Rechteck über die Flanschbreite, liegende Rohre als Rechteck. Nur stehende runde Formen (ein senkrechter Zylinder) zählen mit dem Kreis (24 Ecken, etwas kleiner als der Kreis). In Wänden entsteht immer ein Rechteck über die Schnittbreite, auch bei schräg laufenden Bauteilen. Die Höhe des Bauteils wird beim Setzen festgelegt; ändert sich danach die Raumhöhe, folgt sie nicht.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.35.0"
+  },
+  {
+    "id": "bauteil-schnitt-offen",
+    "titel": "Offen: Leibungen und Schichtabzüge um Bauteile",
+    "art": "offen",
+    "bereich": "Mengen",
+    "beschreibung": "Leibungsflächen um Balken, Stützen und Nischen (Seiten und Rückwand einer Nische) werden nicht als Fläche gerechnet. Liegt ein Bauteil im Aufbau oder reicht hinein, werden die Mengen der Schichten (z. B. weniger Dämmung) nicht verringert; nur die Oberfläche wird ausgespart. Die Schichtzuordnung nimmt an, dass bei Wand und Boden die letzte Schicht am Raum liegt.",
+    "link": "#/p/{projekt}/s/{stand}/raum",
+    "seit_version": "0.35.0"
   }
 ]

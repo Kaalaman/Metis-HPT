@@ -34,6 +34,11 @@
  *    dessen Höhen. Fehlt die Höhe ganz, wird NICHTS angenommen: Wandflächen entfallen,
  *    Rauminhalt und Wandsummen sind null, der Grund steht in `hinweise`.
  *  - Öffnung ohne Höhe: wird nicht abgezogen und gemeldet.
+ *  - BAUTEILE des Ausbaus (Element `ausbau`, Klasse Bauteil: Balken, Stützen, Rohre, Kanäle,
+ *    Nischen) sparen Boden, Wände und Decken aus, wo sie die fertige Oberfläche erreichen
+ *    (shared/raum/bauteil-schnitt.ts); abgeleitet, nie gespeichert, `quelle: "bauteil"`, id
+ *    "bauteil:<ausbauId>". Liegt ein Bauteil ganz hinter der Oberfläche, bleibt die Fläche ganz;
+ *    es steht in `FlaecheInfo.bauteileImAufbau`. Einrichtung spart nie aus.
  *  - Insel im Raum (frei stehende Wandgruppe): bei Boden und Decke als Aussparung
  *    abgezogen; Rauminhalt und Wandflächen der Insel sind nicht berücksichtigt (Hinweis).
  *  - RAUM-IDENTITÄT: `raumKey` ist die dauerhafte Raum-id (id des Raum-Elements `raum`), nicht
@@ -79,9 +84,11 @@ import { erbeWandflaechen, type WandStand } from "../../../shared/raum/erben.ts"
 import { mitRaumUebernahme, raumIdentitaetOps } from "../../../shared/raum/identitaet.ts";
 import type { Flaeche as RaumFlaeche, KanteEingang, OeffnungEingang, RaumKennwerte } from "../../../shared/raum/flaechen.ts";
 import { planZuFlaeche, raumFlaechen } from "../../../shared/raum/flaechen.ts";
+import { bauteilSchnitte, type BauteilEingang, type BauteilImAufbau, type Tiefe } from "../../../shared/raum/bauteil-schnitt.ts";
+import { AUSBAU, klasseVonArt, leseAusbau } from "../../../shared/ausbau/model.ts";
 import { FLAECHE, RAUM_DATEN, type FlaecheData, type RaumDatenData } from "../../../shared/raum/model.ts";
 import { flaeche as vieleckFlaeche, ueberdeckteFlaeche } from "../../../shared/raum/poly.ts";
-import { ordneProfilpunkte, pruefeDeckenprofil } from "../../../shared/raum/profil.ts";
+import { hoeheAnPunkt, ordneProfilpunkte, pruefeDeckenprofil } from "../../../shared/raum/profil.ts";
 import { abstand, projektionAufStrecke } from "../../../shared/sketch/geometry.ts";
 import { RAUM, type RaumData, type SkizzenElement } from "../../../shared/sketch/model.ts";
 import { ankerFuer, erkenneRaeume, festeId, ordneRaeume } from "../../../shared/sketch/rooms.ts";
@@ -100,12 +107,16 @@ type Pkt = { x: number; y: number };
 // ---------------------------------------------------------------- Vertrag
 
 export interface AussparungInfo {
-  /** Öffnung: id des Öffnungs-Elements; Nutzer: id aus `FlaecheData.aussparungen`; Insel: "insel:<n>". */
+  /** Öffnung: id des Öffnungs-Elements; Nutzer: id aus `FlaecheData.aussparungen`; Insel: "insel:<n>"; Bauteil: "bauteil:<ausbauId>". */
   id: string;
   name: string;
-  quelle: "oeffnung" | "nutzer" | "insel";
+  quelle: "oeffnung" | "nutzer" | "insel" | "bauteil";
   punkte: Pkt[];
   flaeche_m2: number;
+  /** Nur bei Bauteilen: wie weit es hinter die Oberfläche reicht (null = nur bis zur Oberfläche). */
+  tiefe?: Tiefe | null;
+  /** Nur bei Bauteilen: Nische (in die Fläche hinein). */
+  negativ?: boolean;
 }
 
 export interface FlaecheInfo {
@@ -139,6 +150,8 @@ export interface FlaecheInfo {
    * "wand" = eigene Wandhöhe, "deckenprofil" = Dachschräge, "raum" = Raumhöhe, "geschoss" = Geschosshöhe.
    */
   hoeheHerkunft?: HoeheHerkunft;
+  /** Ergänzung: Bauteile des Ausbaus ganz hinter der Oberfläche (Fläche bleibt ganz), mit Tiefenbereich. */
+  bauteileImAufbau?: BauteilImAufbau[];
 }
 
 export type HoeheHerkunft = "wand" | "deckenprofil" | "raum" | "geschoss";
@@ -356,6 +369,7 @@ export function berechneRaumStand(roh: readonly ElementEingang[], geschosse?: re
       .map((z) => z.raum.schluessel)
       .sort();
     const imGeschoss: RaumInfo[] = [];
+    const bauteile = bauteileImGeschoss(elemente, g.id);
 
     for (const z of zuordnung.raeume) {
       const r = z.raum;
@@ -433,6 +447,13 @@ export function berechneRaumStand(roh: readonly ElementEingang[], geschosse?: re
         })),
       });
 
+      const ausBauteilen = bauteile.length > 0 && hoeheBekannt
+        ? bauteilSchnitte(rf, (p) => hoeheAnPunkt(profil, hoehe ?? 0, p, polygon), bauteile)
+        : bauteile.length > 0
+          ? bauteilSchnitte(rf, () => null, bauteile)
+          : null;
+      let wandNettoAenderung = 0;
+
       if (r.loecher.length > 0) {
         hinweise.push("Insel im Raum: bei Boden und Decke abgezogen; Rauminhalt und Wandflächen der Insel sind nicht berücksichtigt.");
       }
@@ -458,14 +479,25 @@ export function berechneRaumStand(roh: readonly ElementEingang[], geschosse?: re
           flaeche_m2: a.flaeche_m2,
         }));
         let netto = f.flaecheNetto_m2;
+        let neuRechnen = false;
         if (f.art !== "wand" && r.loecher.length > 0) {
           r.loecher.forEach((loch, i) => {
             const punkte = loch.map((p) => planZuFlaeche(f.abbildung, p));
             info.push({ id: `insel:${i}`, name: "Insel", quelle: "insel", punkte, flaeche_m2: vieleckFlaeche(punkte) / 1e4 });
           });
-          const abzug = ueberdeckteFlaeche(f.punkte, info.map((a) => a.punkte));
-          netto = Math.max(0, f.flaeche_m2 - abzug / 1e4);
+          neuRechnen = true;
         }
+        for (const b of ausBauteilen?.schnitte.get(f.key) ?? []) {
+          info.push({ id: `bauteil:${b.id}`, name: b.name, quelle: "bauteil", punkte: b.punkte, flaeche_m2: vieleckFlaeche(b.punkte) / 1e4, tiefe: b.tiefe, negativ: b.negativ });
+          neuRechnen = true;
+        }
+        if (neuRechnen) {
+          const abzug = ueberdeckteFlaeche(f.punkte, info.map((a) => a.punkte));
+          const neu = Math.max(0, f.flaeche_m2 - abzug / 1e4);
+          if (f.art === "wand") wandNettoAenderung += neu - netto;
+          netto = neu;
+        }
+        const imAufbau = ausBauteilen?.imAufbau.get(f.key);
         const el = gespeichert.find((x) => x.data.flaecheKey === f.key) ?? null;
         flaechen.push({
           id: `${g.id}|${raumId}|${f.key}`,
@@ -486,6 +518,7 @@ export function berechneRaumStand(roh: readonly ElementEingang[], geschosse?: re
           detail: f,
           neuPruefen: el?.data.neuPruefen === true,
           ...(f.art === "wand" ? { hoeheHerkunft: f.eigeneHoehe_cm != null ? ("wand" as const) : herkunftDecke } : {}),
+          ...(imAufbau ? { bauteileImAufbau: imAufbau } : {}),
         });
       }
 
@@ -508,7 +541,7 @@ export function berechneRaumStand(roh: readonly ElementEingang[], geschosse?: re
           bodenflaeche_m2: rf.bodenGemessen ? k.bodenflaeche_m2 : r.flaeche_m2,
           umfang_cm: k.umfang_cm,
           wandflaeche_m2: wandSumme ? k.wandflaeche_m2 : null,
-          wandflaecheNetto_m2: wandSumme ? k.wandflaecheNetto_m2 : null,
+          wandflaecheNetto_m2: wandSumme ? k.wandflaecheNetto_m2 + wandNettoAenderung : null,
           deckenflaeche_m2: k.deckenflaeche_m2,
           volumen_m3: volumen,
           hoeheMin_cm: hoeheBekannt ? k.hoeheMin_cm : null,
@@ -531,6 +564,17 @@ export function berechneRaumStand(roh: readonly ElementEingang[], geschosse?: re
     out.push(...imGeschoss);
   }
   return { raeume: out, verwaist };
+}
+
+/** Bauteile (Klasse Bauteil) des Ausbaus in einem Geschoss; unlesbare Elemente fallen weg. */
+function bauteileImGeschoss(elemente: readonly ElementEingang[], geschossId: string): BauteilEingang[] {
+  const aus: BauteilEingang[] = [];
+  for (const e of elemente) {
+    if (e.type !== AUSBAU) continue;
+    const el = leseAusbau(e);
+    if (el && el.data.geschossId === geschossId && klasseVonArt(el.data.art) === "bauteil") aus.push({ id: el.id, data: el.data });
+  }
+  return aus;
 }
 
 // ---------------------------------------------------------------- Raum-Element und Raumpflege

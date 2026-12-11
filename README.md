@@ -74,7 +74,9 @@ Nach den ersten Tests ergänzt:
 - Grundriss mit Umschalter „Rohbau | Ausbau“: Im Rohbau Wände, Öffnungen, Maße und Störkonturen; im Ausbau
   (`web/src/views/grundriss/ausbau/`, Element `ausbau` in `shared/ausbau/model.ts`) Einrichtung und Bauteile aus der
   Bibliothek setzen (Kopie mit `vorlageId`; Balken, Rohre, Kanäle mit zwei Klicks), verschieben, drehen. Einrichtung
-  berührt nur die fertige Oberfläche und spart nie aus („Passt nicht“-Liste); Bauteile sparen künftig aus (Stufe 2).
+  berührt nur die fertige Oberfläche und spart nie aus („Passt nicht“-Liste). Bauteile sparen Boden, Wände und
+  Decken aus, wo sie die fertige Oberfläche erreichen (`shared/raum/bauteil-schnitt.ts`, abgeleitet, wirkt auf Netto,
+  Verlegeplan und Mengen); ganz im Aufbau liegende stehen in „Räume“ mit den berührten Schichten.
   Installation und Räume zeigen den Ausbau als Unterlage bzw. in 3D.
 - Räume: Aussparungen als beliebiges Vieleck (`shared/raum/aussparung.ts`, `skizze.ts`): zeichnen mit Fang und
   Längeneingabe, Ecken ziehen, einfügen und löschen, feste Maße.

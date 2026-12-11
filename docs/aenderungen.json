@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.35.0",
+    "datum": "2026-12-11",
+    "eintraege": [
+      {
+        "titel": "Bauteile sparen Flächen aus",
+        "beschreibung": "Balken, Träger, Pfosten, Stützen, Rohre, Kanäle und Nischen aus dem Ausbau sparen Boden, Wände und Decken aus, wo sie die fertige Oberfläche erreichen: eine Stütze auf dem Boden, ein Balken bündig unter der Decke, ein Balken, der in die Wand läuft, eine Nische in der Wand. Die Aussparung wirkt auf Netto-Fläche, Verlegeplan und Mengen und steht in „Räume“ mit „aus Bauteil im Ausbau“ (bei Nischen „Nische aus dem Ausbau“) und der Tiefe, mit der das Bauteil in den Aufbau reicht. Sie wird aus dem Ausbau berechnet und nicht gespeichert: Verschieben oder Löschen des Bauteils ändert sie mit. Runde Stützen zählen mit ihrem Kreis. Bei Dachschrägen zählt nur der Teil, an dem das Bauteil die Schräge erreicht. Einrichtung spart weiterhin nie aus.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      },
+      {
+        "titel": "Räume: Bauteile im Aufbau",
+        "beschreibung": "Liegt ein Bauteil ganz hinter der Oberfläche (etwa ein Rohr in der Installationsebene), bleibt die Fläche ganz. Die Fläche nennt es unter „Bauteile im Aufbau“ mit seinem Tiefenbereich und den Schichten des gewählten Aufbaus, die es berührt (bei Decken ohne Schichtnamen, weil deren Schichtfolge nicht festgelegt ist).",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/raum"
+      }
+    ]
+  },
+  {
     "version": "0.34.0",
     "datum": "2026-12-11",
     "eintraege": [
