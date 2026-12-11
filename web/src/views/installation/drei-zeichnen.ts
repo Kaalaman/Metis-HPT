@@ -22,7 +22,8 @@
  * Leitung gerade; Ecken werden nicht von selbst eingefügt.
  */
 import type { Punkt as Pkt } from "../../../../shared/installation/geo.ts";
-import type { Flaeche3, Linie3, Marke3, V3 } from "../../drei/typen.ts";
+import type { V3 } from "../../drei/typen.ts";
+import { wandNachInnen } from "../../drei/ziele.ts";
 
 /** Schicht, soweit hier gebraucht. */
 export interface SchichtTiefe {
@@ -54,57 +55,12 @@ export function ebenenMeldung(grund: "kein-aufbau" | "keine-ebene" | "decke", fl
   return `${flaeche}: Der Aufbau „${aufbau ?? "?"}“ hat keine Installationsebene. In der Bibliothek beim Aufbau eine Schicht als Installationsebene kennzeichnen.`;
 }
 
-// ---------------------------------------------------------------- Zielflächen
-
-const VOR = "ziel|";
-
-/** id einer Zielfläche in der Szene. */
-export function zielId(raumKey: string, flaecheKey: string): string {
-  return `${VOR}${raumKey}|${flaecheKey}`;
-}
-
-/** Raum und Fläche aus der id einer Zielfläche; null bei anderen ids. */
-export function leseZielId(id: string | null | undefined): { raumKey: string; flaecheKey: string } | null {
-  if (!id || !id.startsWith(VOR)) return null;
-  const rest = id.slice(VOR.length);
-  const i = rest.indexOf("|");
-  if (i < 0) return null;
-  return { raumKey: rest.slice(0, i), flaecheKey: rest.slice(i + 1) };
-}
-
-/** Eine Fläche als Ziel: ihre Lage im Raum (aus `flaecheImRaum`). */
-export interface ZielEingang {
-  raumKey: string;
-  flaecheKey: string;
-  art: "wand" | "boden" | "decke";
-  punkte: V3[];
-  loecher: V3[][];
-}
-
-/** Zielflächen für die Szene: Wände und Böden, kaum sichtbar, aber anklickbar. */
-export function zielFlaechen(ziele: readonly ZielEingang[], farbe: string): Flaeche3[] {
-  return ziele
-    .filter((z) => z.art !== "decke" && z.punkte.length >= 3)
-    .map((z) => {
-      const f: Flaeche3 = { id: zielId(z.raumKey, z.flaecheKey), punkte: z.punkte, fuellung: farbe, deckkraft: 0.12, rand: farbe };
-      if (z.loecher.length) f.loecher = z.loecher;
-      return f;
-    });
-}
+// Zielflächen: gemeinsam mit dem Ausbau in drei/ziele.ts (hier weitergereicht).
+export { kettenVorschau, leseZielId, zielFlaechen, zielId, type ZielEingang } from "../../drei/ziele.ts";
 
 // ---------------------------------------------------------------- Punkt in der Ebene
 
 const r1 = (v: number): number => Math.round(v * 10) / 10;
-
-function imVieleck(p: Pkt, poly: readonly Pkt[]): boolean {
-  let c = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i]!;
-    const b = poly[j]!;
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) c = !c;
-  }
-  return c;
-}
 
 /** Wie die getroffene Fläche liegt: Wand mit ihrer Kante im Grundriss und dem Raumumriss, oder Boden. */
 export type ZielLage = { art: "wand"; a: Pkt; b: Pkt; raum: readonly Pkt[] } | { art: "boden" };
@@ -115,17 +71,9 @@ export type ZielLage = { art: "wand"; a: Pkt; b: Pkt; raum: readonly Pkt[] } | {
  */
 export function punktInEbene(treffer: V3, lage: ZielLage, tiefe_cm: number): V3 {
   if (lage.art === "boden") return { x: r1(treffer.x), y: r1(treffer.y), z: r1(treffer.z - tiefe_cm) };
-  const dx = lage.b.x - lage.a.x;
-  const dy = lage.b.y - lage.a.y;
-  const l = Math.hypot(dx, dy) || 1;
-  let nx = -dy / l;
-  let ny = dx / l;
-  // n zeigt in den Raum, wenn ein Punkt knapp neben der Kantenmitte in dieser Richtung im Raum liegt.
-  const m = { x: (lage.a.x + lage.b.x) / 2 + nx, y: (lage.a.y + lage.b.y) / 2 + ny };
-  if (imVieleck(m, lage.raum)) {
-    nx = -nx;
-    ny = -ny;
-  }
+  const n = wandNachInnen(lage.a, lage.b, lage.raum);
+  const nx = -n.x;
+  const ny = -n.y;
   return { x: r1(treffer.x + nx * tiefe_cm), y: r1(treffer.y + ny * tiefe_cm), z: r1(treffer.z) };
 }
 
@@ -140,11 +88,4 @@ export function haengeAn(kette: readonly V3[], p: V3): V3[] {
 export function leitungAusKette(kette: readonly V3[]): { punkte: Pkt[]; hoehen_cm: number[] } | null {
   if (kette.length < 2) return null;
   return { punkte: kette.map((p) => ({ x: p.x, y: p.y })), hoehen_cm: kette.map((p) => p.z) };
-}
-
-/** Vorschau der Kette in der Szene (stumm, damit sie Klicks nicht abfängt). */
-export function kettenVorschau(kette: readonly V3[], farbe: string): { linien: Linie3[]; marken: Marke3[] } {
-  const linien: Linie3[] = kette.length >= 2 ? [{ punkte: [...kette], farbe, breite_px: 3, gestrichelt: true, stumm: true }] : [];
-  const marken: Marke3[] = kette.map((p) => ({ ort: p, farbe, radius_px: 4, stumm: true }));
-  return { linien, marken };
 }

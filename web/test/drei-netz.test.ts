@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { wahlId, waehle } from "../src/drei/auswahl.ts";
+import { flaechenPunkt, wahlId, waehle } from "../src/drei/auswahl.ts";
 import { ebene, quader, wandflaeche } from "../src/drei/bau.ts";
 import { passeEin } from "../src/drei/kamera.ts";
 import type { Kamera3 } from "../src/drei/kamera.ts";
@@ -125,6 +125,22 @@ test("Auswahl: Schrank vor dem Boden aus jeder Richtung (Tiefe je Bildpunkt, nic
     const frei = projiziere(sicht, { x: 300, y: 600, z: 0 })!;
     assert.equal(wahlId(netz, sicht, frei.x, frei.y), "boden", `Boden bei Azimut ${az}`);
   }
+});
+
+test("Auswahl: Fläche „nur von unten“ (Zielfläche an der Decke) ist von oben durchlässig", () => {
+  const decke = { ...ebene(RAUM, 250, { id: "decke", fuellung: F }), nurVonUnten: true };
+  const s = szene({ flaechen: [decke, ebene(RAUM, 0, { id: "boden", fuellung: F })] });
+  const netz = baueNetz(s);
+  const vonOben = sichtVon(passeEin(netz.box, G, 30, 30), G);
+  const p = projiziere(vonOben, { x: 500, y: 400, z: 0 })!;
+  assert.equal(wahlId(netz, vonOben, p.x, p.y), "boden");
+  assert.equal(flaechenPunkt(netz, vonOben, p.x, p.y)?.id, "boden");
+  // Auge unter der Decke (flache Kamera), Strahl nach oben: trifft die Decke.
+  const k = passeEin(netz.box, G, 30, -30);
+  const vonUnten = sichtVon(k, G);
+  assert.ok(vonUnten.auge.z < 250);
+  const q = projiziere(vonUnten, { x: 500, y: 400, z: 250 })!;
+  assert.equal(flaechenPunkt(netz, vonUnten, q.x, q.y)?.id, "decke");
 });
 
 test("Auswahl: Linien und Marken mit Fangbereich vor der Fläche, verdeckte zählen nicht", () => {

@@ -12,3 +12,4 @@
 .ab-fang{fill:var(--accent)}
 .ab-unterlage{pointer-events:none}
 .gr-modus{margin-right:6px}
+.note.ab-hinweis{margin:0;padding:6px 14px;border-top:1px solid var(--line)}

@@ -1003,5 +1003,23 @@
     "beschreibung": "Leibungsflächen um Balken, Stützen und Nischen (Seiten und Rückwand einer Nische) werden nicht als Fläche gerechnet. Liegt ein Bauteil im Aufbau oder reicht hinein, werden die Mengen der Schichten (z. B. weniger Dämmung) nicht verringert; nur die Oberfläche wird ausgespart. Die Schichtzuordnung nimmt an, dass bei Wand und Boden die letzte Schicht am Raum liegt.",
     "link": "#/p/{projekt}/s/{stand}/raum",
     "seit_version": "0.35.0"
+  },
+  {
+    "id": "ausbau-3d-setzen-regeln",
+    "titel": "Annahmen prüfen: Setzen in 3D",
+    "art": "pruefen",
+    "bereich": "Grundriss – Ausbau",
+    "beschreibung": "Beim Setzen in 3D gilt: An einer Wand bestimmt der Klick nur die Stelle entlang der Wand, die Höhe kommt aus der Vorlage (Oberschrank mit seiner Unterkante); an der Decke hängt Einrichtung mit der Oberkante an der Decke; Pfosten und Stützen reichen immer vom Boden bis zur Decke; Nischen nur an Wänden, Mitte auf Klickhöhe; Rohre und Kanäle liegen an der geklickten Fläche (Boden: auf dem Boden, Wand: Achse auf Klickhöhe, Decke: darunter). Bitte prüfen, ob das so passt.",
+    "link": "#/p/{projekt}/s/{stand}/grundriss",
+    "seit_version": "0.36.0"
+  },
+  {
+    "id": "ausbau-3d-setzen-grenzen",
+    "titel": "Setzen in 3D: nur waagrechte Stücke, kein Fang",
+    "art": "einschraenkung",
+    "bereich": "Grundriss – Ausbau",
+    "beschreibung": "Ein Stück einer Rohr- oder Kanalkette wird waagrecht auf die mittlere Höhe seiner beiden Punkte gelegt; geht es vom Boden an die Wand, schwebt es dazwischen. Senkrechte Stücke werden übergangen (mit Hinweis), schräge gibt es nicht. In 3D gibt es keinen Fang auf Wandecken oder andere Elemente und keine Vorschau des Körpers vor dem Klick; genaue Lage danach rechts oder in 2D einstellen. Zielflächen sind die Flächen der Räume: außerhalb erkannter Räume kann in 3D nicht gesetzt werden.",
+    "link": "#/p/{projekt}/s/{stand}/grundriss",
+    "seit_version": "0.36.0"
   }
 ]

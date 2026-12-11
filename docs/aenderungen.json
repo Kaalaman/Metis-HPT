@@ -1,5 +1,29 @@
 [
   {
+    "version": "0.36.0",
+    "datum": "2026-12-11",
+    "eintraege": [
+      {
+        "titel": "Ausbau: Setzen direkt in 3D",
+        "beschreibung": "Im Grundriss-Modus „Ausbau“ lässt sich in der 3D-Ansicht setzen: Vorlage links wählen, dann auf Boden, Wand oder Decke eines Raums klicken. Einrichtung steht auf dem Boden (R dreht), an einer Wand mit der Rückseite an der Wand, an der Decke hängt sie darunter. Pfosten und Stützen reichen vom Boden bis zur Decke am Punkt, eine Nische geht in die Wand mit ihrer Mitte auf der Klickhöhe. Balken und Träger mit zwei Klicks, die Oberkante an der Decke. Rohre und Kanäle als Kette von Klickpunkten (Doppelklick oder Enter legt an, Rücktaste nimmt den letzten Punkt zurück); sie liegen an der geklickten Fläche, jedes Stück wird ein eigenes, waagrechtes Element. Ohne Vorlage wählt ein Klick wie bisher aus.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/grundriss"
+      },
+      {
+        "titel": "3D: Decken als Ziel nur von unten",
+        "beschreibung": "Die anklickbaren Zielflächen der Räume sind jetzt für Installation und Ausbau dieselben (web/src/drei/ziele.ts). Decken zählen nur bei Blick von unten, damit ein Klick von oben durch die Decke auf Boden und Wände trifft.",
+        "art": "geaendert",
+        "link": "#/p/{projekt}/s/{stand}/grundriss"
+      },
+      {
+        "titel": "Ausbau: Hinweis zu Aussparungen",
+        "beschreibung": "Der Hinweis am Bauteil sagte noch, Aussparungen folgten später; er verweist jetzt auf den Reiter „Räume“.",
+        "art": "behoben",
+        "link": "#/p/{projekt}/s/{stand}/grundriss"
+      }
+    ]
+  },
+  {
     "version": "0.35.0",
     "datum": "2026-12-11",
     "eintraege": [

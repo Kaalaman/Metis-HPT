@@ -78,6 +78,9 @@ Nach den ersten Tests ergänzt:
   Decken aus, wo sie die fertige Oberfläche erreichen (`shared/raum/bauteil-schnitt.ts`, abgeleitet, wirkt auf Netto,
   Verlegeplan und Mengen); ganz im Aufbau liegende stehen in „Räume“ mit den berührten Schichten.
   Installation und Räume zeigen den Ausbau als Unterlage bzw. in 3D.
+  Setzen auch direkt in 3D (`ausbau/drei-setzen.ts`): Klick auf Boden, Wand oder Decke, Einrichtung mit der
+  Rückseite an die Wand, Stützen Boden bis Decke, Balken mit Oberkante an der Decke, Rohre/Kanäle als Kette; die
+  Zielflächen teilen sich Installation und Ausbau (`web/src/drei/ziele.ts`, Decken nur von unten anklickbar).
 - Räume: Aussparungen als beliebiges Vieleck (`shared/raum/aussparung.ts`, `skizze.ts`): zeichnen mit Fang und
   Längeneingabe, Ecken ziehen, einfügen und löschen, feste Maße.
 - Räume: „Fläche bearbeiten“ – Umriss nachmessen (Ecken, Kantenlängen, Diagonalen) und Aussparungen in einem

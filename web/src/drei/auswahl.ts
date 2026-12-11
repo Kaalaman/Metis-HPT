@@ -3,13 +3,18 @@
  *
  * Flächen werden über den Schnitt des Sehstrahls mit ihren Dreiecken gefunden (genau wie sie
  * der Tiefenpuffer zeigt), Linien und Marken über ihren Abstand im Bild; sie zählen nur, wenn
- * keine deckende Fläche davor liegt. Stumme Teile sind für den Zeiger durchlässig.
+ * keine deckende Fläche davor liegt. Stumme Teile sind für den Zeiger durchlässig, Flächen mit
+ * `nurVonUnten` bei Blick von oben.
  */
 import { strahlTreffer, verdeckt } from "./netz.ts";
 import type { Netz } from "./netz.ts";
 import { projiziere, sehstrahl } from "./projektion.ts";
 import type { Sicht } from "./projektion.ts";
 import type { V3 } from "./typen.ts";
+import type { NetzFlaeche } from "./netz.ts";
+
+/** Fläche zählt für den Zeiger bei dieser Blickrichtung. */
+const fuerZeiger = (richtung: V3) => (f: NetzFlaeche): boolean => !f.stumm && !(f.f.nurVonUnten === true && richtung.z <= 0);
 
 export interface Getroffen {
   art: "flaeche" | "linie" | "marke";
@@ -35,7 +40,7 @@ export function waehle(netz: Netz, s: Sicht, x: number, y: number, toleranz = 4)
   // Flächen: Der Sehstrahl hat in Blickrichtung die Länge 1, t ist also die Tiefe. Start an der Nahebene.
   const { richtung } = sehstrahl(s, { x, y });
   const start = { x: s.auge.x + richtung.x * s.nah, y: s.auge.y + richtung.y * s.nah, z: s.auge.z + richtung.z * s.nah };
-  const fl = strahlTreffer(netz, start, richtung, (f) => !f.stumm);
+  const fl = strahlTreffer(netz, start, richtung, fuerZeiger(richtung));
   if (fl) nimm({ art: "flaeche", id: fl.flaeche.id, tiefe: fl.t + s.nah });
 
   for (const st of netz.strecken) {
@@ -83,7 +88,7 @@ export function waehle(netz: Netz, s: Sicht, x: number, y: number, toleranz = 4)
 export function flaechenPunkt(netz: Netz, s: Sicht, x: number, y: number): { id: string | undefined; punkt: V3 } | null {
   const { richtung } = sehstrahl(s, { x, y });
   const start = { x: s.auge.x + richtung.x * s.nah, y: s.auge.y + richtung.y * s.nah, z: s.auge.z + richtung.z * s.nah };
-  const fl = strahlTreffer(netz, start, richtung, (f) => !f.stumm);
+  const fl = strahlTreffer(netz, start, richtung, fuerZeiger(richtung));
   if (!fl) return null;
   return { id: fl.flaeche.id, punkt: { x: start.x + richtung.x * fl.t, y: start.y + richtung.y * fl.t, z: start.z + richtung.z * fl.t } };
 }

@@ -18,6 +18,8 @@ import { grundrissSzene } from "../szene.ts";
 import { Fest, tipptInFeld, Zeichenflaeche, zeigeAlles, type ZeigerInfo } from "../Zeichenflaeche.tsx";
 import { ansicht, anzeige, ausbauImGeschoss, befunde, drehe, melde, rueckgaengig, verlaufInfo, wiederholen, wz } from "./daten.ts";
 import { baueAusbauSzene } from "./drei.ts";
+import { beende3D, brich3DAb, hinweis3D, kette3D, klick3D, nimm3DZurueck, setztIn3D, ziele3D } from "./drei-daten.ts";
+import { kettenVorschau, zielFlaechen } from "../../../drei/ziele.ts";
 import { oeffneAusbauMenue } from "./kontext.ts";
 import { teilUmriss } from "./koerper.ts";
 import { ModusUmschalter } from "./umschalter.tsx";
@@ -87,7 +89,19 @@ function zeigerBewegt(z: ZeigerInfo): void {
 function taste(ev: KeyboardEvent): void {
   if (tipptInFeld()) return;
   if (ist3D(MERK_3D)) {
-    if (ev.key === "Escape") setzeAuswahl([]);
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const setzt = wz.peek().werkzeug.art !== "auswahl";
+    if (ev.key === "Escape") {
+      if (kette3D.peek().length) brich3DAb();
+      else if (setzt) melde({ art: "werkzeug", werkzeug: { art: "auswahl" } });
+      else setzeAuswahl([]);
+    } else if (ev.key === "Enter" && kette3D.peek().length) {
+      ev.preventDefault();
+      beende3D();
+    } else if (ev.key === "Backspace" && kette3D.peek().length) {
+      ev.preventDefault();
+      nimm3DZurueck();
+    } else if (ev.key.toLowerCase() === "r" && wz.peek().werkzeug.art === "setzen") melde({ art: "drehen" });
     return;
   }
   const strg = ev.ctrlKey || ev.metaKey;
@@ -225,13 +239,42 @@ function wahl3D(id: string | null, ev: { umschalt: boolean }): void {
   else setzeAuswahl(alt.includes(id) ? alt.filter((x) => x !== id) : [...alt, id]);
 }
 
+const FARBE_ZIEL = "var(--accent-strong)";
+
+/**
+ * Ausbau räumlich. Ist eine Vorlage gewählt, liegen Böden, Wände und Decken der Räume als
+ * Zielflächen darüber; die Elemente sind dann stumm, damit der Klick die Fläche dahinter trifft.
+ */
 function Raumbild(p: { geschossId: string }) {
+  const setzt = setztIn3D();
   const grund = grundrissSzene(p.geschossId, { stumm: true });
-  const ausbau = baueAusbauSzene(ausbauImGeschoss.value, { befund: new Set(befunde.value.keys()) });
+  const ausbau = baueAusbauSzene(ausbauImGeschoss.value, { befund: new Set(befunde.value.keys()), ...(setzt ? { stumm: true } : {}) });
+  const vorschau = kettenVorschau(kette3D.value, FARBE_ZIEL);
+  const szene = setzt ? vereine(grund, ausbau, { flaechen: zielFlaechen(ziele3D.value, FARBE_ZIEL, { decken: true }), linien: vorschau.linien, marken: vorschau.marken }) : vereine(grund, ausbau);
+  const hinweis = hinweis3D();
   return (
-    <div class="canvas gr-canvas gr-drei">
-      <Ansicht3D szene={vereine(grund, ausbau)} merkKey={MERK_3D} auswahl={auswahl.value} onWahl={wahl3D} leerText="Dieses Geschoss ist noch leer." />
-    </div>
+    <>
+      <div class="canvas gr-canvas gr-drei">
+        <Ansicht3D
+          szene={szene}
+          merkKey={MERK_3D}
+          auswahl={auswahl.value}
+          onWahl={wahl3D}
+          {...(setzt ? { onPunkt: klick3D, onDoppelklick: beende3D } : {})}
+          leerText="Dieses Geschoss ist noch leer."
+        />
+      </div>
+      {hinweis ? (
+        <p class="note ab-hinweis" role="status">
+          {hinweis}{" "}
+          {kette3D.value.length >= 2 ? (
+            <Knopf klein art="pri" onClick={beende3D}>
+              Anlegen
+            </Knopf>
+          ) : null}
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -242,9 +285,6 @@ export function AusbauMitte() {
     addEventListener("keydown", taste);
     return () => removeEventListener("keydown", taste);
   }, []);
-  useEffect(() => {
-    if (drei) melde({ art: "werkzeug", werkzeug: { art: "auswahl" } });
-  }, [drei]);
   const g = aktuellesGeschoss.value;
   if (!g) {
     return (

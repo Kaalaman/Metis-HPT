@@ -285,12 +285,13 @@ export function anDeckeAnpassen(e: AusbauElement): void {
   aendere(e, { ...d, ...neu }, "An Decke anpassen");
 }
 
-export function naechsterName(basis: string): string {
+/** Nächster freier Name „Basis n“ im Geschoss; `dazu` = Namen, die gerade mit vergeben werden. */
+export function naechsterName(basis: string, dazu: ReadonlySet<string> = new Set()): string {
   const namen = new Set(ausbauImGeschoss.peek().map((e) => e.data.name));
-  for (let i = 1; ; i++) if (!namen.has(`${basis} ${i}`)) return `${basis} ${i}`;
+  for (let i = 1; ; i++) if (!namen.has(`${basis} ${i}`) && !dazu.has(`${basis} ${i}`)) return `${basis} ${i}`;
 }
 
-function meldeBefund(d: AusbauData): void {
+export function meldeBefund(d: AusbauData): void {
   const b = pruefeEinrichtung(d, pruefRaeume(d.geschossId).peek());
   if (b.length) toast(`„${d.name}“ passt hier nicht: Einrichtung berührt nur die fertige Oberfläche. Siehe links unter „Passt nicht“.`, 5000);
 }

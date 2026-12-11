@@ -26,6 +26,11 @@ export interface Flaeche3 {
   deckkraft?: number;
   /** Nicht anklickbar (z. B. blasse Unterlage). */
   stumm?: boolean;
+  /**
+   * Für den Zeiger nur von unten da (Blick nach oben); von oben durchlässig. Für Zielflächen an
+   * Decken, damit ein Klick von oben den Boden darunter trifft.
+   */
+  nurVonUnten?: boolean;
 }
 
 export interface Linie3 {

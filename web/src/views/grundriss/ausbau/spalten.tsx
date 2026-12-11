@@ -65,28 +65,34 @@ export function AusbauLinks() {
       {g ? (
         <>
           <Sec titel="Einfügen aus der Bibliothek">
-            {drei ? (
-              <Klein>Eingefügt wird in 2D. In 3D wählt ein Klick ein Element aus.</Klein>
-            ) : (
-              <>
-                <Reihe>
-                  <Knopf klein art={w.art === "auswahl" ? "pri" : undefined} onClick={() => setzeWerkzeug({ art: "auswahl" })} title="Auswählen und verschieben (Esc)">
-                    Auswahl
-                  </Knopf>
-                  <Knopf klein onClick={ausbauAllesZeigen}>
-                    Alles zeigen
-                  </Knopf>
-                </Reihe>
-                <VorlagenWahl
-                  kennung="ausbau"
-                  eintraege={ausbauVorlagen.value}
-                  gewaehlt={w.art === "auswahl" ? null : w.vorlageId}
-                  onWahl={waehleVorlage}
-                  platzhalter="Esstisch, Bett, Balken …"
-                />
-                <Klein>{w.art === "achse" ? HINWEIS_ACHSE : w.art === "setzen" ? HINWEIS_SETZEN : "Klick wählt, Ziehen verschiebt, R dreht, Entf löscht."}</Klein>
-              </>
-            )}
+            <Reihe>
+              <Knopf klein art={w.art === "auswahl" ? "pri" : undefined} onClick={() => setzeWerkzeug({ art: "auswahl" })} title="Auswählen (Esc)">
+                Auswahl
+              </Knopf>
+              {drei ? null : (
+                <Knopf klein onClick={ausbauAllesZeigen}>
+                  Alles zeigen
+                </Knopf>
+              )}
+            </Reihe>
+            <VorlagenWahl
+              kennung="ausbau"
+              eintraege={ausbauVorlagen.value}
+              gewaehlt={w.art === "auswahl" ? null : w.vorlageId}
+              onWahl={waehleVorlage}
+              platzhalter="Esstisch, Bett, Balken …"
+            />
+            <Klein>
+              {drei
+                ? w.art === "auswahl"
+                  ? "In 3D: Vorlage wählen und auf Boden, Wand oder Decke klicken. Ohne Vorlage wählt ein Klick ein Element aus."
+                  : "Klick auf Boden, Wand oder Decke setzt; Hinweis unter der Ansicht."
+                : w.art === "achse"
+                  ? HINWEIS_ACHSE
+                  : w.art === "setzen"
+                    ? HINWEIS_SETZEN
+                    : "Klick wählt, Ziehen verschiebt, R dreht, Entf löscht."}
+            </Klein>
           </Sec>
           {bef.size > 0 ? (
             <Sec titel="Passt nicht">
@@ -213,7 +219,7 @@ export function AusbauRechts() {
         ) : (
           "Ohne (vorhandene) Vorlage in der Bibliothek."
         )}{" "}
-        Spätere Änderungen an der Vorlage ändern dieses Element nicht. {klasse === "einrichtung" ? "Einrichtung spart in Flächen nichts aus." : "Bauteile sparen Flächen aus, wo sie sie schneiden (folgt in der nächsten Stufe)."}
+        Spätere Änderungen an der Vorlage ändern dieses Element nicht. {klasse === "einrichtung" ? "Einrichtung spart in Flächen nichts aus." : "Bauteile sparen Flächen aus, wo sie die fertige Oberfläche erreichen (siehe Reiter „Räume“)."}
       </Klein>
     </P>
   );
