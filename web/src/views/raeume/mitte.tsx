@@ -3,7 +3,10 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import type { FlaecheInfo, RaumInfo, VerlegeRechnung } from "../../modell/raumdaten.ts";
 import { aktuellesGeschoss, geschossName } from "../../geschosse.ts";
 import { bestaetige, Karte, Klein, Knopf, Li, Liste, Sec, type PfadTeil } from "../../ui/index.ts";
-import { Ansicht3D, ist3D, Umschalter3D } from "../../drei/index.ts";
+import { Ansicht3D, ist3D, Umschalter3D, vereine } from "../../drei/index.ts";
+import { ausbauFuerGeschoss } from "../grundriss/ausbau/daten.ts";
+import { baueAusbauSzene } from "../grundriss/ausbau/drei.ts";
+import { punktInPolygon } from "../../../../shared/sketch/geometry.ts";
 import {
   aussparungVerlaufInfo,
   deckeAusblenden,
@@ -592,7 +595,10 @@ function Flaechenansicht(p: { r: RaumInfo; f: FlaecheInfo }) {
 function Geschoss3D() {
   const alle = raeume.value;
   const fotos = useFotoTexturen(alle);
-  const szene = useMemo(() => baueGeschossSzene(alle, fotos), [alle, fotos]);
+  const gid = aktuellesGeschoss.value?.id ?? "";
+  const ausbau = gid ? ausbauFuerGeschoss(gid).value : [];
+  // Einrichtung und Bauteile aus dem Grundriss-Modus „Ausbau“, nicht anklickbar.
+  const szene = useMemo(() => vereine(baueGeschossSzene(alle, fotos), baueAusbauSzene(ausbau, { stumm: true })), [alle, fotos, ausbau]);
   const ohneHoehe = alle.filter((r) => !hatHoehe(r));
   return (
     <Karte pfad={["Räume", geschossName(aktuellesGeschoss.value)]} rechts={<Umschalter3D merkKey={MERK} />}>
@@ -675,7 +681,12 @@ function Raum3D(p: { r: RaumInfo; f: FlaecheInfo | null }) {
   const key = f?.flaecheKey ?? null;
   const alleFotos = useFotoTexturen([r]);
   const fotos = alleFotos.get(r.raumKey);
-  const szene = useMemo(() => baueRaumSzene(r, { gewaehlteFlaeche: key, deckeAusblenden: ohneDecke, ...(fotos ? { fotos } : {}) }), [r, key, ohneDecke, fotos]);
+  const ausbauAlle = ausbauFuerGeschoss(r.geschossId).value;
+  const szene = useMemo(() => {
+    // Ausbau dieses Raums (Mitte im lichten Umriss), nicht anklickbar.
+    const imRaum = ausbauAlle.filter((e) => punktInPolygon(e.data, r.polygon));
+    return vereine(baueRaumSzene(r, { gewaehlteFlaeche: key, deckeAusblenden: ohneDecke, ...(fotos ? { fotos } : {}) }), baueAusbauSzene(imRaum, { stumm: true }));
+  }, [r, key, ohneDecke, fotos, ausbauAlle]);
   const auswahl = useMemo(() => (key ? [key] : []), [key]);
   const mitHoehe = hatHoehe(r);
   const pfad = pfadTeile(r, f);

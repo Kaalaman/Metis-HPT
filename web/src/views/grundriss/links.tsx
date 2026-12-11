@@ -24,7 +24,9 @@ import {
 import { MERK_3D } from "./mitte.tsx";
 import { andereGeschosseZeigen } from "./szene.ts";
 import { laengeKurz, laengeText } from "../../ui/einheit.ts";
-import { MoebelWahl } from "./moebelwahl.tsx";
+import { VorlagenWahl } from "./ausbau/vorlagenwahl.tsx";
+import { einrichtung } from "../../modell/einrichtung.ts";
+import { klasseVon, type EinrichtungRecord } from "../../../../shared/einrichtung.ts";
 
 const BEZUG: readonly (readonly [WandBezug, string])[] = [
   ["innen", "Innenkante"],
@@ -32,7 +34,10 @@ const BEZUG: readonly (readonly [WandBezug, string])[] = [
   ["aussen", "Außenkante"],
 ];
 
-const OBJEKT_NAME: Record<ObjektArt, string> = { moebel: "Möbel", treppe: "Treppe", kamin: "Kamin", schacht: "Schacht" };
+const OBJEKT_NAME: Record<ObjektArt, string> = { moebel: "Möbel (alt)", treppe: "Treppe", kamin: "Ofen/Kamin", schacht: "Schacht" };
+
+/** Art der Störkontur in der Bibliothek zum Objekt-Werkzeug des Rohbaus. */
+const STOER_ART: Partial<Record<ObjektArt, string>> = { kamin: "ofen", schacht: "schacht", treppe: "treppe" };
 
 /** Vorgaben des aktiven Werkzeugs: Startwerte für das nächste Bauteil, danach rechts exakt einstellbar. */
 function WerkzeugVorgaben() {
@@ -97,7 +102,17 @@ function WerkzeugVorgaben() {
     const setze = (teil: Partial<typeof o>) => setzeVorgaben({ objekt: { ...v.objekt, [w]: { ...o, ...teil } } });
     felder = (
       <>
-        {w === "moebel" ? <MoebelWahl /> : null}
+        {STOER_ART[w] ? (
+          <VorlagenWahl
+            kennung={`rohbau-${w}`}
+            eintraege={einrichtung.value.filter((e) => klasseVon(e) === "stoerkontur" && e.art === STOER_ART[w])}
+            gewaehlt={o.vorlageId ?? null}
+            onWahl={(e: EinrichtungRecord | null) =>
+              setze(e ? { name: e.name, breite_cm: e.breite_cm, tiefe_cm: e.tiefe_cm, vorlageId: e.id, hoehe_cm: e.hoehenbezug === "voll" ? null : e.hoehe_cm, form: e.form } : { vorlageId: null, form: null, hoehe_cm: null })
+            }
+            platzhalter="Vorlage suchen …"
+          />
+        ) : null}
         <F label="Name" value={o.name} maxLength={60} onCommit={(t) => setze({ name: t.trim() })} />
         <ZahlFeld label="Breite" wert={o.breite_cm} groesse="laenge" min={1} max={5000} onCommit={(n) => n != null && setze({ breite_cm: n })} />
         <ZahlFeld label="Tiefe" wert={o.tiefe_cm} groesse="laenge" min={1} max={5000} onCommit={(n) => n != null && setze({ tiefe_cm: n })} />

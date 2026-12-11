@@ -1,17 +1,25 @@
+import { ARTEN, HOEHENBEZUEGE, istArt, KLASSE_NAME, type Hoehenbezug, type Klasse } from "./ausbau/katalog.ts";
+import { leseForm, type Form } from "./ausbau/form.ts";
 import type { Verwaltung } from "./library.ts";
 
 /**
  * Einrichtung: Möbel und Einrichtungsgegenstände (Bett, Sofa, Tisch, WC, Dusche …) als
  * Einträge der projektübergreifenden Bibliothek (Seed: server/seed/einrichtung.json).
  *
- * Ein Eintrag ist eine VORLAGE: Im Grundriss wird daraus ein Element vom Typ `objekt`
- * (Art "moebel", shared/sketch/model.ts) mit Name, Maßen und Symbol als Kopie. Das gesetzte
+ * Ein Eintrag ist eine VORLAGE für alles, was sich einfügen lässt: Einrichtung (Möbel, Sanitär,
+ * Geräte), Bauteile (Balken, Stütze, Rohr …) und Störkonturen (Ofen, Schacht, Treppe) – die
+ * Klasse folgt aus der Art (shared/ausbau/katalog.ts). Beim Einfügen wird daraus ein Element mit
+ * Name, Maßen, Höhe und Form als Kopie. Das gesetzte
  * Möbel merkt sich die Herkunft in `vorlageId`, hängt aber nicht weiter an der Bibliothek:
  * Ändert oder löscht jemand den Eintrag, bleiben gesetzte Möbel, wie sie sind.
  *
  * Maße in cm wie im Modell. Die mitgelieferten Maße sind TYPISCHE RICHTWERTE (gängige
  * Größen), keine Herstellerangaben – `richtwert: true` kennzeichnet das, die Oberfläche
  * zeigt es an. Wer echte Maße eines Produkts einträgt, nimmt den Haken heraus.
+ *
+ * 3D: `form` (shared/ausbau/form.ts) – Vorlage mit Parametern oder freie Teile in der Hülle
+ * Breite × Tiefe × Höhe; ohne Form ein Block. Höhenlage: `hoehenbezug` "boden" (ab
+ * `unterkante_cm`), "decke" (Oberkante an der Decke) oder "voll" (Boden bis Decke).
  *
  * Draufsicht: `symbolPfad` liefert die Linien des Symbols als SVG-Pfad in Objektkoordinaten
  * (Mitte = 0,0; Breite entlang x, Tiefe entlang y). Die Rückseite (an der Wand: Kopfende,
@@ -59,7 +67,7 @@ export const SYMBOL_NAME: Record<EinrichtungSymbol, string> = {
 };
 
 /** Vorschlag für Kategorien; frei wählbar, ein anderer Text bleibt erhalten. */
-export const EINRICHTUNG_KATEGORIEN = ["Schlafen", "Wohnen", "Essen", "Küche", "Bad", "Hauswirtschaft", "Sonstiges"] as const;
+export const EINRICHTUNG_KATEGORIEN = ["Wohnen", "Essen", "Schlafen", "Küche", "Bad", "Hauswirtschaft", "Büro", "Flur", "Kinder", "Tragwerk", "Leitungen und Kanäle", "Rohbau", "Sonstiges"] as const;
 
 /** Grenzen für Maße in cm (wie die Felder im Grundriss). */
 export const EINRICHTUNG_MAX_CM = 5000;
@@ -79,9 +87,22 @@ export interface Einrichtung {
   /** true = typischer Richtwert, keine Herstellerangabe. */
   richtwert: boolean;
   hinweis: string | null;
+  /** Art (shared/ausbau/katalog.ts); bestimmt die Klasse. Fehlt sie: "moebel". */
+  art: string;
+  /** 3D-Form; null = Block über die ganze Hülle. */
+  form: Form | null;
+  /** Höhenlage, siehe Kopf der Datei. */
+  hoehenbezug: Hoehenbezug;
+  /** Unterkante über dem fertigen Boden (cm), nur bei hoehenbezug "boden". */
+  unterkante_cm: number;
 }
 
 export type EinrichtungRecord = Einrichtung & Verwaltung;
+
+/** Klasse eines Eintrags (aus seiner Art). */
+export function klasseVon(e: Pick<Einrichtung, "art">): Klasse {
+  return ARTEN[e.art]?.klasse ?? "einrichtung";
+}
 
 export const istSymbol = (v: unknown): v is EinrichtungSymbol => typeof v === "string" && (EINRICHTUNG_SYMBOLE as readonly string[]).includes(v);
 
@@ -124,6 +145,12 @@ export function leseEinrichtung(input: unknown, opts?: { id?: string }): Einrich
   }
   const richtwert = input["richtwert"];
   if (richtwert !== undefined && richtwert !== null && typeof richtwert !== "boolean") throw new Error('"richtwert" muss true oder false sein.');
+  const art = input["art"];
+  if (art !== undefined && art !== null && !istArt(art)) throw new Error(`Unbekannte Art ${JSON.stringify(art)}. Erlaubt: ${Object.keys(ARTEN).join(", ")}.`);
+  const bezug = input["hoehenbezug"];
+  if (bezug !== undefined && bezug !== null && !(HOEHENBEZUEGE as readonly unknown[]).includes(bezug)) throw new Error(`"hoehenbezug" muss eines von ${HOEHENBEZUEGE.join(", ")} sein.`);
+  const uk = input["unterkante_cm"];
+  if (uk !== undefined && uk !== null && (typeof uk !== "number" || !Number.isFinite(uk) || uk < 0 || uk > EINRICHTUNG_MAX_CM)) throw new Error(`"unterkante_cm" muss zwischen 0 und ${EINRICHTUNG_MAX_CM} cm liegen.`);
   return {
     id,
     name,
@@ -134,6 +161,10 @@ export function leseEinrichtung(input: unknown, opts?: { id?: string }): Einrich
     symbol: istSymbol(symbolRoh) ? symbolRoh : "rechteck",
     richtwert: richtwert === true,
     hinweis: text(input["hinweis"], "hinweis")?.trim() || null,
+    art: istArt(art) ? art : "moebel",
+    form: leseForm(input["form"]),
+    hoehenbezug: (bezug as Hoehenbezug | undefined | null) ?? "boden",
+    unterkante_cm: typeof uk === "number" ? uk : 0,
   };
 }
 
@@ -172,6 +203,10 @@ export function einrichtungOhneVerwaltung(r: Einrichtung | EinrichtungRecord): E
     symbol: r.symbol,
     richtwert: r.richtwert,
     hinweis: r.hinweis,
+    art: r.art ?? "moebel",
+    form: r.form ?? null,
+    hoehenbezug: r.hoehenbezug ?? "boden",
+    unterkante_cm: r.unterkante_cm ?? 0,
   };
 }
 
@@ -203,7 +238,7 @@ export function gruppiereEinrichtung<T extends Einrichtung>(liste: readonly T[])
 export function filtereEinrichtung<T extends Einrichtung>(liste: readonly T[], suche: string): T[] {
   const s = suche.trim().toLocaleLowerCase("de");
   if (!s) return [...liste];
-  return liste.filter((e) => `${e.name} ${e.kategorie} ${SYMBOL_NAME[e.symbol]}`.toLocaleLowerCase("de").includes(s));
+  return liste.filter((e) => `${e.name} ${e.kategorie} ${SYMBOL_NAME[e.symbol]} ${ARTEN[e.art]?.name ?? ""} ${KLASSE_NAME[klasseVon(e)]}`.toLocaleLowerCase("de").includes(s));
 }
 
 // ---------------------------------------------------------------- Draufsicht

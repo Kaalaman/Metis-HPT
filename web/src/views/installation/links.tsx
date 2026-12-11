@@ -3,6 +3,7 @@ import { GEWERK_REIHENFOLGE, type Gewerk } from "../../../../shared/installation
 import { ist3D } from "../../drei/index.ts";
 import { auswahl, geschossId, setzeAuswahl } from "../../state.ts";
 import { GeschossWahl, Klein, kontextBeitrag, Li, Liste, Sec } from "../../ui/index.ts";
+import { einrichtungZeigen, setzeEinrichtungZeigen } from "./unterlage.tsx";
 import { anzahlJeGewerk, gewerk, instDerEbene, setzeGewerk, setzeSichtbar, setzeWerkzeug, sichtbar, wz } from "./daten.ts";
 import { artName, elementName } from "./logik.ts";
 import { ebenenMenue } from "./kontextaktion.ts";
@@ -49,6 +50,10 @@ function Ebenen() {
         ))}
       </Liste>
       <Klein style="margin-top:8px">Die markierte Ebene wird bearbeitet. Der Haken blendet eine Ebene ein oder aus.</Klein>
+      <label class="gr-haken" style="margin-top:8px" title="Möbel und Geräte aus dem Grundriss-Modus „Ausbau“; Bauteile (Balken, Stützen, Kanäle) sind immer zu sehen">
+        <input type="checkbox" checked={einrichtungZeigen.value} onChange={(e) => setzeEinrichtungZeigen(e.currentTarget.checked)} />
+        Einrichtung zeigen
+      </label>
     </Sec>
   );
 }

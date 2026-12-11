@@ -23,7 +23,14 @@ test("leseEinrichtung: Pflichtfelder, Vorgaben und Fehler", () => {
     symbol: "rechteck",
     richtwert: false,
     hinweis: null,
+    art: "moebel",
+    form: null,
+    hoehenbezug: "boden",
+    unterkante_cm: 0,
   });
+  assert.throws(() => leseEinrichtung({ id: "a", name: "x", breite_cm: 1, tiefe_cm: 1, art: "rakete" }), /Art/);
+  assert.throws(() => leseEinrichtung({ id: "a", name: "x", breite_cm: 1, tiefe_cm: 1, form: { vorlage: "rakete" } }), /vorlage/);
+  assert.throws(() => leseEinrichtung({ id: "a", name: "x", breite_cm: 1, tiefe_cm: 1, hoehenbezug: "oben" }), /hoehenbezug/);
   assert.throws(() => leseEinrichtung({ id: "a", name: "", breite_cm: 1, tiefe_cm: 1 }), /name/);
   assert.throws(() => leseEinrichtung({ id: "a", name: "x", breite_cm: 0, tiefe_cm: 1 }), /breite_cm/);
   assert.throws(() => leseEinrichtung({ id: "a", name: "x", breite_cm: "90", tiefe_cm: 1 }), /Zahl/);

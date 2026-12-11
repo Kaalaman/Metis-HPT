@@ -1,0 +1,14 @@
+/* Grundriss-Modus „Ausbau“: Einrichtung und Bauteile in der Draufsicht. */
+.ab-el{cursor:pointer}
+.ab-el .ab-huelle{fill:color-mix(in srgb,var(--surface) 85%,transparent);stroke:var(--ink);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.ab-el .ab-teil{fill:none;stroke:color-mix(in srgb,var(--ink) 55%,transparent);stroke-width:.8;vector-effect:non-scaling-stroke}
+.ab-el .ab-rueck{stroke:var(--ink);stroke-width:2.4;vector-effect:non-scaling-stroke}
+.ab-el.ab-bauteil .ab-huelle{fill:color-mix(in srgb,var(--ink) 18%,var(--surface));stroke-dasharray:6 3}
+.ab-el.ab-negativ .ab-huelle{fill:none;stroke-dasharray:2 3}
+.ab-el.an .ab-huelle{stroke:var(--accent);stroke-width:2.4}
+.ab-el.befund .ab-huelle{stroke:var(--warn,#c77700);stroke-width:2.4}
+.ab-el.blass{opacity:.35;cursor:default}
+.ab-vorschau{opacity:.65;pointer-events:none}
+.ab-fang{fill:var(--accent)}
+.ab-unterlage{pointer-events:none}
+.gr-modus{margin-right:6px}

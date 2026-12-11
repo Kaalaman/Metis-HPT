@@ -85,7 +85,7 @@ export function auswahlBeiRechtsklick(t: Treffer | null, gewaehlt: ReadonlySet<s
 const punkt = (text: string, wert: GrAktion, mehr: Partial<Omit<Extract<GrEintrag, { art: "punkt" }>, "art" | "text" | "wert">> = {}): GrEintrag => ({ art: "punkt", text, wert, ...mehr });
 
 /** Werkzeuge im Menü (die übrigen Objekte über ihre Tasten bzw. links). */
-const MENUE_WERKZEUGE: readonly Werkzeug[] = ["wand", "hilfslinie", "tuer", "fenster", "mass", "moebel"];
+const MENUE_WERKZEUGE: readonly Werkzeug[] = ["wand", "hilfslinie", "tuer", "fenster", "mass"];
 
 function zeichnenTeil(aktiv: Werkzeug): GrEintrag[] {
   const aus: GrEintrag[] = [titel("Zeichnen")];

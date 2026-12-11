@@ -67,10 +67,15 @@ Nach den ersten Tests ergänzt:
 - Räume hängen an einer dauerhaften Raum-Kennung (behalten ihre Daten beim Teilen von Wänden); Bibliothek gleicht sich live ab;
   Verlegeregeln sind in der Bibliothek bearbeitbar; Heizkreis-Muster Schnecke; Startseite mit To-do (gemeinsame Notizliste zum späteren Abarbeiten),
   Prüfliste (`docs/offene-punkte.json`) und Änderungsprotokoll (`docs/aenderungen.json`) – beide bei jedem Push mitpflegen.
-- Einrichtung (Möbel) als eigener Datensatz der Bibliothek (`shared/einrichtung.ts`, Seed `server/seed/einrichtung.json`,
-  Maße als typische Richtwerte gekennzeichnet): Reiter „Einrichtung“ mit Draufsicht zum Ansehen und Bearbeiten; im Grundriss
-  wählt das Werkzeug „Möbel“ einen Eintrag und setzt ihn als Objekt mit Zeichen (Kopie, merkt sich `vorlageId`), verschiebbar
-  und drehbar, Höhe auch in 3D.
+- Einrichtung als eigener Datensatz der Bibliothek (`shared/einrichtung.ts`, Seed `server/seed/einrichtung.json`,
+  Maße als Richtwerte gekennzeichnet) ist die Quelle aller einfügbaren Objekte: Einrichtung, Bauteile (Balken, Träger,
+  Stützen, Rohre, Kanäle, Nischen) und Störkonturen (Ofen/Kamin, Schacht, Treppe), je mit Art, Höhenlage und 3D-Form aus
+  Teilen (`shared/ausbau/form.ts`, Formvorlagen mit Parametern) samt 3D-Vorschau.
+- Grundriss mit Umschalter „Rohbau | Ausbau“: Im Rohbau Wände, Öffnungen, Maße und Störkonturen; im Ausbau
+  (`web/src/views/grundriss/ausbau/`, Element `ausbau` in `shared/ausbau/model.ts`) Einrichtung und Bauteile aus der
+  Bibliothek setzen (Kopie mit `vorlageId`; Balken, Rohre, Kanäle mit zwei Klicks), verschieben, drehen. Einrichtung
+  berührt nur die fertige Oberfläche und spart nie aus („Passt nicht“-Liste); Bauteile sparen künftig aus (Stufe 2).
+  Installation und Räume zeigen den Ausbau als Unterlage bzw. in 3D.
 - Räume: Aussparungen als beliebiges Vieleck (`shared/raum/aussparung.ts`, `skizze.ts`): zeichnen mit Fang und
   Längeneingabe, Ecken ziehen, einfügen und löschen, feste Maße.
 - Räume: „Fläche bearbeiten“ – Umriss nachmessen (Ecken, Kantenlängen, Diagonalen) und Aussparungen in einem

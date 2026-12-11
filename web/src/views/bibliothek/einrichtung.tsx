@@ -6,6 +6,7 @@ import {
   EINRICHTUNG_SYMBOLE,
   filtereEinrichtung,
   gruppiereEinrichtung,
+  klasseVon,
   SYMBOL_NAME,
   symbolPfad,
   type EinrichtungRecord,
@@ -28,11 +29,13 @@ import { geheZu } from "../../state.ts";
 import { AmDatensatz, Bearbeiter } from "./anwesend.tsx";
 import { setzeReiter } from "./daten.ts";
 import { Suchfeld } from "./auswahl.tsx";
+import { FormFelder, FormVorschau } from "./einrichtung-form.tsx";
+import { ARTEN, HOEHENBEZUG_NAME, KLASSE_NAME, KLASSEN } from "../../../../shared/ausbau/katalog.ts";
 
 /**
- * Reiter „Einrichtung“ der Bibliothek: Möbel und Einrichtungsgegenstände als Vorlagen für den
- * Grundriss (shared/einrichtung.ts). Links die Liste nach Kategorien, in der Mitte die
- * Draufsicht mit den Maßen, rechts das Formular.
+ * Reiter „Einrichtung“ der Bibliothek: alles, was sich einfügen lässt – Einrichtung, Bauteile
+ * und Störkonturen – als Vorlagen (shared/einrichtung.ts). Links die Liste nach Klasse und
+ * Kategorie, in der Mitte Draufsicht und 3D-Vorschau, rechts das Formular.
  */
 
 const MERK = "metis.bibliothek.einrichtung";
@@ -83,10 +86,21 @@ export async function einrichtungNeuAnlegen(): Promise<void> {
     symbol: "rechteck",
     richtwert: false,
     hinweis: null,
+    art: "moebel",
+    form: { vorlage: "block" },
+    hoehenbezug: "boden",
+    unterkante_cm: 0,
   });
   if (!r) return;
   waehleEinrichtung(r.id);
   toast("Eintrag angelegt. Name, Maße und Symbol stellst du rechts ein.");
+}
+
+/** Aus einer anderen Ansicht: neue Vorlage anlegen und in der Bibliothek öffnen. */
+export async function neueVorlageInBibliothek(): Promise<void> {
+  await einrichtungNeuAnlegen();
+  const id = gewaehlteEinrichtung.peek();
+  if (id) zeigeEinrichtung(id);
 }
 
 /** Draufsicht eines Eintrags als kleines Bild, maßstäblich in die Box eingepasst. */
@@ -151,8 +165,8 @@ export function EinrichtungListe() {
           </span>
         </div>
       </Sec>
-      {gruppiereEinrichtung(liste).map((g) => (
-        <Sec key={g.kategorie} titel={g.kategorie}>
+      {KLASSEN.flatMap((k) => gruppiereEinrichtung(liste.filter((e) => klasseVon(e) === k)).map((g) => ({ ...g, k }))).map((g) => (
+        <Sec key={`${g.k}|${g.kategorie}`} titel={g.k === "einrichtung" ? g.kategorie : `${KLASSE_NAME[g.k]} · ${g.kategorie}`}>
           <Liste>
             {g.eintraege.map((e) => (
               <Li key={e.id} titel={e.name || "Ohne Namen"} n={`${laengeKurz(e.breite_cm)} × ${laengeKurz(e.tiefe_cm)}`} an={e.id === an} onClick={() => waehleEinrichtung(e.id)}>
@@ -170,7 +184,7 @@ export function EinrichtungListe() {
       ) : null}
       <Sec>
         <Klein>
-          <span class="dot warn bib-legende" /> typischer Richtwert, keine Herstellerangabe. Im Grundriss setzt das Werkzeug „Möbel“ eine Kopie; spätere Änderungen hier ändern gesetzte Möbel nicht.
+          <span class="dot warn bib-legende" /> typischer Richtwert, keine Herstellerangabe. Eingefügt wird eine Kopie (Einrichtung und Bauteile im Grundriss unter „Ausbau“, Störkonturen unter „Rohbau“); spätere Änderungen hier ändern Gesetztes nicht.
         </Klein>
       </Sec>
     </>
@@ -207,6 +221,8 @@ export function EinrichtungMitte() {
         <div class="sec">
           <h1>{e.name || "Ohne Namen"}</h1>
           <Reihe>
+            <Chip>{KLASSE_NAME[klasseVon(e)]}</Chip>
+            <Chip>{ARTEN[e.art]?.name ?? e.art}</Chip>
             <Chip>{e.kategorie}</Chip>
             <Chip>{SYMBOL_NAME[e.symbol]}</Chip>
             {e.richtwert ? (
@@ -221,9 +237,14 @@ export function EinrichtungMitte() {
           <Klein>Draufsicht. Oben ist die Rückseite (an der Wand), im Grundriss liegt dort bei 0° auch der Drehgriff.</Klein>
         </div>
         <div class="sec">
+          <FormVorschau e={e} />
+          <Klein>3D-Vorschau der Form (ziehen dreht). Die Rückseite liegt hinten.</Klein>
+        </div>
+        <div class="sec">
           <Kv name="Breite">{laengeText(e.breite_cm)}</Kv>
           <Kv name="Tiefe">{laengeText(e.tiefe_cm)}</Kv>
           <Kv name="Höhe">{e.hoehe_cm == null ? <span class="bib-leer">nicht angegeben</span> : laengeText(e.hoehe_cm)}</Kv>
+          <Kv name="Höhenlage">{e.hoehenbezug === "boden" ? `${HOEHENBEZUG_NAME.boden}, Unterkante ${laengeText(e.unterkante_cm)}` : HOEHENBEZUG_NAME[e.hoehenbezug]}</Kv>
           {e.hinweis ? <p class="bib-einr-hinweis">{e.hinweis}</p> : null}
           <Klein style="margin-top:8px">
             {e.herkunft === "seed" ? (e.geaendert ? "Stammdaten, geändert" : "Stammdaten") : "Eigener Eintrag"} · zuletzt {e.geaendertVon}, {fmtDatum(e.geaendertAm)}
@@ -302,6 +323,7 @@ export function EinrichtungRechts() {
         </label>
         <F key={`h${e.id}${e.version}`} label="Hinweis" value={e.hinweis ?? ""} maxLength={400} onCommit={(t) => setze({ hinweis: t.trim() || null })} />
         <Klein>Breite = entlang der Vorderseite, Tiefe = von der Rückseite (Wand) nach vorn. Höhe leer = in 3D eine Darstellungshöhe.</Klein>
+        <FormFelder e={e} setze={setze} />
         <BibFotoLeiste art="einrichtung" id={e.id} />
       </P>
     </>

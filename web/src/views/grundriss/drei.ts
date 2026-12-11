@@ -36,6 +36,8 @@
  *  - Decken werden nicht gezeichnet (man sieht von oben in die Räume).
  */
 import { ebene, quader, wandflaeche, type Stil } from "../../drei/bau.ts";
+import { formTeile } from "../../../../shared/ausbau/form.ts";
+import { teileFlaechen } from "./ausbau/koerper.ts";
 import type { Flaeche3, Linie3, Marke3, Szene, V3 } from "../../drei/typen.ts";
 import { abstandVonBezug, hoeheAnPunkt, ordneProfilpunkte, profilLage } from "../../../../shared/raum/profil.ts";
 import { abstand, add, dot, einheit, mul, normale, punktInPolygon, sub, type Vec } from "../../../../shared/sketch/geometry.ts";
@@ -382,9 +384,11 @@ export function baueGrundrissSzene(eingang: GrundrissEingang, opt?: GrundrissSze
       const imRaum = raum ? hoeheAnPunkt(raum.daten?.data.deckenprofil ?? null, raum.hoehe_cm ?? 0, ort, raum.polygon) : 0;
       hoehe = imRaum > 0 ? imRaum : (eingang.geschosshoehe_cm ?? ANGEDEUTETE_WANDHOEHE_CM);
     }
-    flaechen.push(
-      ...quader(ort, o.data.breite_cm, o.data.tiefe_cm, objektWinkelAbsolut(s, o.data), 0, hoehe, stil(o.id, FARBE_OBJEKT, { rand: "var(--ink)" })),
-    );
+    const winkel = objektWinkelAbsolut(s, o.data);
+    const st = stil(o.id, FARBE_OBJEKT, { rand: "var(--ink)" });
+    // Mit Form aus der Bibliothek (Störkonturen): aus ihren Teilen, sonst ein Quader.
+    if (o.data.form) flaechen.push(...teileFlaechen(formTeile(o.data.form, o.data.breite_cm, o.data.tiefe_cm, hoehe), { x: ort.x, y: ort.y, winkel_grad: winkel, z0: 0 }, st));
+    else flaechen.push(...quader(ort, o.data.breite_cm, o.data.tiefe_cm, winkel, 0, hoehe, st));
   }
 
   const szene: GrundrissSzene = { flaechen, linien, marken, hoeheFehlt, oeffnungenOhneHoehe: ohneHoehe };

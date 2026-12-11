@@ -1,12 +1,11 @@
 import type { Ansicht as AnsichtTyp } from "../typ.ts";
 import "./grundriss.css";
-import { Links } from "./links.tsx";
-import { Mitte } from "./mitte.tsx";
-import { Rechts } from "./rechts.tsx";
-import { grundrissBereichMenue } from "./kontextaktion.ts";
+import { modusAnsicht } from "./modus.tsx";
 
 /**
  * Grundriss-Editor: CAD-artiges Zeichnen in 2D. Jedes Geschoss ist eine eigene Skizze.
+ * Umschalter „Rohbau | Ausbau“ (modus.tsx): Rohbau = Wände, Öffnungen, Maße, Störkonturen;
+ * Ausbau (Ordner ausbau/) = Einrichtung und Bauteile aus der Bibliothek mit 3D-Form.
  *
  * Für andere Ansichten (Raumflächen, Installation):
  *
@@ -21,7 +20,7 @@ import { grundrissBereichMenue } from "./kontextaktion.ts";
  *   </Zeichenflaeche>
  *   zeigeAlles(ansicht, skizzenBox(s));                       // „Alles zeigen“
  */
-export const grundrissAnsicht: AnsichtTyp = { id: "grundriss", titel: "Grundriss", Links, Mitte, Rechts, kontext: grundrissBereichMenue };
+export const grundrissAnsicht: AnsichtTyp = { id: "grundriss", titel: "Grundriss", ...modusAnsicht };
 
 /**
  * 3D (Etappe 9): `grundrissSzene(geschossId, { blass, stumm })` liefert den Grundriss eines

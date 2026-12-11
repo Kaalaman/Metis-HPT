@@ -1,3 +1,4 @@
+import type { Form } from "../../../../shared/ausbau/form.ts";
 /**
  * Zustand und Bedienlogik des Grundriss-Editors (ohne JSX): aktives Werkzeug,
  * Vorgaben, Wandkette, Vorschau, Ziehen, Tastatur. Die drei Spalten lesen die
@@ -112,6 +113,8 @@ export interface ObjektVorgabe {
   vorlageId?: string | null;
   symbol?: string | null;
   hoehe_cm?: number | null;
+  /** 3D-Form der Vorlage (shared/ausbau/form.ts). */
+  form?: Form | null;
 }
 
 /** Startwerte für neue Bauteile. Reine Eingabe-Vorgaben, links beim Werkzeug änderbar. */
@@ -122,7 +125,7 @@ export const vorgaben = signal<Vorgaben>({
   objekt: {
     moebel: { name: "Möbel", breite_cm: 100, tiefe_cm: 60 },
     treppe: { name: "Treppe", breite_cm: 100, tiefe_cm: 250 },
-    kamin: { name: "Kamin", breite_cm: 40, tiefe_cm: 40 },
+    kamin: { name: "Ofen/Kamin", breite_cm: 40, tiefe_cm: 40 },
     schacht: { name: "Schacht", breite_cm: 40, tiefe_cm: 40 },
   },
 });
@@ -300,12 +303,12 @@ function oeffnungBei(s: Sketch, art: OeffnungArt, cursor: Vec, alt: boolean, nur
   return { wandId: ort.wandId, daten, geometrie: oeffnungGeometrie(e.a, e.b, linie.data.wand, { ...daten, geschossId: s.geschossId }) };
 }
 
-/** Felder aus der Bibliothek, die ein neues Möbel mitbekommt (nur Art "moebel", nur gesetzte Werte). */
-export function objektVorlageDaten(art: ObjektArt, v: ObjektVorgabe): Pick<ObjektData, "vorlageId" | "symbol" | "hoehe_cm"> {
-  if (art !== "moebel") return {};
-  const d: Pick<ObjektData, "vorlageId" | "symbol" | "hoehe_cm"> = {};
+/** Felder aus der Bibliothek, die ein neues Objekt mitbekommt (nur gesetzte Werte; Symbol nur bei Möbeln). */
+export function objektVorlageDaten(art: ObjektArt, v: ObjektVorgabe): Pick<ObjektData, "vorlageId" | "symbol" | "hoehe_cm" | "form"> {
+  const d: Pick<ObjektData, "vorlageId" | "symbol" | "hoehe_cm" | "form"> = {};
   if (v.vorlageId) d.vorlageId = v.vorlageId;
-  if (v.symbol) d.symbol = v.symbol;
+  if (v.form) d.form = v.form;
+  if (art === "moebel" && v.symbol) d.symbol = v.symbol;
   if (v.hoehe_cm != null && v.hoehe_cm > 0) d.hoehe_cm = v.hoehe_cm;
   return d;
 }
@@ -703,7 +706,7 @@ export function macheWiederholen(): void {
   if (name !== null) toast(`Wiederholt: ${name || "Schritt"}`, 1500);
 }
 
-const KUERZEL: Record<string, Werkzeug> = { w: "wand", h: "hilfslinie", t: "tuer", f: "fenster", d: "mass", m: "moebel", r: "treppe", k: "kamin", s: "schacht", v: "auswahl" };
+const KUERZEL: Record<string, Werkzeug> = { w: "wand", h: "hilfslinie", t: "tuer", f: "fenster", d: "mass", r: "treppe", k: "kamin", s: "schacht", v: "auswahl" };
 
 /** Tastatur des Editors. Greift nur, wenn kein Eingabefeld den Fokus hat. */
 export function taste(ev: KeyboardEvent): void {

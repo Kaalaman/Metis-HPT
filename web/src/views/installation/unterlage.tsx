@@ -31,6 +31,10 @@ import {
 } from "../grundriss/index.ts";
 
 export { boxAus, erzeugeAnsicht, grundrissSzene, tipptInFeld, Zeichenflaeche, zeigeAlles, zuBildschirm };
+// Ausbau (Einrichtung und Bauteile) als Unterlage: Bauteile immer, Einrichtung zuschaltbar.
+export { ausbauFuerGeschoss, einrichtungZeigen, setzeEinrichtungZeigen } from "../grundriss/ausbau/daten.ts";
+export { baueAusbauSzene } from "../grundriss/ausbau/drei.ts";
+export { AusbauUnterlage } from "../grundriss/ausbau/mitte.tsx";
 export type { Ansicht, Box, ZeigerInfo };
 
 /** Erkannter Raum, wie ihn die Installation braucht. */

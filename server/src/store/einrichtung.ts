@@ -46,7 +46,8 @@ export function parseEinrichtung(input: unknown, opts?: { id?: string; neueId?: 
 }
 
 function toRecord(row: Record<string, unknown>): EinrichtungRecord {
-  const e = JSON.parse(row["data"] as string) as Einrichtung;
+  // Ältere Sätze haben noch keine Art/Form/Höhenlage: mit Vorgaben auffüllen.
+  const e = einrichtungOhneVerwaltung(JSON.parse(row["data"] as string) as Einrichtung);
   return {
     ...e,
     id: row["id"] as string,

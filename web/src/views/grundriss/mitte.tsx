@@ -48,6 +48,11 @@ import { andereGeschosseZeigen, grundrissSzene, grundrissSzeneMitGeschossen } fr
 import { ketteAktiv } from "./wandwerkzeug.ts";
 import { Fest, tipptInFeld, Zeichenflaeche } from "./Zeichenflaeche.tsx";
 import { laengeKurz, laengenEinheit } from "../../ui/einheit.ts";
+import { ausbauImGeschoss } from "./ausbau/daten.ts";
+import { baueAusbauSzene } from "./ausbau/drei.ts";
+import { AusbauUnterlage } from "./ausbau/mitte.tsx";
+import { ModusUmschalter } from "./ausbau/umschalter.tsx";
+import { vereine } from "../../drei/index.ts";
 
 /** Schlüssel, unter dem der Umschalter 2D/3D dieser Ansicht gemerkt wird. */
 export const MERK_3D = "grundriss";
@@ -82,7 +87,12 @@ function Plan() {
       else fremd.set(id, [{ name: p.name, color: p.color }]);
     }
   }
-  return <GrundrissEbene skizze={s} raeume={rs} zoom={ansicht.zoom.value} auswahl={auswahlMenge.value} hervorgehoben={hervor} fremd={fremd} />;
+  return (
+    <>
+      <GrundrissEbene skizze={s} raeume={rs} zoom={ansicht.zoom.value} auswahl={auswahlMenge.value} hervorgehoben={hervor} fremd={fremd} />
+      <AusbauUnterlage elemente={ausbauImGeschoss.value} />
+    </>
+  );
 }
 
 function FangZeichen(p: { art: FangArt; x: number; y: number; zoom: number }) {
@@ -282,7 +292,9 @@ function wahl3D(id: string | null, ev: { umschalt: boolean }): void {
 
 /** Der Grundriss räumlich: nur Ansicht und Auswahl. */
 function Raumbild(p: { geschossId: string }) {
-  const szene = andereGeschosseZeigen.value ? grundrissSzeneMitGeschossen(p.geschossId) : grundrissSzene(p.geschossId);
+  const grund = andereGeschosseZeigen.value ? grundrissSzeneMitGeschossen(p.geschossId) : grundrissSzene(p.geschossId);
+  // Ausbau (Einrichtung, Bauteile) blass und nicht anklickbar darüber.
+  const szene = vereine(grund, baueAusbauSzene(ausbauImGeschoss.value, { blass: true, stumm: true }));
   return (
     <div class="canvas gr-canvas gr-drei">
       <Ansicht3D
@@ -303,6 +315,7 @@ function Kopf3D(p: { geschossId: string }) {
       <span class="cap gr-kopf-info" title={fehlt ? "Weder Geschoss noch Raum noch Wand haben eine Höhe. Die Wände sind mit einer festen Darstellungshöhe gezeichnet." : undefined}>
         {fehlt ? "Höhe fehlt – Wände nur angedeutet" : "Ansicht · Bearbeiten in 2D"}
       </span>
+      <ModusUmschalter />
       <Umschalter3D merkKey={MERK_3D} />
     </>
   );
@@ -318,6 +331,7 @@ function Kopf() {
         {w?.name} · Raster {laengeKurz(e.raster_cm, 1)} {laengenEinheit()}{beschaeftigt.value ? " · Löser lädt …" : ""}
       </span>
       <StatusChip />
+      <ModusUmschalter />
       <Knopf klein disabled={v.undo === null} onClick={macheRueckgaengig} title={v.undo === null ? "Nichts rückgängig zu machen (Strg+Z)" : `Rückgängig: ${v.undo} (Strg+Z)`}>
         ↶ {v.undo || "Rückgängig"}
       </Knopf>

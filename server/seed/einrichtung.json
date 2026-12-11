@@ -1,58 +1,20 @@
 [
   {
-    "id": "einr-bett-90",
-    "name": "Einzelbett 90 × 200",
-    "kategorie": "Schlafen",
-    "breite_cm": 90,
-    "tiefe_cm": 200,
-    "hoehe_cm": 45,
-    "symbol": "bett",
+    "id": "einr-sofa-2",
+    "name": "Sofa, zweisitzig",
+    "kategorie": "Wohnen",
+    "breite_cm": 160,
+    "tiefe_cm": 90,
+    "hoehe_cm": 85,
+    "symbol": "sofa",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
-  },
-  {
-    "id": "einr-bett-140",
-    "name": "Doppelbett 140 × 200",
-    "kategorie": "Schlafen",
-    "breite_cm": 140,
-    "tiefe_cm": 200,
-    "hoehe_cm": 45,
-    "symbol": "bett",
-    "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
-  },
-  {
-    "id": "einr-bett-180",
-    "name": "Doppelbett 180 × 200",
-    "kategorie": "Schlafen",
-    "breite_cm": 180,
-    "tiefe_cm": 200,
-    "hoehe_cm": 45,
-    "symbol": "bett",
-    "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
-  },
-  {
-    "id": "einr-nachttisch",
-    "name": "Nachttisch",
-    "kategorie": "Schlafen",
-    "breite_cm": 45,
-    "tiefe_cm": 40,
-    "hoehe_cm": 50,
-    "symbol": "rechteck",
-    "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
-  },
-  {
-    "id": "einr-kleiderschrank-200",
-    "name": "Kleiderschrank, 2 m breit",
-    "kategorie": "Schlafen",
-    "breite_cm": 200,
-    "tiefe_cm": 60,
-    "hoehe_cm": 220,
-    "symbol": "schrank",
-    "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "sofa"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-sofa-3",
@@ -63,18 +25,30 @@
     "hoehe_cm": 85,
     "symbol": "sofa",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "sofa"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
-    "id": "einr-sofa-2",
-    "name": "Sofa, zweisitzig",
+    "id": "einr-ecksofa",
+    "name": "Ecksofa 260 × 200",
     "kategorie": "Wohnen",
-    "breite_cm": 160,
-    "tiefe_cm": 90,
+    "breite_cm": 260,
+    "tiefe_cm": 200,
     "hoehe_cm": 85,
     "symbol": "sofa",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "ecksofa"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-sessel",
@@ -85,7 +59,16 @@
     "hoehe_cm": 85,
     "symbol": "sessel",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "sofa",
+      "param": {
+        "arm": 15
+      }
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-couchtisch",
@@ -96,7 +79,75 @@
     "hoehe_cm": 45,
     "symbol": "tisch",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "tisch",
+      "param": {
+        "bein": 5
+      }
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-tv-board",
+    "name": "TV-Board",
+    "kategorie": "Wohnen",
+    "breite_cm": 160,
+    "tiefe_cm": 40,
+    "hoehe_cm": 50,
+    "symbol": "schrank",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "schrank",
+      "param": {
+        "sockel": 5,
+        "einzug": 2
+      }
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-sideboard",
+    "name": "Sideboard",
+    "kategorie": "Wohnen",
+    "breite_cm": 180,
+    "tiefe_cm": 45,
+    "hoehe_cm": 80,
+    "symbol": "schrank",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "schrank",
+      "param": {
+        "sockel": 10,
+        "einzug": 3
+      }
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-vitrine",
+    "name": "Vitrine",
+    "kategorie": "Wohnen",
+    "breite_cm": 80,
+    "tiefe_cm": 40,
+    "hoehe_cm": 190,
+    "symbol": "schrank",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "vitrine"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-regal",
@@ -107,7 +158,13 @@
     "hoehe_cm": 180,
     "symbol": "schrank",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "regal"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-tisch-4",
@@ -118,7 +175,13 @@
     "hoehe_cm": 75,
     "symbol": "tisch",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "tisch"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-tisch-6",
@@ -129,7 +192,30 @@
     "hoehe_cm": 75,
     "symbol": "tisch",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "tisch"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-tisch-8",
+    "name": "Esstisch für 8 Personen",
+    "kategorie": "Essen",
+    "breite_cm": 220,
+    "tiefe_cm": 100,
+    "hoehe_cm": 75,
+    "symbol": "tisch",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "tisch"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-tisch-rund",
@@ -140,7 +226,13 @@
     "hoehe_cm": 75,
     "symbol": "tisch_rund",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "tisch_rund"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-stuhl",
@@ -151,7 +243,219 @@
     "hoehe_cm": 90,
     "symbol": "stuhl",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "stuhl"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-eckbank",
+    "name": "Eckbank 180 × 150",
+    "kategorie": "Essen",
+    "breite_cm": 180,
+    "tiefe_cm": 150,
+    "hoehe_cm": 90,
+    "symbol": "rechteck",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "ecksofa",
+      "param": {
+        "schenkel": 55,
+        "sitzhoehe": 45,
+        "lehne": 8,
+        "arm": 0
+      }
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-barhocker",
+    "name": "Barhocker",
+    "kategorie": "Essen",
+    "breite_cm": 40,
+    "tiefe_cm": 40,
+    "hoehe_cm": 75,
+    "symbol": "tisch_rund",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "tisch_rund",
+      "param": {
+        "platte": 5,
+        "saeule": 5,
+        "fuss": 40
+      }
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-bett-90",
+    "name": "Einzelbett 90 × 200",
+    "kategorie": "Schlafen",
+    "breite_cm": 90,
+    "tiefe_cm": 200,
+    "hoehe_cm": 90,
+    "symbol": "bett",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "bett"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-bett-140",
+    "name": "Doppelbett 140 × 200",
+    "kategorie": "Schlafen",
+    "breite_cm": 140,
+    "tiefe_cm": 200,
+    "hoehe_cm": 90,
+    "symbol": "bett",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "bett"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-bett-160",
+    "name": "Doppelbett 160 × 200",
+    "kategorie": "Schlafen",
+    "breite_cm": 160,
+    "tiefe_cm": 200,
+    "hoehe_cm": 90,
+    "symbol": "bett",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "bett"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-bett-180",
+    "name": "Doppelbett 180 × 200",
+    "kategorie": "Schlafen",
+    "breite_cm": 180,
+    "tiefe_cm": 200,
+    "hoehe_cm": 90,
+    "symbol": "bett",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "bett"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-nachttisch",
+    "name": "Nachttisch",
+    "kategorie": "Schlafen",
+    "breite_cm": 45,
+    "tiefe_cm": 40,
+    "hoehe_cm": 50,
+    "symbol": "rechteck",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "schrank",
+      "param": {
+        "sockel": 5,
+        "einzug": 2
+      }
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-kommode",
+    "name": "Kommode",
+    "kategorie": "Schlafen",
+    "breite_cm": 100,
+    "tiefe_cm": 45,
+    "hoehe_cm": 85,
+    "symbol": "schrank",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "schrank",
+      "param": {
+        "sockel": 8,
+        "einzug": 3
+      }
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-kleiderschrank-100",
+    "name": "Kleiderschrank, 2-türig",
+    "kategorie": "Schlafen",
+    "breite_cm": 100,
+    "tiefe_cm": 60,
+    "hoehe_cm": 220,
+    "symbol": "schrank",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "schrank"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-kleiderschrank-150",
+    "name": "Kleiderschrank, 3-türig",
+    "kategorie": "Schlafen",
+    "breite_cm": 150,
+    "tiefe_cm": 60,
+    "hoehe_cm": 220,
+    "symbol": "schrank",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "schrank"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-kleiderschrank-200",
+    "name": "Kleiderschrank, 2 m breit (4-türig)",
+    "kategorie": "Schlafen",
+    "breite_cm": 200,
+    "tiefe_cm": 60,
+    "hoehe_cm": 220,
+    "symbol": "schrank",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "schrank"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-kueche-unterschrank",
@@ -162,7 +466,71 @@
     "hoehe_cm": 90,
     "symbol": "kuechenzeile",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert: Arbeitsplatte meist um 60 cm tief, Schränke im Raster von 60 cm. Breite an die Küche anpassen; keine Herstellerangabe."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "einbaumoebel",
+    "form": {
+      "vorlage": "kuechenzeile"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-kueche-unterschrank-60",
+    "name": "Unterschrank 60",
+    "kategorie": "Küche",
+    "breite_cm": 60,
+    "tiefe_cm": 60,
+    "hoehe_cm": 90,
+    "symbol": "kuechenzeile",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "einbaumoebel",
+    "form": {
+      "vorlage": "kuechenzeile"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-kueche-hochschrank",
+    "name": "Hochschrank 60",
+    "kategorie": "Küche",
+    "breite_cm": 60,
+    "tiefe_cm": 60,
+    "hoehe_cm": 215,
+    "symbol": "schrank",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "einbaumoebel",
+    "form": {
+      "vorlage": "schrank",
+      "param": {
+        "sockel": 10,
+        "einzug": 5
+      }
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-kueche-oberschrank",
+    "name": "Oberschrank 60",
+    "kategorie": "Küche",
+    "breite_cm": 60,
+    "tiefe_cm": 35,
+    "hoehe_cm": 70,
+    "symbol": "schrank",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "einbaumoebel",
+    "form": {
+      "vorlage": "schrank",
+      "param": {
+        "sockel": 0
+      }
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 145
   },
   {
     "id": "einr-kochfeld",
@@ -173,7 +541,13 @@
     "hoehe_cm": 90,
     "symbol": "herd",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "einbaumoebel",
+    "form": {
+      "vorlage": "kochfeld"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-spuele",
@@ -184,7 +558,13 @@
     "hoehe_cm": 90,
     "symbol": "spuele",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "einbaumoebel",
+    "form": {
+      "vorlage": "spuele"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-kuehlschrank",
@@ -195,7 +575,36 @@
     "hoehe_cm": 180,
     "symbol": "schrank",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "geraet",
+    "form": {
+      "vorlage": "schrank",
+      "param": {
+        "sockel": 0
+      }
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-kuechen-insel",
+    "name": "Kücheninsel",
+    "kategorie": "Küche",
+    "breite_cm": 180,
+    "tiefe_cm": 90,
+    "hoehe_cm": 90,
+    "symbol": "kuechenzeile",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "einbaumoebel",
+    "form": {
+      "vorlage": "kuechenzeile",
+      "param": {
+        "ueberstand": 5
+      }
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-wc",
@@ -206,7 +615,33 @@
     "hoehe_cm": 40,
     "symbol": "wc",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert für die Keramik ohne Vorwandinstallation; Bewegungsflächen nicht enthalten. Keine Herstellerangabe."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "sanitaer",
+    "form": {
+      "vorlage": "wc"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-wc-stehend",
+    "name": "WC, stehend mit Spülkasten",
+    "kategorie": "Bad",
+    "breite_cm": 38,
+    "tiefe_cm": 68,
+    "hoehe_cm": 80,
+    "symbol": "wc",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "sanitaer",
+    "form": {
+      "vorlage": "wc",
+      "param": {
+        "stehend": 1
+      }
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-waschtisch",
@@ -217,7 +652,33 @@
     "hoehe_cm": 85,
     "symbol": "waschtisch",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "sanitaer",
+    "form": {
+      "vorlage": "waschtisch"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-waschtisch-doppel",
+    "name": "Doppelwaschtisch mit Unterschrank",
+    "kategorie": "Bad",
+    "breite_cm": 120,
+    "tiefe_cm": 48,
+    "hoehe_cm": 85,
+    "symbol": "waschtisch",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "sanitaer",
+    "form": {
+      "vorlage": "waschtisch",
+      "param": {
+        "unterschrank": 50
+      }
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-dusche-90",
@@ -228,7 +689,13 @@
     "hoehe_cm": 5,
     "symbol": "dusche",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert: Fläche der Duschtasse, Höhe nur die Tasse (flach). Keine Herstellerangabe – am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "sanitaer",
+    "form": {
+      "vorlage": "wanne"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-dusche-120",
@@ -239,7 +706,13 @@
     "hoehe_cm": 5,
     "symbol": "dusche",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert: Fläche der Duschtasse, Höhe nur die Tasse (flach). Keine Herstellerangabe – am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "sanitaer",
+    "form": {
+      "vorlage": "wanne"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-badewanne",
@@ -250,7 +723,13 @@
     "hoehe_cm": 60,
     "symbol": "badewanne",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "sanitaer",
+    "form": {
+      "vorlage": "wanne"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-waschmaschine",
@@ -261,7 +740,13 @@
     "hoehe_cm": 85,
     "symbol": "waschmaschine",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "geraet",
+    "form": {
+      "vorlage": "geraet"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-trockner",
@@ -272,17 +757,381 @@
     "hoehe_cm": 85,
     "symbol": "waschmaschine",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "geraet",
+    "form": {
+      "vorlage": "geraet"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
   },
   {
     "id": "einr-schreibtisch",
     "name": "Schreibtisch",
-    "kategorie": "Sonstiges",
+    "kategorie": "Büro",
     "breite_cm": 140,
     "tiefe_cm": 70,
     "hoehe_cm": 75,
     "symbol": "tisch",
     "richtwert": true,
-    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen."
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "tisch"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-buerostuhl",
+    "name": "Bürostuhl",
+    "kategorie": "Büro",
+    "breite_cm": 65,
+    "tiefe_cm": 65,
+    "hoehe_cm": 110,
+    "symbol": "stuhl",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "buerostuhl"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-aktenschrank",
+    "name": "Aktenschrank",
+    "kategorie": "Büro",
+    "breite_cm": 80,
+    "tiefe_cm": 40,
+    "hoehe_cm": 190,
+    "symbol": "schrank",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "schrank",
+      "param": {
+        "sockel": 5,
+        "einzug": 2
+      }
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-garderobe",
+    "name": "Garderobe (Paneel mit Hutablage)",
+    "kategorie": "Flur",
+    "breite_cm": 100,
+    "tiefe_cm": 35,
+    "hoehe_cm": 190,
+    "symbol": "rechteck",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "garderobe"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-schuhschrank",
+    "name": "Schuhschrank",
+    "kategorie": "Flur",
+    "breite_cm": 80,
+    "tiefe_cm": 30,
+    "hoehe_cm": 100,
+    "symbol": "schrank",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "schrank",
+      "param": {
+        "sockel": 5,
+        "einzug": 2
+      }
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-sitzbank",
+    "name": "Sitzbank",
+    "kategorie": "Flur",
+    "breite_cm": 100,
+    "tiefe_cm": 35,
+    "hoehe_cm": 45,
+    "symbol": "rechteck",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "bank"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-kinderbett",
+    "name": "Kinderbett 70 × 140",
+    "kategorie": "Kinder",
+    "breite_cm": 78,
+    "tiefe_cm": 148,
+    "hoehe_cm": 90,
+    "symbol": "bett",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "kinderbett"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "einr-wickelkommode",
+    "name": "Wickelkommode",
+    "kategorie": "Kinder",
+    "breite_cm": 80,
+    "tiefe_cm": 55,
+    "hoehe_cm": 100,
+    "symbol": "schrank",
+    "richtwert": true,
+    "hinweis": "Typischer Richtwert (gängige Größe), keine Herstellerangabe – vor der Planung am gewählten Produkt prüfen.",
+    "art": "moebel",
+    "form": {
+      "vorlage": "schrank",
+      "param": {
+        "sockel": 8,
+        "einzug": 3
+      }
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "bt-holzbalken-12x20",
+    "name": "Holzbalken 12 × 20, 4 m",
+    "kategorie": "Tragwerk",
+    "breite_cm": 400,
+    "tiefe_cm": 12,
+    "hoehe_cm": 20,
+    "symbol": "rechteck",
+    "richtwert": true,
+    "hinweis": "Richtwert als Vorgabe zum Anpassen, keine Herstellerangabe – Querschnitt, Länge und Lage am tatsächlichen Bauteil prüfen.",
+    "art": "balken",
+    "form": {
+      "vorlage": "block"
+    },
+    "hoehenbezug": "decke",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "bt-holzbalken-16x24",
+    "name": "Holzbalken 16 × 24, 4 m",
+    "kategorie": "Tragwerk",
+    "breite_cm": 400,
+    "tiefe_cm": 16,
+    "hoehe_cm": 24,
+    "symbol": "rechteck",
+    "richtwert": true,
+    "hinweis": "Richtwert als Vorgabe zum Anpassen, keine Herstellerangabe – Querschnitt, Länge und Lage am tatsächlichen Bauteil prüfen.",
+    "art": "balken",
+    "form": {
+      "vorlage": "block"
+    },
+    "hoehenbezug": "decke",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "bt-stahltraeger-i-20",
+    "name": "Stahlträger, I-Profil 20 cm hoch, 4 m",
+    "kategorie": "Tragwerk",
+    "breite_cm": 400,
+    "tiefe_cm": 10,
+    "hoehe_cm": 20,
+    "symbol": "rechteck",
+    "richtwert": true,
+    "hinweis": "Richtwert als Vorgabe zum Anpassen, keine Herstellerangabe – Querschnitt, Länge und Lage am tatsächlichen Bauteil prüfen.",
+    "art": "traeger",
+    "form": {
+      "vorlage": "traeger"
+    },
+    "hoehenbezug": "decke",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "bt-pfosten-12",
+    "name": "Pfosten 12 × 12",
+    "kategorie": "Tragwerk",
+    "breite_cm": 12,
+    "tiefe_cm": 12,
+    "hoehe_cm": 250,
+    "symbol": "rechteck",
+    "richtwert": true,
+    "hinweis": "Richtwert als Vorgabe zum Anpassen, keine Herstellerangabe – Querschnitt, Länge und Lage am tatsächlichen Bauteil prüfen.",
+    "art": "pfosten",
+    "form": {
+      "vorlage": "block"
+    },
+    "hoehenbezug": "voll",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "bt-stuetze-24",
+    "name": "Stütze eckig 24 × 24",
+    "kategorie": "Tragwerk",
+    "breite_cm": 24,
+    "tiefe_cm": 24,
+    "hoehe_cm": 250,
+    "symbol": "rechteck",
+    "richtwert": true,
+    "hinweis": "Richtwert als Vorgabe zum Anpassen, keine Herstellerangabe – Querschnitt, Länge und Lage am tatsächlichen Bauteil prüfen.",
+    "art": "stuetze",
+    "form": {
+      "vorlage": "block"
+    },
+    "hoehenbezug": "voll",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "bt-stuetze-rund-30",
+    "name": "Stütze rund Ø 30",
+    "kategorie": "Tragwerk",
+    "breite_cm": 30,
+    "tiefe_cm": 30,
+    "hoehe_cm": 250,
+    "symbol": "rechteck",
+    "richtwert": true,
+    "hinweis": "Richtwert als Vorgabe zum Anpassen, keine Herstellerangabe – Querschnitt, Länge und Lage am tatsächlichen Bauteil prüfen.",
+    "art": "stuetze",
+    "form": {
+      "vorlage": "zylinder_stehend"
+    },
+    "hoehenbezug": "voll",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "bt-rohr-11",
+    "name": "Rohr Ø 11, 2 m (z. B. Abwasser)",
+    "kategorie": "Leitungen und Kanäle",
+    "breite_cm": 200,
+    "tiefe_cm": 11,
+    "hoehe_cm": 11,
+    "symbol": "rechteck",
+    "richtwert": true,
+    "hinweis": "Richtwert als Vorgabe zum Anpassen, keine Herstellerangabe – Querschnitt, Länge und Lage am tatsächlichen Bauteil prüfen.",
+    "art": "rohr",
+    "form": {
+      "vorlage": "zylinder_liegend"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 10
+  },
+  {
+    "id": "bt-rohr-5",
+    "name": "Rohr Ø 5, 2 m",
+    "kategorie": "Leitungen und Kanäle",
+    "breite_cm": 200,
+    "tiefe_cm": 5,
+    "hoehe_cm": 5,
+    "symbol": "rechteck",
+    "richtwert": true,
+    "hinweis": "Richtwert als Vorgabe zum Anpassen, keine Herstellerangabe – Querschnitt, Länge und Lage am tatsächlichen Bauteil prüfen.",
+    "art": "rohr",
+    "form": {
+      "vorlage": "zylinder_liegend"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 10
+  },
+  {
+    "id": "bt-kanal-30x15",
+    "name": "Lüftungskanal 30 × 15, 2 m",
+    "kategorie": "Leitungen und Kanäle",
+    "breite_cm": 200,
+    "tiefe_cm": 30,
+    "hoehe_cm": 15,
+    "symbol": "rechteck",
+    "richtwert": true,
+    "hinweis": "Richtwert als Vorgabe zum Anpassen, keine Herstellerangabe – Querschnitt, Länge und Lage am tatsächlichen Bauteil prüfen.",
+    "art": "kanal",
+    "form": {
+      "vorlage": "block"
+    },
+    "hoehenbezug": "decke",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "bt-nische",
+    "name": "Nische 60 × 100, 15 tief",
+    "kategorie": "Rohbau",
+    "breite_cm": 60,
+    "tiefe_cm": 15,
+    "hoehe_cm": 100,
+    "symbol": "rechteck",
+    "richtwert": true,
+    "hinweis": "Richtwert als Vorgabe zum Anpassen, keine Herstellerangabe – Querschnitt, Länge und Lage am tatsächlichen Bauteil prüfen.",
+    "art": "nische",
+    "form": {
+      "vorlage": "block"
+    },
+    "hoehenbezug": "boden",
+    "unterkante_cm": 100
+  },
+  {
+    "id": "sk-ofen",
+    "name": "Ofen / Kamin, gemauert",
+    "kategorie": "Rohbau",
+    "breite_cm": 100,
+    "tiefe_cm": 60,
+    "hoehe_cm": 200,
+    "symbol": "rechteck",
+    "richtwert": true,
+    "hinweis": "Richtwert als Vorgabe zum Anpassen, keine Herstellerangabe – Querschnitt, Länge und Lage am tatsächlichen Bauteil prüfen.",
+    "art": "ofen",
+    "form": {
+      "vorlage": "ofen"
+    },
+    "hoehenbezug": "voll",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "sk-schacht-40",
+    "name": "Schacht 40 × 40",
+    "kategorie": "Rohbau",
+    "breite_cm": 40,
+    "tiefe_cm": 40,
+    "hoehe_cm": 250,
+    "symbol": "rechteck",
+    "richtwert": true,
+    "hinweis": "Richtwert als Vorgabe zum Anpassen, keine Herstellerangabe – Querschnitt, Länge und Lage am tatsächlichen Bauteil prüfen.",
+    "art": "schacht",
+    "form": {
+      "vorlage": "block"
+    },
+    "hoehenbezug": "voll",
+    "unterkante_cm": 0
+  },
+  {
+    "id": "sk-treppe-gerade",
+    "name": "Treppe gerade 100 × 300",
+    "kategorie": "Rohbau",
+    "breite_cm": 100,
+    "tiefe_cm": 300,
+    "hoehe_cm": 250,
+    "symbol": "rechteck",
+    "richtwert": true,
+    "hinweis": "Richtwert als Vorgabe zum Anpassen, keine Herstellerangabe – Querschnitt, Länge und Lage am tatsächlichen Bauteil prüfen.",
+    "art": "treppe",
+    "form": {
+      "vorlage": "treppe"
+    },
+    "hoehenbezug": "voll",
+    "unterkante_cm": 0
   }
 ]

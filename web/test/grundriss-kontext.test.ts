@@ -145,7 +145,7 @@ test("Raum: in „Räume“ öffnen", () => {
 test("Ins Leere: Zeichnen, Verlauf, Alles zeigen; Rückgängig nennt den Schritt, Wiederholen gesperrt", () => {
   const { s, l } = skizze();
   const e = grundrissKontext(lage(s, { auswahl: [l[0]!] }));
-  assert.deepEqual(texte(e), ["Wand", "Hilfslinie", "Tür", "Fenster", "Maß", "Möbel", "Rückgängig: Wand zeichnen", "Wiederholen", "Alles zeigen", "Auswahl aufheben"]);
+  assert.deepEqual(texte(e), ["Wand", "Hilfslinie", "Tür", "Fenster", "Maß", "Rückgängig: Wand zeichnen", "Wiederholen", "Alles zeigen", "Auswahl aufheben"]);
   assert.equal(punkte(e).find((x) => x.text === "Wiederholen")!.aus, true);
   assert.equal(punkte(e).find((x) => x.text === "Wand")!.kurz, "W");
 });

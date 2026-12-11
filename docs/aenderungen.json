@@ -1,5 +1,47 @@
 [
   {
+    "version": "0.34.0",
+    "datum": "2026-12-11",
+    "eintraege": [
+      {
+        "titel": "Grundriss: Umschalter „Rohbau | Ausbau“",
+        "beschreibung": "Im Reiter Grundriss schaltet oben „Rohbau | Ausbau“ um. Rohbau: Wände, Öffnungen, Maße und fest eingebaute Störkonturen (Ofen/Kamin, Schacht, Treppe). Ausbau: Einrichtung und Bauteile aus der Bibliothek setzen, verschieben, drehen (R) und löschen, mit eigenem Rückgängig. Wände sind im Ausbau Unterlage und Fang. Der Modus steht in der Adresse; Zoom, Ausschnitt, Geschoss und 2D/3D bleiben beim Umschalten. Im Rohbau liegt der Ausbau blass darüber.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/grundriss"
+      },
+      {
+        "titel": "Echte 3D-Formen für alles, was sich einfügen lässt",
+        "beschreibung": "Einträge der Bibliothek haben eine 3D-Form aus Teilen (Quader, Zylinder), meist aus einer Formvorlage mit Parametern: Tisch mit Platte und Beinen, Bett mit Rahmen, Matratze und Kopfteil, Sofa mit Lehnen, Schrank mit Sockel, Regal mit Böden, Küchenschrank mit Arbeitsplatte, WC, Waschtisch, Gerät mit runder Tür, Treppe mit Stufen, Stahlträger als I-Profil u. a. Die Bibliothek zeigt eine 3D-Vorschau; Parameter und eigene Teile lassen sich dort einstellen.",
+        "art": "neu",
+        "link": "#/bibliothek"
+      },
+      {
+        "titel": "Bibliothek: Einrichtung, Bauteile und Störkonturen",
+        "beschreibung": "Die Einrichtung der Bibliothek ist die Quelle aller einfügbaren Objekte: 63 Vorlagen in den Klassen Einrichtung (Wohnen, Essen, Schlafen, Küche, Bad, Hauswirtschaft, Büro, Flur, Kinder), Bauteile (Holzbalken, Stahlträger, Pfosten, Stützen, Rohre, Lüftungskanal, Nische) und Störkonturen (Ofen/Kamin gemauert, Schacht, Treppe). Jede Vorlage hat Art, Höhenlage (ab Boden, unter der Decke, Boden bis Decke) und Form. Alle Maße sind Richtwerte ohne Herstellerangabe. „Neue Vorlage“ legt aus dem Grundriss heraus eine neue an.",
+        "art": "neu",
+        "link": "#/bibliothek"
+      },
+      {
+        "titel": "Einrichtung berührt nur die fertige Oberfläche",
+        "beschreibung": "Einrichtung spart nie etwas aus. Ragt sie in eine Wand, über die Decke oder steht sie in keinem Raum, meldet der Ausbau das beim Setzen und links unter „Passt nicht“ (auch nach späteren Änderungen im Rohbau; verschoben wird nichts). Bauteile werden nicht begrenzt; ihre Aussparungen in Flächen folgen in der nächsten Stufe.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/grundriss"
+      },
+      {
+        "titel": "Rohbau ohne Möbelwerkzeug",
+        "beschreibung": "Möbel setzt man jetzt im Ausbau. Ofen/Kamin, Schacht und Treppe kommen als Vorlage aus der Bibliothek und haben ihre 3D-Form. Früher im Rohbau gezeichnete Möbel bleiben sichtbar; im Ausbau übernimmt „N Möbel übernehmen“ sie mit 3D-Form (ein Schritt, rückgängig zu machen).",
+        "art": "geaendert",
+        "link": "#/p/{projekt}/s/{stand}/grundriss"
+      },
+      {
+        "titel": "Installation und Räume zeigen den Ausbau",
+        "beschreibung": "In der Installation liegt der Ausbau blass unter den Leitungen (2D und 3D): Bauteile immer, Einrichtung über „Einrichtung zeigen“ (vom Browser gemerkt). Er ist kein Klickziel, auch nicht beim Zeichnen von Leitungen in 3D. Die 3D-Ansichten der Räume zeigen Einrichtung und Bauteile mit.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/installation"
+      }
+    ]
+  },
+  {
     "version": "0.33.1",
     "datum": "2026-12-11",
     "eintraege": [

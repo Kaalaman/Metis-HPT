@@ -940,5 +940,50 @@
     "beschreibung": "Angenommen: Die raumseitige Wandfläche im Modell ist die fertige Oberfläche des Aufbaus, die Oberkante des Bodens (Höhe 0) ist die Oberseite der obersten Bodenschicht; die letzte Schicht liegt bei Wand und Boden am Raum; bei mehreren Installationsebenen gilt die dem Raum nächste. Zwischen Punkten auf verschiedenen Flächen (Wand → Boden, Ecke) verläuft die Leitung gerade, Ecken werden nicht eingefügt. Decken sind ausgenommen (Schichtfolge nicht eindeutig). Im Browser nur an einer Wand durchgeklickt, Boden nur in Tests.",
     "seit_version": "0.33.0",
     "link": "#/p/{projekt}/s/{stand}/installation"
+  },
+  {
+    "id": "ausbau-form-darstellungsmasse",
+    "titel": "Darstellungsmaße der 3D-Formvorlagen sind Annahmen",
+    "art": "pruefen",
+    "bereich": "Bibliothek",
+    "beschreibung": "Die Teilmaße der Formvorlagen in shared/ausbau/form.ts (z. B. Tischplatte 3 cm, Bein 6 cm, Sitzhöhe 44–46 cm, Liegehöhe 50 cm, Matratze 20 cm, Sockel 8–10 cm, Arbeitsplatte 4 cm, Flansch/Steg des I-Profils 1/0,6 cm, Stufenhöhe 18 cm) sind Darstellungsannahmen für eine erkennbare Form, keine Hersteller- oder Normwerte. Je Vorlage in der Bibliothek änderbar.",
+    "link": "#/bibliothek",
+    "seit_version": "0.34.0"
+  },
+  {
+    "id": "ausbau-seed-richtwerte",
+    "titel": "Maße der neuen Vorlagen (Möbel, Bauteile, Störkonturen) sind Richtwerte",
+    "art": "pruefen",
+    "bereich": "Bibliothek",
+    "beschreibung": "Die 37 neuen Vorlagen in server/seed/einrichtung.json (u. a. Ecksofa, Esstisch für 8, Kleiderschränke 100/150 cm, Hochschrank, Oberschrank mit Unterkante 145 cm, Kücheninsel, WC stehend, Doppelwaschtisch, Bürostuhl, Garderobe, Kinderbett, Holzbalken 12×20 und 16×24, Stahlträger I 20, Stützen, Rohre Ø 5/11, Kanal 30×15, Nische, Ofen 100×60×200, Schacht 40×40, Treppe 100×300) tragen gängige Größen ohne Herstellerbeleg. Vor der Planung am gewählten Produkt bzw. am Bestand prüfen.",
+    "link": "#/bibliothek",
+    "seit_version": "0.34.0"
+  },
+  {
+    "id": "ausbau-pruefung-einrichtung",
+    "titel": "Prüfung „Einrichtung passt“: Wandbekleidung nicht abgezogen, Ecken grob",
+    "art": "einschraenkung",
+    "bereich": "Grundriss",
+    "beschreibung": "Einrichtung wird gegen den lichten Raumumriss an der Wandkante des Rohbaus geprüft; Dicken von Wandaufbauten (Putz, Vorsatzschale) sind nicht abgezogen. Geprüft werden Ecken und Kantenmitten der Grundfläche mit 0,5 cm Toleranz; in stark einspringenden Raumecken kann eine Überschneidung unerkannt bleiben. Deckenhöhe aus Raumhöhe bzw. Dachschräge am Punkt, sonst Geschosshöhe.",
+    "link": "#/p/{projekt}/s/{stand}/grundriss",
+    "seit_version": "0.34.0"
+  },
+  {
+    "id": "ausbau-bauteil-aussparung-offen",
+    "titel": "Bauteile sparen noch nichts aus",
+    "art": "offen",
+    "bereich": "Grundriss",
+    "beschreibung": "Balken, Stützen, Rohre, Kanäle und Nischen im Ausbau werden gezeigt, schneiden aber noch keine Aussparungen in Flächen; Aufmaß, Verlegeplan und Mengen berücksichtigen sie noch nicht (geplant für 0.35.0). Bis dahin Aussparungen in „Räume“ von Hand zeichnen.",
+    "link": "#/p/{projekt}/s/{stand}/grundriss",
+    "seit_version": "0.34.0"
+  },
+  {
+    "id": "ausbau-ohne-hoehe",
+    "titel": "Vorlagen ohne Höhe: 75 cm Darstellungshöhe",
+    "art": "einschraenkung",
+    "bereich": "Grundriss",
+    "beschreibung": "Hat eine Vorlage keine Höhe oder ein übernommenes altes Möbel keine, wird im Ausbau mit 75 cm gerechnet und gezeigt (Darstellungsannahme). Höhe rechts am Element eintragen.",
+    "link": "#/p/{projekt}/s/{stand}/grundriss",
+    "seit_version": "0.34.0"
   }
 ]

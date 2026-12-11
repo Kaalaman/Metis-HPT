@@ -1,3 +1,4 @@
+import type { Form } from "../ausbau/form.ts";
 /**
  * Datenformen der Skizzen-Elemente (Zeichenkern).
  *
@@ -187,6 +188,8 @@ export interface ObjektData {
   symbol?: string;
   /** Höhe in cm für die 3D-Ansicht; fehlt sie, gilt die Darstellungshöhe der Art. */
   hoehe_cm?: number | null;
+  /** 3D-Form aus der Vorlage der Bibliothek (Störkonturen, shared/ausbau/form.ts); fehlt sie: Block. */
+  form?: Form | null;
 }
 
 /**

@@ -33,7 +33,23 @@ import { baueInstallationSzene } from "./drei.ts";
 import { beende3D, brich3DAb, kette3D, klick3D, leitungsKennung, nimm3DZurueck } from "./drei-daten.ts";
 import { kettenVorschau, zielFlaechen, type ZielEingang } from "./drei-zeichnen.ts";
 import { elementName, fmtLaengeCm, pfadStufen, stuetzpunkte, svgPunkte, symbolTransform, treffe, type Treffer } from "./logik.ts";
-import { boxAus, fangGeometrie, grundrissBox, grundrissSzene, GrundrissUnterlage, tipptInFeld, Zeichenflaeche, zeigeAlles, zuBildschirm, type ZeigerInfo } from "./unterlage.tsx";
+import {
+  AusbauUnterlage,
+  ausbauFuerGeschoss,
+  baueAusbauSzene,
+  boxAus,
+  einrichtungZeigen,
+  fangGeometrie,
+  grundrissBox,
+  grundrissSzene,
+  GrundrissUnterlage,
+  setzeEinrichtungZeigen,
+  tipptInFeld,
+  Zeichenflaeche,
+  zeigeAlles,
+  zuBildschirm,
+  type ZeigerInfo,
+} from "./unterlage.tsx";
 import { istKettenWerkzeug, kettenLaenge, kettenStart, zugZiel, type Werkzeug } from "./werkzeug.ts";
 import { ElementBild, Griffe, SymbolBild } from "./zeichnung.tsx";
 import { oeffneInstallationsMenue } from "./kontextaktion.ts";
@@ -259,6 +275,8 @@ function Raumbild(p: { geschossId: string }) {
   const vorschau = kettenVorschau(kette, farbe);
   const szene = vereine(
     grundrissSzene(p.geschossId, { blass: true, stumm: true }),
+    // Ausbau blass und stumm: nie Klickziel, auch nicht beim Zeichnen der Leitungen.
+    baueAusbauSzene(ausbauFuerGeschoss(p.geschossId).value, { blass: true, stumm: true, einrichtung: einrichtungZeigen.value }),
     ...(mitFotos ? [fotoSzene(alle, fotos)] : []),
     inst,
     ...(zeichnet ? [{ flaechen: zielFlaechen(ziele, farbe), linien: vorschau.linien, marken: vorschau.marken }] : []),
@@ -298,6 +316,10 @@ function Raumbild(p: { geschossId: string }) {
         <label class="inst-legende inst-fotos">
           <input type="checkbox" checked={mitFotos} onChange={(e) => setzeFotosZeigen((e.currentTarget as HTMLInputElement).checked)} />
           Fotos der Räume zeigen{mitFotos ? ` (${anzahl})` : ""}
+        </label>
+        <label class="inst-legende inst-fotos" title="Bauteile des Ausbaus (Balken, Stützen, Kanäle) sind immer zu sehen">
+          <input type="checkbox" checked={einrichtungZeigen.value} onChange={(e) => setzeEinrichtungZeigen((e.currentTarget as HTMLInputElement).checked)} />
+          Einrichtung zeigen
         </label>
       </p>
     </>
@@ -423,6 +445,7 @@ export function Mitte() {
           }
         >
           <GrundrissUnterlage geschossId={g} zoom={zoom} />
+          <AusbauUnterlage elemente={ausbauFuerGeschoss(g).value} einrichtung={einrichtungZeigen.value} />
           {raumUnterCursor ? <polygon class="inst-raum-ziel" points={svgPunkte(raumUnterCursor.punkte)} style={{ "--gf": farbe }} /> : null}
           {reihenfolge.map((k) => (
             <g key={k} class={"gw inst-gw" + (k === gw ? "" : " dimmed")} style={{ "--gf": `var(${GEWERKE[k].farbe})` }}>
