@@ -13,6 +13,7 @@ export const VERLEGEARTEN = [
   "schuettung",
   "lattung",
   "stein",
+  "leitung",
 ] as const;
 export type Verlegeart = (typeof VERLEGEARTEN)[number];
 
@@ -25,7 +26,75 @@ export const VERLEGEART_NAME: Record<Verlegeart, string> = {
   schuettung: "Schüttung",
   lattung: "Lattung",
   stein: "Steine, gemauert",
+  leitung: "Rohre, Kabel und Kanäle",
 };
+
+/* ---------- Leitungsmaß (Rohre, Kabel, Kanäle der Installation) ---------- */
+
+export const LEITUNG_QUERSCHNITTE = ["rund", "flach", "rechteckig"] as const;
+export type LeitungQuerschnitt = (typeof LEITUNG_QUERSCHNITTE)[number];
+
+export const LEITUNG_QUERSCHNITT_NAME: Record<LeitungQuerschnitt, string> = {
+  rund: "rund",
+  flach: "flach",
+  rechteckig: "rechteckig",
+};
+
+/**
+ * Querschnitt einer Leitung laut Bibliothek. Maße in mm, ohne Vorgabewerte:
+ * rund braucht `d_aussen_mm`, flach und rechteckig brauchen `b_mm` und `h_mm`.
+ * `daemmung_mm` ist die Dicke der Dämmung ringsum (fehlt = keine).
+ */
+export interface Leitungsmass {
+  querschnitt: LeitungQuerschnitt;
+  d_aussen_mm?: number | null;
+  b_mm?: number | null;
+  h_mm?: number | null;
+  daemmung_mm?: number | null;
+}
+
+/** Außenmaß einer Leitung mit Dämmung in mm; bei rund sind Breite und Höhe der Durchmesser. */
+export interface LeitungAussenmass {
+  querschnitt: LeitungQuerschnitt;
+  breite_mm: number;
+  hoehe_mm: number;
+  /** Maß ohne Dämmung (Rohr, Kanal). */
+  kern_breite_mm: number;
+  kern_hoehe_mm: number;
+  daemmung_mm: number;
+}
+
+const positiv = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
+
+/**
+ * Außenmaß aus dem Leitungsmaß eines Materials. null, wenn das Material kein
+ * Leitungsmaß hat oder die nötigen Maße fehlen – dann wird nichts angenommen.
+ */
+export function leitungsAussenmass(m: Pick<Material, "leitungsmass"> | null | undefined): LeitungAussenmass | null {
+  const l = m?.leitungsmass;
+  if (!l || !(LEITUNG_QUERSCHNITTE as readonly string[]).includes(l.querschnitt)) return null;
+  const d = positiv(l.daemmung_mm) ?? 0;
+  let b: number | null;
+  let h: number | null;
+  if (l.querschnitt === "rund") {
+    b = h = positiv(l.d_aussen_mm);
+  } else {
+    b = positiv(l.b_mm);
+    h = positiv(l.h_mm);
+  }
+  if (b == null || h == null) return null;
+  return { querschnitt: l.querschnitt, breite_mm: b + 2 * d, hoehe_mm: h + 2 * d, kern_breite_mm: b, kern_hoehe_mm: h, daemmung_mm: d };
+}
+
+const mmText = (v: number): string => String(Math.round(v * 10) / 10).replace(".", ",");
+
+/** Kurztext des Außenmaßes, z. B. „Ø 20 mm + 9 mm Dämmung = Ø 38 mm“ oder „132 × 52 mm“. */
+export function leitungsmassText(a: LeitungAussenmass): string {
+  const kern = a.querschnitt === "rund" ? `Ø ${mmText(a.kern_breite_mm)} mm` : `${mmText(a.kern_breite_mm)} × ${mmText(a.kern_hoehe_mm)} mm`;
+  if (a.daemmung_mm <= 0) return kern;
+  const aussen = a.querschnitt === "rund" ? `Ø ${mmText(a.breite_mm)} mm` : `${mmText(a.breite_mm)} × ${mmText(a.hoehe_mm)} mm`;
+  return `${kern} + ${mmText(a.daemmung_mm)} mm Dämmung = ${aussen}`;
+}
 
 export interface MaterialFormat {
   l_mm: number | null;
@@ -91,6 +160,8 @@ export interface Material {
   /** Enthält auch Unsicherheiten und Widersprüche der Quellen – gut sichtbar anzeigen. */
   hinweis: string | null;
   verarbeitung?: MaterialVerarbeitung | null;
+  /** Nur bei Rohren, Kabeln und Kanälen der Installation: Querschnitt für die Darstellung in echter Größe. */
+  leitungsmass?: Leitungsmass | null;
   /** Gruppe der Stammdaten: massiv, daemmung, holz-platten, belaege-bahnen. */
   bereich?: string | null;
   /**
@@ -148,6 +219,7 @@ export const MATERIAL_HAUPTFELDER: readonly string[] = [
   "quellen",
   "hinweis",
   "verarbeitung",
+  "leitungsmass",
 ];
 
 /** Zahlenfelder eines Materials, in der Reihenfolge der Anzeige. */

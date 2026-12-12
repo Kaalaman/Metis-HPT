@@ -249,6 +249,7 @@ export const BEREICHE: readonly (readonly [string, string])[] = [
   ["daemmung", "Dämmung"],
   ["holz-platten", "Holz/Platten"],
   ["belaege-bahnen", "Beläge/Bahnen"],
+  ["installation", "Installation"],
 ];
 
 export function bereichName(bereich: string | null | undefined): string {

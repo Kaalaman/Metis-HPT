@@ -15892,5 +15892,181 @@
   ],
   "hinweis": "Gipsfaser-Platte mit gefrästen Nuten; 1000 × 500 × 25 mm (Therm25 rund: 500 × 500 × 25 mm); Rohrabstand 167 mm, Rohr 16 × 2 mm. λ/Rohdichte im Datenblatt nicht angegeben.",
   "bereich": "belaege-bahnen"
+ },
+ {
+  "id": "ltg-rohr-16x2",
+  "name": "Rohr 16×2 mm",
+  "kategorie": "Rohr",
+  "hersteller": null,
+  "rohdichte_kg_m3": null,
+  "lambda_w_mk": null,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": null,
+  "verlegeart": "leitung",
+  "format": null,
+  "preis": null,
+  "quellen": [],
+  "hinweis": "Maß aus der Bezeichnung übernommen (Außendurchmesser), kein Herstellerbeleg. Werkstoff, Dämmung, Hersteller und Preis sind offen – vor Verwendung prüfen und ergänzen.",
+  "bereich": "installation",
+  "leitungsmass": {
+   "querschnitt": "rund",
+   "d_aussen_mm": 16,
+   "daemmung_mm": null
+  }
+ },
+ {
+  "id": "ltg-rohr-17x2",
+  "name": "Rohr 17×2 mm",
+  "kategorie": "Rohr",
+  "hersteller": null,
+  "rohdichte_kg_m3": null,
+  "lambda_w_mk": null,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": null,
+  "verlegeart": "leitung",
+  "format": null,
+  "preis": null,
+  "quellen": [],
+  "hinweis": "Maß aus der Bezeichnung übernommen (Außendurchmesser), kein Herstellerbeleg. Werkstoff, Dämmung, Hersteller und Preis sind offen – vor Verwendung prüfen und ergänzen.",
+  "bereich": "installation",
+  "leitungsmass": {
+   "querschnitt": "rund",
+   "d_aussen_mm": 17,
+   "daemmung_mm": null
+  }
+ },
+ {
+  "id": "ltg-rohr-20x2",
+  "name": "Rohr 20×2 mm",
+  "kategorie": "Rohr",
+  "hersteller": null,
+  "rohdichte_kg_m3": null,
+  "lambda_w_mk": null,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": null,
+  "verlegeart": "leitung",
+  "format": null,
+  "preis": null,
+  "quellen": [],
+  "hinweis": "Maß aus der Bezeichnung übernommen (Außendurchmesser), kein Herstellerbeleg. Werkstoff, Dämmung, Hersteller und Preis sind offen – vor Verwendung prüfen und ergänzen.",
+  "bereich": "installation",
+  "leitungsmass": {
+   "querschnitt": "rund",
+   "d_aussen_mm": 20,
+   "daemmung_mm": null
+  }
+ },
+ {
+  "id": "ltg-leerrohr-m20",
+  "name": "Leerrohr M20",
+  "kategorie": "Leerrohr",
+  "hersteller": null,
+  "rohdichte_kg_m3": null,
+  "lambda_w_mk": null,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": null,
+  "verlegeart": "leitung",
+  "format": null,
+  "preis": null,
+  "quellen": [],
+  "hinweis": "Maß aus der Bezeichnung übernommen (Außendurchmesser), kein Herstellerbeleg. Werkstoff, Dämmung, Hersteller und Preis sind offen – vor Verwendung prüfen und ergänzen.",
+  "bereich": "installation",
+  "leitungsmass": {
+   "querschnitt": "rund",
+   "d_aussen_mm": 20,
+   "daemmung_mm": null
+  }
+ },
+ {
+  "id": "ltg-leerrohr-m25",
+  "name": "Leerrohr M25",
+  "kategorie": "Leerrohr",
+  "hersteller": null,
+  "rohdichte_kg_m3": null,
+  "lambda_w_mk": null,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": null,
+  "verlegeart": "leitung",
+  "format": null,
+  "preis": null,
+  "quellen": [],
+  "hinweis": "Maß aus der Bezeichnung übernommen (Außendurchmesser), kein Herstellerbeleg. Werkstoff, Dämmung, Hersteller und Preis sind offen – vor Verwendung prüfen und ergänzen.",
+  "bereich": "installation",
+  "leitungsmass": {
+   "querschnitt": "rund",
+   "d_aussen_mm": 25,
+   "daemmung_mm": null
+  }
+ },
+ {
+  "id": "ltg-ht-rohr-50",
+  "name": "HT-Rohr Ø 50 mm",
+  "kategorie": "Abwasserrohr",
+  "hersteller": null,
+  "rohdichte_kg_m3": null,
+  "lambda_w_mk": null,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": null,
+  "verlegeart": "leitung",
+  "format": null,
+  "preis": null,
+  "quellen": [],
+  "hinweis": "Maß aus der Bezeichnung übernommen (Außendurchmesser), kein Herstellerbeleg. Werkstoff, Dämmung, Hersteller und Preis sind offen – vor Verwendung prüfen und ergänzen.",
+  "bereich": "installation",
+  "leitungsmass": {
+   "querschnitt": "rund",
+   "d_aussen_mm": 50,
+   "daemmung_mm": null
+  }
+ },
+ {
+  "id": "ltg-ht-rohr-110",
+  "name": "HT-Rohr Ø 110 mm",
+  "kategorie": "Abwasserrohr",
+  "hersteller": null,
+  "rohdichte_kg_m3": null,
+  "lambda_w_mk": null,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": null,
+  "verlegeart": "leitung",
+  "format": null,
+  "preis": null,
+  "quellen": [],
+  "hinweis": "Maß aus der Bezeichnung übernommen (Außendurchmesser), kein Herstellerbeleg. Werkstoff, Dämmung, Hersteller und Preis sind offen – vor Verwendung prüfen und ergänzen.",
+  "bereich": "installation",
+  "leitungsmass": {
+   "querschnitt": "rund",
+   "d_aussen_mm": 110,
+   "daemmung_mm": null
+  }
+ },
+ {
+  "id": "ltg-lueftungsrohr-75",
+  "name": "Lüftungsrohr rund Ø 75 mm",
+  "kategorie": "Lüftungsrohr",
+  "hersteller": null,
+  "rohdichte_kg_m3": null,
+  "lambda_w_mk": null,
+  "mu_min": null,
+  "mu_max": null,
+  "c_j_kgk": null,
+  "verlegeart": "leitung",
+  "format": null,
+  "preis": null,
+  "quellen": [],
+  "hinweis": "Maß aus der Bezeichnung übernommen (Außendurchmesser), kein Herstellerbeleg. Werkstoff, Dämmung, Hersteller und Preis sind offen – vor Verwendung prüfen und ergänzen.",
+  "bereich": "installation",
+  "leitungsmass": {
+   "querschnitt": "rund",
+   "d_aussen_mm": 75,
+   "daemmung_mm": null
+  }
  }
 ]

@@ -19,7 +19,7 @@ Pflicht sind nur `id` und `name`. `kategorie` gehört dazu; ist sie leer, wird "
 | `id` | Eindeutige, dauerhafte Kennung (Text). Nachträglich nicht mehr ändern. |
 | `name` | Anzeigename. |
 | `kategorie` | Gruppe in der Bibliothek. |
-| `bereich` | Gruppe der Stammdaten: `massiv`, `daemmung`, `holz-platten` oder `belaege-bahnen`. |
+| `bereich` | Gruppe der Stammdaten: `massiv`, `daemmung`, `holz-platten`, `belaege-bahnen` oder `installation`. |
 | `hersteller` | Text. |
 | `rohdichte_kg_m3` | Rohdichte in kg/m³. |
 | `rohdichte_min_kg_m3`, `rohdichte_max_kg_m3` | Rohdichte von/bis in kg/m³. |
@@ -38,7 +38,7 @@ Pflicht sind nur `id` und `name`. `kategorie` gehört dazu; ist sie leer, wird "
 | `rsi_m2k_w`, `rse_m2k_w` | Übergangswiderstände innen und außen in m²K/W. |
 | `dyn_steifigkeit_mn_m3` | Dynamische Steifigkeit in MN/m³. |
 | `schuetthoehe_min_mm`, `schuetthoehe_max_mm` | Schütthöhe von/bis in mm. |
-| `verlegeart` | Eines von `platten`, `bahn`, `masse`, `anstrich`, `profil`, `schuettung`, `lattung`, `stein` oder `null`. |
+| `verlegeart` | Eines von `platten`, `bahn`, `masse`, `anstrich`, `profil`, `schuettung`, `lattung`, `stein`, `leitung` (Rohre, Kabel und Kanäle der Installation) oder `null`. |
 | `format` | `{ "l_mm", "b_mm", "dicken_mm": [ ... ] }` oder `null`. `l_mm` und `b_mm` dürfen `null` sein, `dicken_mm` darf leer sein. |
 | `ergiebigkeit` | `{ "wert", "einheit" }`, freiwillig zusätzlich `"min"` und `"max"`; oder `null`. |
 | `preis` | `{ "wert", "einheit", "stand", "quelle_url" }` oder `null`. Nur Materialpreis, keine Lohnkosten. |
@@ -52,6 +52,8 @@ Bedeutung von `format`:
 - Latten und Profile: `l_mm` = Lieferlänge, `b_mm` = Breite, `dicken_mm` = `[Höhe]`.
 
 Freiwillig und von Nutzern pflegbar: `verarbeitung` mit `verband` (`kreuz`, `halb`, `drittel`), `fuge_mm`, `achsabstand_mm`, `querschnitt_b_mm`, `querschnitt_h_mm`, `verdichtung_prozent`, `verschnitt_prozent`.
+
+Nur bei Leitungen (`verlegeart` `leitung`): `leitungsmass` mit `querschnitt` (`rund`, `flach`, `rechteckig`), bei rund `d_aussen_mm`, sonst `b_mm` und `h_mm`, dazu wahlweise `daemmung_mm` (Dicke der Dämmung ringsum). Maße in mm, größer 0 oder `null`. Die Installation zeichnet eine Leitung mit diesem Material in echter Größe.
 
 ### Weitere Felder
 

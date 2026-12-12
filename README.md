@@ -103,6 +103,14 @@ Nach den ersten Tests ergänzt:
 - Installation in Wand und Decke: Leitungen tragen eine Höhe je Stützpunkt (gerechnet als Strecke im Raum,
   senkrechte Stücke an derselben Stelle), Senkrechte zu Symbolen mit Montagehöhe am Leitungsende werden ergänzt,
   Fang auf die Wandmitte, Hinweis bei Abschnitten frei im Raum; 3D zeigt die Leitungen auf ihrer Höhe.
+- Leitungen in echter Größe: Materialien der Verlegeart „Rohre, Kabel und Kanäle“ tragen ein Leitungsmaß (rund mit
+  Außendurchmesser, flach/rechteckig mit Breite × Höhe, Dämmung ringsum; `shared/library.ts`). Ist es einer Leitung
+  zugeordnet, zeigt die Installation ein Band in echter Breite und in 3D einen Rohr- bzw. Kanalkörper um die Achse
+  (`shared/installation/mass.ts`, `strangStueck` in `web/src/drei/bau.ts`); Kanäle liegend oder stehend.
+- Vorlauf und Rücklauf: Die Zuleitung der Fußbodenheizung besteht aus zwei Rohren parallel zur gezeichneten Linie
+  (Achsabstand wählbar, Seiten tauschbar, Kennzeichen VL/RL, Hinweis „Rohre überlappen“), in 2D und 3D; Längen und
+  Auswertung je Rohr mit seinem versetzten Weg (`leitungsRohre` in `shared/installation/rechnen.ts`,
+  `versetzeLinienzug` in `geo.ts`). Die gezeichnete Heizkreis-Zuleitung lässt sich ebenso mit Abstand darstellen.
 - Kontextmenü mit der rechten Maustaste auf der ganzen Oberfläche (`web/src/ui/kontextmenue.tsx`, Verteiler
   `web/src/shell/rechtsklick.ts`, Einträge als reine Logik je Ansicht in `kontext.ts`): im Grundriss Aktionen zum
   angeklickten Teil, Bedingungen und Maße, Tür/Fenster an der Klickstelle, Zeichenwerkzeuge und Verlauf, Kette beenden;

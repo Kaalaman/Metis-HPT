@@ -13,6 +13,10 @@
 .inst-gw{--gf:var(--ink)}
 .inst-sym{stroke:var(--gf);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .inst-sym text.inst-sym-unbekannt{font-size:16px;stroke:none;fill:var(--gf)}
+.inst-band{fill:none;stroke:var(--gf);stroke-opacity:.38}
+.inst-band-daemmung{fill:none;stroke:var(--gf);stroke-opacity:.14}
+.inst-band-hk.inst-band{stroke-opacity:.3}
+.inst-el.sel .inst-band{stroke-opacity:.5}
 .inst-leitung{fill:none;stroke:var(--gf);stroke-width:3px;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .inst-leitung.gestrichelt{stroke-dasharray:9 6;stroke-linecap:butt}
 .inst-el.sel .inst-leitung{stroke-width:4.5px}
@@ -21,6 +25,11 @@
 .inst-el.sel .inst-hk-flaeche{fill-opacity:.12;stroke:var(--accent-strong);stroke-width:2px;stroke-dasharray:none}
 .inst-hk-rohr{fill:none;stroke:var(--gf);stroke-width:1.6px;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .inst-hk-zuleitung{fill:none;stroke:var(--gf);stroke-width:2.2px;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+/* Rohrpaar (Vorlauf/Rücklauf): Mitte zwischen den Rohren und Kennzeichen VL/RL */
+.inst-achse{fill:none;stroke:var(--gf);stroke-width:1px;stroke-opacity:.45;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.inst-leitung.paar{stroke-width:2px}
+.inst-el.sel .inst-leitung.paar{stroke-width:3px}
+.inst-canvas text.inst-rohr-marke{font-size:10px;font-weight:600;fill:var(--gf);text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:var(--surface);stroke-width:3px}
 .inst-hk-anschluss{fill:var(--gf);stroke:var(--surface);stroke-width:1.5px;vector-effect:non-scaling-stroke}
 
 /* Auswahl anderer Personen */

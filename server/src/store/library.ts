@@ -2,6 +2,7 @@ import type { LibraryImportResult } from "../../../shared/api.ts";
 import { newId } from "../../../shared/id.ts";
 import {
   FLAECHENARTEN,
+  LEITUNG_QUERSCHNITTE,
   MATERIAL_HAUPTFELDER,
   VERLEGEARTEN,
   WAERMESTROMRICHTUNGEN,
@@ -9,6 +10,7 @@ import {
   type Aufbau,
   type AufbauRecord,
   type Flaechenart,
+  type Leitungsmass,
   type LibraryExport,
   type Material,
   type MaterialFormat,
@@ -178,6 +180,28 @@ function parseVerarbeitung(value: unknown): MaterialVerarbeitung | null {
   };
 }
 
+/**
+ * Leitungsmaß eines Rohrs, Kabels oder Kanals. Mit Querschnitt Pflicht; die Maße dürfen
+ * fehlen (dann zeigt die Installation die Leitung ohne echte Größe), sind sie da, müssen
+ * sie größer 0 sein. Maße, die zum Querschnitt nicht gehören, werden verworfen.
+ */
+function parseLeitungsmass(value: unknown): Leitungsmass | null {
+  const o = objekt(value, "leitungsmass");
+  if (!o) return null;
+  const q = o["querschnitt"];
+  if (typeof q !== "string" || !(LEITUNG_QUERSCHNITTE as readonly string[]).includes(q)) {
+    throw badRequest(`Feld "leitungsmass.querschnitt" muss einer von ${LEITUNG_QUERSCHNITTE.join(", ")} sein.`);
+  }
+  const mass = (feld: string): number | null => {
+    const z = zahl(o[feld], `leitungsmass.${feld}`);
+    if (z === 0) throw badRequest(`Feld "leitungsmass.${feld}" muss größer 0 oder leer sein.`);
+    return z;
+  };
+  const daemmung_mm = zahl(o["daemmung_mm"], "leitungsmass.daemmung_mm");
+  if (q === "rund") return { querschnitt: "rund", d_aussen_mm: mass("d_aussen_mm"), daemmung_mm };
+  return { querschnitt: q as Leitungsmass["querschnitt"], b_mm: mass("b_mm"), h_mm: mass("h_mm"), daemmung_mm };
+}
+
 export interface ParseOptions {
   /** Diese Kennung gilt statt der im Eingang (z. B. aus dem Pfad bei PUT). */
   id?: string;
@@ -263,6 +287,9 @@ export function parseMaterial(input: unknown, opts?: ParseOptions): Material {
     hinweis: text(input["hinweis"], "hinweis", MAX_TEXT),
     verarbeitung: parseVerarbeitung(input["verarbeitung"]),
   };
+  // Nur bei Leitungen vorhanden; andere Materialien behalten ihre bisherige Form.
+  const leitungsmass = parseLeitungsmass(input["leitungsmass"]);
+  if (leitungsmass) material.leitungsmass = leitungsmass;
 
   // Zusatzfelder: unverändert übernehmen, bekannte dabei prüfen.
   for (const [feld, wert] of Object.entries(input)) {

@@ -131,6 +131,8 @@ export interface KatalogArt {
   felder: readonly Feld[];
   /** Feldschlüssel, nach denen die Auswertung zusätzlich getrennt zählt (z. B. Ausführung). */
   unterscheidend: readonly string[];
+  /** Nur Leitungen: zwei Rohre (Vorlauf und Rücklauf) nebeneinander um den Linienzug. */
+  paar?: boolean;
 }
 
 function punkt(gewerk: Gewerk, kurz: string, name: string, symbol: string, felder: Feld[] = [], unterscheidend: string[] = []): KatalogArt {
@@ -150,7 +152,8 @@ function leitung(gewerk: Gewerk, kurz: string, name: string, gestrichelt: boolea
 }
 
 const ROHR = (): Feld[] => [T("werkstoff", "Werkstoff"), T("daemmung", "Dämmung")];
-const KANAL = (): Feld[] => [A("querschnitt", "Querschnitt", ["rund", "flach", "rechteckig"]), T("werkstoff", "Werkstoff"), T("daemmung", "Dämmung")];
+// Querschnitt und Maße eines Kanals kommen aus dem Leitungsmaß des Materials (Bibliothek).
+const KANAL = (): Feld[] => [T("werkstoff", "Werkstoff"), T("daemmung", "Dämmung")];
 const VENTIL = (): Feld[] => [Z("volumenstrom", "Volumenstrom", "m³/h"), A("einbauort", "Einbauort", ["Decke", "Wand", "Boden"])];
 
 export const ARTEN: readonly KatalogArt[] = [
@@ -197,7 +200,7 @@ export const ARTEN: readonly KatalogArt[] = [
     unterscheidend: [],
   },
   punkt("fb", "raumthermostat", "Raumthermostat", "raumthermostat", [A("anbindung", "Anbindung", ["Draht", "Funk"]), T("regelt", "regelt")]),
-  leitung("fb", "zuleitung", "Zuleitung", false, ROHR()),
+  { ...leitung("fb", "zuleitung", "Zuleitung", false, ROHR()), paar: true },
 
   /* Lüftung */
   punkt("lu", "geraet", "Lüftungsgerät", "lueftungsgeraet", [Z("nennvolumenstrom", "Nennvolumenstrom", "m³/h"), A("waermerueckgewinnung", "Wärmerückgewinnung", ["ja", "nein"])]),

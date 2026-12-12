@@ -219,6 +219,27 @@ test("parseMaterial: ungültige bekannte Zusatzfelder werden mit Feldname abgele
   assert.equal(parseMaterial({ ...basis, dampfdicht: false })["dampfdicht"], false);
 });
 
+test("parseMaterial: Leitungsmaß nur mit gültigem Querschnitt, fremde Maße fallen weg, ohne Block bleibt die Form gleich", () => {
+  const basis = { id: "t-l", name: "Testleitung L", verlegeart: "leitung" };
+  const rund = parseMaterial({ ...basis, leitungsmass: { querschnitt: "rund", d_aussen_mm: 20, b_mm: 99, daemmung_mm: null } });
+  assert.equal(rund.verlegeart, "leitung");
+  assert.deepEqual(rund.leitungsmass, { querschnitt: "rund", d_aussen_mm: 20, daemmung_mm: null });
+  const flach = parseMaterial({ ...basis, leitungsmass: { querschnitt: "flach", b_mm: 100, h_mm: 40, daemmung_mm: 5 } });
+  assert.deepEqual(flach.leitungsmass, { querschnitt: "flach", b_mm: 100, h_mm: 40, daemmung_mm: 5 });
+  assert.equal("leitungsmass" in parseMaterial({ ...basis, leitungsmass: null }), false);
+  const faelle: [Record<string, unknown>, RegExp][] = [
+    [{ leitungsmass: { querschnitt: "oval" } }, /leitungsmass\.querschnitt/],
+    [{ leitungsmass: { d_aussen_mm: 20 } }, /leitungsmass\.querschnitt/],
+    [{ leitungsmass: { querschnitt: "rund", d_aussen_mm: 0 } }, /leitungsmass\.d_aussen_mm/],
+    [{ leitungsmass: { querschnitt: "rechteckig", b_mm: -1 } }, /leitungsmass\.b_mm/],
+    [{ leitungsmass: { querschnitt: "rund", daemmung_mm: "9" } }, /leitungsmass\.daemmung_mm/],
+    [{ leitungsmass: "rund" }, /leitungsmass/],
+  ];
+  for (const [zusatz, teil] of faelle) {
+    assert.throws(() => parseMaterial({ ...basis, ...zusatz }), fehler(400, teil), JSON.stringify(zusatz));
+  }
+});
+
 test("Zusatzfelder überleben speichern → lesen → ändern → duplizieren → Export → Import → Seed", (t) => {
   const { db, seedDir } = setup(t);
   const eingang = { ...testMaterial("t-z", "Testmaterial Z"), ...ZUSATZ };

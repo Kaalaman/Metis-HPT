@@ -12,12 +12,24 @@ import {
   type InstLeitungData,
   type InstPunktData,
 } from "../../../../shared/installation/model.ts";
-import { heizkreisRechnen, hoehenListe, leitungLaenge, leitungsHinweise, raumKeyVonPunkt } from "../../../../shared/installation/rechnen.ts";
+import {
+  heizkreisRechnen,
+  hoehenListe,
+  leitungLaenge,
+  leitungsHinweise,
+  leitungsRohre,
+  pruefeRohrPaar,
+  raumKeyVonPunkt,
+  ROHR_ROLLE_NAME,
+  type LeitungLaenge,
+} from "../../../../shared/installation/rechnen.ts";
+import { leitungsQuerschnitt } from "../../../../shared/installation/mass.ts";
 import { geschossDaten, geschosse } from "../../geschosse.ts";
 import { schwerpunkt } from "../../../../shared/installation/geo.ts";
 import { geheZu, geschossId, setzeAuswahl } from "../../state.ts";
 import { F, Hinweis, Klein, Knopf, Kv, P, Reihe, Sel, ZahlEingabe, ZahlFeld, type Option } from "../../ui/index.ts";
 import { ladeBibliothek, MaterialAuswahl, materialVon, zeigeMaterial } from "../bibliothek/index.tsx";
+import { leitungsAussenmass, leitungsmassText, type MaterialRecord } from "../../../../shared/library.ts";
 import { aendere, auswahlInst, dupliziere, gewerk, instImGeschoss, loesche, raumFlaechen, raumName, setzeWerkzeug, wz } from "./daten.ts";
 import { artName, artVonElement, elementName, fmtZahl, fuegeSenkrechtEin, LEER, normWinkel, setzeAlleHoehen, setzeHoehe } from "./logik.ts";
 import { wandVielecke } from "./unterlage.tsx";
@@ -75,9 +87,16 @@ function ArtWahl<T extends PunktEl | LeitungEl>(p: { el: T; form: "punkt" | "lei
   );
 }
 
-/** Optionaler Verweis auf ein Material der Bibliothek (nur Zuordnung, keine Werte werden übernommen). */
-function MaterialFeld(p: { el: InstElement; label?: string }) {
+/** Material eignet sich als Rohr, Kabel oder Kanal (Verlegeart „leitung“ oder mit Leitungsmaß). */
+const istLeitungsMaterial = (m: MaterialRecord): boolean => m.verlegeart === "leitung" || m.leitungsmass != null;
+
+/**
+ * Optionaler Verweis auf ein Material der Bibliothek (nur Zuordnung, keine Werte werden übernommen).
+ * `leitung`: Auswahl zuerst auf Rohre, Kabel und Kanäle begrenzt, und das Leitungsmaß wird gezeigt.
+ */
+function MaterialFeld(p: { el: InstElement; label?: string; leitung?: boolean }) {
   const [offen, setOffen] = useState(false);
+  const [alle, setAlle] = useState(false);
   const id = p.el.data.materialId ?? null;
   useEffect(() => {
     if (id) void ladeBibliothek(); // für den Namen des zugeordneten Materials
@@ -112,9 +131,20 @@ function MaterialFeld(p: { el: InstElement; label?: string }) {
           </Knopf>
         ) : null}
       </Reihe>
-      {offen ? <MaterialAuswahl gewaehlt={id} onWahl={(mat) => setze(mat.id)} autoFocus /> : null}
+      {p.leitung && id ? <Klein>{massText(m)}</Klein> : null}
+      {offen && p.leitung ? (
+        <label class="cap">
+          <input type="checkbox" checked={alle} onChange={(e) => setAlle(e.currentTarget.checked)} /> Alle Materialien zeigen, nicht nur Rohre, Kabel und Kanäle
+        </label>
+      ) : null}
+      {offen ? <MaterialAuswahl gewaehlt={id} onWahl={(mat) => setze(mat.id)} filter={p.leitung && !alle ? istLeitungsMaterial : undefined} autoFocus /> : null}
     </div>
   );
+}
+
+function massText(m: MaterialRecord | undefined): string {
+  const a = leitungsAussenmass(m);
+  return a ? `Leitungsmaß: ${leitungsmassText(a)}` : "Das Material hat kein Leitungsmaß – die Leitung wird ohne echte Größe gezeigt.";
 }
 
 function Aktionen(p: { el: InstElement }) {
@@ -209,12 +239,70 @@ function LeitungHoehen(p: { el: LeitungEl }) {
   );
 }
 
+const LAGE_OPT: readonly Option[] = [
+  ["liegend", "liegend (Breite waagrecht)"],
+  ["stehend", "stehend (Breite senkrecht)"],
+];
+
+const flachOderEckig = (materialId: string | null | undefined): boolean => {
+  const a = leitungsAussenmass(materialVon(materialId ?? null));
+  return a != null && a.querschnitt !== "rund";
+};
+
+/**
+ * Abstand von Vorlauf und Rücklauf (Mitte zu Mitte), Seitentausch und Prüfung, ob sich die
+ * Rohre überlappen (Abstand kleiner als die Außenbreite eines Rohrs mit Dämmung).
+ */
+function RohrPaarFelder(p: {
+  abstand: number | null | undefined;
+  getauscht: boolean | null | undefined;
+  materialId: string | null | undefined;
+  onAbstand: (n: number | null) => void;
+  onTausch: (t: boolean) => void;
+}) {
+  const q = leitungsQuerschnitt(materialVon(p.materialId ?? null));
+  const pr = pruefeRohrPaar(p.abstand, q?.breite_cm);
+  return (
+    <>
+      <ZahlFeld label="Abstand Vorlauf–Rücklauf" wert={p.abstand ?? null} groesse="laenge" leerErlaubt min={0.1} onCommit={p.onAbstand} />
+      <label class="cap">
+        <input type="checkbox" checked={p.getauscht === true} onChange={(e) => p.onTausch(e.currentTarget.checked)} /> Seiten tauschen (Vorlauf links statt rechts der
+        Zeichenrichtung)
+      </label>
+      <Klein>Achsabstand Mitte zu Mitte; die gezeichnete Linie ist die Mitte zwischen beiden Rohren.</Klein>
+      {pr?.art === "abstand_fehlt" ? <Hinweis>Abstand fehlt – Vorlauf und Rücklauf liegen beide auf der gezeichneten Linie.</Hinweis> : null}
+      {pr?.art === "ueberlappt" ? (
+        <Hinweis>
+          Rohre überlappen: Der Abstand {laengeText(pr.abstand_cm)} ist kleiner als das Außenmaß eines Rohrs ({laengeText(pr.breite_cm)}).
+        </Hinweis>
+      ) : null}
+    </>
+  );
+}
+
+function summeLaenge(ls: readonly LeitungLaenge[]): LeitungLaenge {
+  const s = (f: (l: LeitungLaenge) => number | undefined) => ls.reduce((a, l) => a + (f(l) ?? 0), 0);
+  return {
+    waagrecht_m: s((l) => l.waagrecht_m),
+    senkrecht_m: s((l) => l.senkrecht_m),
+    hoehe_m: s((l) => l.hoehe_m),
+    anschluss_m: s((l) => l.anschluss_m),
+    zusatz_m: s((l) => l.zusatz_m),
+    zuschlag_m: s((l) => l.zuschlag_m),
+    gesamt_m: s((l) => l.gesamt_m),
+  };
+}
+
 function LeitungEigenschaften(p: { el: LeitungEl }) {
   const el = p.el;
   const d = el.data;
   const setze = (teil: Partial<InstLeitungData>, name?: string) => aendere(el, { ...d, ...teil }, name);
   const symbole = instImGeschoss.value.filter((x): x is PunktEl => x.type === INST_PUNKT);
-  const l = leitungLaenge(d, symbole);
+  // Rohrpaar: jedes Rohr mit seinem versetzten Weg; angezeigt wird die Summe und je Rohr die Gesamtlänge.
+  const rohre = leitungsRohre(d);
+  const paar = rohre.length > 1;
+  const jeRohr = rohre.map((r) => ({ rolle: r.rolle, l: leitungLaenge(d, symbole, r.punkte) }));
+  const l = paar ? summeLaenge(jeRohr.map((x) => x.l)) : leitungLaenge(d, symbole);
   const hinweise = leitungsHinweise(d, { waende: wandVielecke(d.geschossId).value, geschosshoehe_cm: geschossHoehe(d.geschossId) });
   return (
     <P art={artName(el)} titel={elementName(el)} aktionen={<Aktionen el={el} />}>
@@ -227,10 +315,22 @@ function LeitungEigenschaften(p: { el: LeitungEl }) {
       <ZahlFeld label="Zusätzlich senkrecht" wert={d.senkrecht_cm ?? null} groesse="laenge" leerErlaubt min={0} onCommit={(n) => setze({ senkrecht_cm: n })} />
       <ZahlFeld label="Zuschlag" wert={d.zuschlag_prozent ?? null} einheit="%" leerErlaubt min={0} onCommit={(n) => setze({ zuschlag_prozent: n })} />
       <KatalogFelder felder={artVonElement(el)?.felder ?? []} werte={d.eigenschaften} onChange={(eigenschaften) => setze({ eigenschaften })} />
-      <MaterialFeld el={el} />
+      <MaterialFeld el={el} leitung />
+      {flachOderEckig(d.materialId) ? (
+        <Sel label="Lage" optionen={LAGE_OPT} wert={d.lage ?? "liegend"} onChange={(w) => setze({ lage: w === "stehend" ? "stehend" : null }, "Lage ändern")} />
+      ) : null}
+      {paar ? (
+        <RohrPaarFelder
+          abstand={d.paar_abstand_cm}
+          getauscht={d.paar_getauscht}
+          materialId={d.materialId}
+          onAbstand={(n) => setze({ paar_abstand_cm: n }, "Abstand Vorlauf–Rücklauf")}
+          onTausch={(t) => setze({ paar_getauscht: t || null }, "Seiten tauschen")}
+        />
+      ) : null}
       <F label="Notiz" value={d.notiz ?? ""} maxLength={400} onCommit={(t) => setze({ notiz: t.trim() })} />
       <div class="inst-ergebnis">
-        <h3>Länge (berechnet)</h3>
+        <h3>{paar ? "Länge beider Rohre (berechnet)" : "Länge (berechnet)"}</h3>
         <Kv name="Im Plan">{fmtZahl(l.waagrecht_m)} m</Kv>
         <Kv name="Durch Höhen">{(l.hoehe_m ?? 0) > 0 ? `${fmtZahl(l.hoehe_m)} m` : LEER}</Kv>
         <Kv name="Anschluss an Symbole">{(l.anschluss_m ?? 0) > 0 ? `${fmtZahl(l.anschluss_m)} m` : LEER}</Kv>
@@ -239,7 +339,15 @@ function LeitungEigenschaften(p: { el: LeitungEl }) {
         <Kv name="Gesamt">
           <b>{fmtZahl(l.gesamt_m)} m</b>
         </Kv>
+        {paar
+          ? jeRohr.map((x) => (
+              <Kv key={x.rolle ?? ""} name={`davon ${x.rolle ? ROHR_ROLLE_NAME[x.rolle] : ""}`}>
+                {fmtZahl(x.l.gesamt_m)} m
+              </Kv>
+            ))
+          : null}
         <Klein>
+          {paar ? "Vorlauf und Rücklauf: jedes Rohr mit seinem eigenen, parallel versetzten Weg (an Knicken innen kürzer, außen länger). " : ""}
           {d.punkte.length} Stützpunkte. Abschnitte mit Höhe an beiden Enden zählen mit ihrer Länge im Raum. Endet die Leitung an einem Symbol dieses Gewerks mit Montagehöhe, wird
           die Senkrechte dorthin ergänzt. Ohne eingetragenen Zuschlag wird keiner gerechnet.
         </Klein>
@@ -299,9 +407,18 @@ function HeizkreisEigenschaften(p: { el: HeizkreisEl }) {
           </Knopf>
         ) : null}
       </Reihe>
+      {d.zuleitung.length >= 2 ? (
+        <RohrPaarFelder
+          abstand={d.zuleitung_abstand_cm}
+          getauscht={d.zuleitung_getauscht}
+          materialId={d.materialId}
+          onAbstand={(n) => setze({ zuleitung_abstand_cm: n }, "Abstand Vorlauf–Rücklauf")}
+          onTausch={(t) => setze({ zuleitung_getauscht: t || null }, "Seiten tauschen")}
+        />
+      ) : null}
       <KatalogFelder felder={artVonElement(el)?.felder ?? []} werte={d.eigenschaften} onChange={(eigenschaften) => setze({ eigenschaften })} />
       <Kv name="Raum">{raum ?? LEER}</Kv>
-      <MaterialFeld el={el} label="Rohr (Material)" />
+      <MaterialFeld el={el} label="Rohr (Material)" leitung />
       <F label="Notiz" value={d.notiz ?? ""} maxLength={400} onCommit={(t) => setze({ notiz: t.trim() })} />
       <div class="inst-ergebnis">
         <h3>Ergebnis (berechnet)</h3>

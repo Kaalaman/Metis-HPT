@@ -119,6 +119,81 @@ export function quader(mitte: P2, breite_cm: number, tiefe_cm: number, winkel_gr
   return prisma([ecke(-b, -t), ecke(b, -t), ecke(b, t), ecke(-b, t)], z0, z1, stil);
 }
 
+// ---------- Stück einer Leitung (Rohr, Kanal) ----------
+
+/** Querschnitt eines Strangstücks: rund (Durchmesser = breite_cm) oder eckig (breite quer, hoehe senkrecht). */
+export interface StrangQuerschnitt {
+  querschnitt: "rund" | "flach" | "rechteckig";
+  breite_cm: number;
+  hoehe_cm: number;
+}
+
+/** Ecken des runden Querschnitts. Reine Darstellung. */
+export const STRANG_RUND_ECKEN = 12;
+
+const v3 = (x: number, y: number, z: number): V3 => ({ x, y, z });
+const plus = (a: V3, b: V3, f = 1): V3 => v3(a.x + b.x * f, a.y + b.y * f, a.z + b.z * f);
+const kreuz = (a: V3, b: V3): V3 => v3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+const einheit = (a: V3): V3 => {
+  const l = Math.hypot(a.x, a.y, a.z);
+  return l > EPS ? v3(a.x / l, a.y / l, a.z / l) : v3(0, 0, 0);
+};
+
+/**
+ * Waagrechte Querachse eines Strangstücks von a nach b (Einheitsvektor, rechts der Laufrichtung
+ * im Plan). Bei senkrechten Stücken null – dann gibt der Aufrufer die Achse des vorigen Stücks vor.
+ */
+export function strangQuerachse(a: V3, b: V3): V3 | null {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const l = Math.hypot(dx, dy);
+  const gesamt = Math.hypot(dx, dy, b.z - a.z);
+  if (gesamt < EPS || l / gesamt < 1e-6) return null;
+  return v3(-dy / l, dx / l, 0);
+}
+
+/**
+ * Körper entlang der Strecke a → b mit dem Querschnitt mittig um die Strecke (Achse):
+ * rund als Prisma mit STRANG_RUND_ECKEN Ecken, flach/rechteckig als Quader mit der Breite
+ * entlang der Querachse und der Höhe senkrecht dazu (bei waagrechten Stücken nach oben).
+ * `quer` gibt die Querachse für senkrechte Stücke vor (Vorgabe +x). Mantel und beide Kappen.
+ * An Knicken werden die Stücke nicht auf Gehrung geschnitten, sie überlappen.
+ */
+export function strangStueck(a: V3, b: V3, q: StrangQuerschnitt, stil: Stil, quer?: V3): Flaeche3[] {
+  const d = einheit(v3(b.x - a.x, b.y - a.y, b.z - a.z));
+  if (d.x === 0 && d.y === 0 && d.z === 0) return [];
+  if (!(q.breite_cm > 0) || !(q.hoehe_cm > 0)) return [];
+  const u = strangQuerachse(a, b) ?? einheit(quer ?? v3(1, 0, 0));
+  // v senkrecht zu Laufrichtung und Querachse; bei waagrechten Stücken nach oben.
+  let v = einheit(kreuz(u, d));
+  if (v.z < -EPS) v = v3(-v.x, -v.y, -v.z);
+  const profil: [number, number][] = [];
+  if (q.querschnitt === "rund") {
+    const r = q.breite_cm / 2;
+    for (let i = 0; i < STRANG_RUND_ECKEN; i++) {
+      const w = (2 * Math.PI * i) / STRANG_RUND_ECKEN;
+      profil.push([r * Math.cos(w), r * Math.sin(w)]);
+    }
+  } else {
+    const hb = q.breite_cm / 2;
+    const hh = q.hoehe_cm / 2;
+    profil.push([-hb, -hh], [hb, -hh], [hb, hh], [-hb, hh]);
+  }
+  const ring = (m: V3): V3[] => profil.map(([pu, pv]) => plus(plus(m, u, pu), v, pv));
+  const ra = ring(a);
+  const rb = ring(b);
+  const s = stilVon(stil);
+  const mantel: Stil = q.querschnitt === "rund" ? { ...s, rand: "kein" } : s;
+  const aus: Flaeche3[] = [];
+  for (let i = 0; i < profil.length; i++) {
+    const j = (i + 1) % profil.length;
+    aus.push({ ...mantel, punkte: [ra[i]!, ra[j]!, rb[j]!, rb[i]!] });
+  }
+  aus.push({ ...s, punkte: [...ra].reverse() });
+  aus.push({ ...s, punkte: rb });
+  return aus;
+}
+
 // ---------- Wandfläche mit Öffnungen ----------
 
 type P = [s: number, z: number];

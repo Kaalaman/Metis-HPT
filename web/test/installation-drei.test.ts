@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { artVon } from "../../shared/installation/katalog.ts";
 import { INST_HEIZKREIS, INST_LEITUNG, INST_PUNKT, type Gewerk, type InstElement } from "../../shared/installation/model.ts";
-import { baueInstallationSzene, HEIZKREIS_Z_CM, NEBEN_DECKKRAFT } from "../src/views/installation/drei.ts";
+import { baueInstallationSzene, HEIZKREIS_Z_CM, KOERPER_DECKKRAFT, NEBEN_DECKKRAFT } from "../src/views/installation/drei.ts";
+import { STRANG_RUND_ECKEN, strangStueck } from "../src/drei/bau.ts";
+import type { LeitungsQuerschnitt } from "../../shared/installation/mass.ts";
 import { neueLeitung, neuerHeizkreis, neuerPunkt } from "../src/views/installation/logik.ts";
 
 // Nur künstliche Testwerte.
@@ -138,4 +140,66 @@ test("Aktive Ebene: andere Gewerke blasser und nicht anklickbar; Auswahl trägt 
   const c = s.linien.find((l) => l.id === "c")!;
   assert.equal(c.stumm, true);
   assert.equal(c.deckkraft, NEBEN_DECKKRAFT);
+});
+
+test("Leitung mit Leitungsmaß: Körper je Abschnitt, stumm und halb durchsichtig; ohne Maß nur Linie", () => {
+  const weg = [
+    { x: 0, y: 0 },
+    { x: 200, y: 0 },
+    { x: 200, y: 100 },
+  ];
+  const q: LeitungsQuerschnitt = { querschnitt: "rechteckig", breite_cm: 20, hoehe_cm: 10, kern_breite_cm: 20, kern_hoehe_cm: 10, daemmung_cm: 0 };
+  const mitMass: InstElement = { id: "k", type: INST_LEITUNG, data: { ...neueLeitung(G, artVon("lu_kanal_zuluft")!, weg, "Testkanal")!, materialId: "m-test" } };
+  const s = baueInstallationSzene({
+    elemente: [mitMass, leitung("l", "el_leitung", weg, 240)],
+    sichtbar: ALLE,
+    querschnitt: (id) => (id === "m-test" ? q : null),
+  });
+  // Zwei Abschnitte zu je 4 Mantelflächen und 2 Kappen.
+  assert.equal(s.flaechen.length, 12);
+  assert.ok(s.flaechen.every((f) => f.id === "k" && f.stumm === true && f.deckkraft === KOERPER_DECKKRAFT));
+  assert.equal(s.leitungenOhneMass, 1);
+  // Mittellinie bleibt.
+  assert.equal(s.linien.filter((l) => l.id === "k").length, 1);
+});
+
+test("Strangstück: rechteckig liegend um die Achse, senkrecht mit vorgegebener Querachse, rund als Vieleck", () => {
+  const stil = { fuellung: "red" };
+  const q = { querschnitt: "rechteckig" as const, breite_cm: 20, hoehe_cm: 10 };
+  const f = strangStueck({ x: 0, y: 0, z: 100 }, { x: 300, y: 0, z: 100 }, q, stil);
+  assert.equal(f.length, 6);
+  const alle = f.flatMap((x) => x.punkte);
+  const spanne = (k: "x" | "y" | "z") => [Math.min(...alle.map((p) => p[k])), Math.max(...alle.map((p) => p[k]))];
+  assert.deepEqual(spanne("x"), [0, 300]);
+  assert.deepEqual(spanne("y"), [-10, 10]);
+  assert.deepEqual(spanne("z"), [95, 105]);
+  // Senkrechtes Stück: Breite entlang der vorgegebenen Querachse (y).
+  const s = strangStueck({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 250 }, q, stil, { x: 0, y: 1, z: 0 });
+  const sp = s.flatMap((x) => x.punkte);
+  assert.equal(Math.max(...sp.map((p) => p.y)) - Math.min(...sp.map((p) => p.y)), 20);
+  assert.ok(Math.abs(Math.max(...sp.map((p) => p.x)) - Math.min(...sp.map((p) => p.x)) - 10) < 1e-9);
+  const rund = strangStueck({ x: 0, y: 0, z: 0 }, { x: 100, y: 0, z: 0 }, { querschnitt: "rund", breite_cm: 4, hoehe_cm: 4 }, stil);
+  assert.equal(rund.length, STRANG_RUND_ECKEN + 2);
+  assert.equal(rund[0]!.rand, "kein");
+  // Leere Strecke oder ohne Maß: nichts.
+  assert.deepEqual(strangStueck({ x: 1, y: 1, z: 1 }, { x: 1, y: 1, z: 1 }, q, stil), []);
+  assert.deepEqual(strangStueck({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { ...q, breite_cm: 0 }, stil), []);
+});
+
+test("Rohrpaar (FBH-Zuleitung): Vorlauf und Rücklauf als eigene Linien und Körper, Mitte gestrichelt", () => {
+  const weg = [
+    { x: 0, y: 0 },
+    { x: 200, y: 0 },
+  ];
+  const q: LeitungsQuerschnitt = { querschnitt: "rund", breite_cm: 2, hoehe_cm: 2, kern_breite_cm: 2, kern_hoehe_cm: 2, daemmung_cm: 0 };
+  const z: InstElement = { id: "z", type: INST_LEITUNG, data: { ...neueLeitung(G, artVon("fb_zuleitung")!, weg, "Testzuleitung")!, materialId: "m-test", paar_abstand_cm: 10 } };
+  const s = baueInstallationSzene({ elemente: [z], sichtbar: ALLE, querschnitt: () => q });
+  const linien = s.linien.filter((l) => l.id === "z");
+  assert.equal(linien.length, 3);
+  assert.equal(linien.filter((l) => l.gestrichelt).length, 1);
+  const ys = linien.filter((l) => !l.gestrichelt).map((l) => l.punkte[0]!.y).sort((a, b) => a - b);
+  assert.deepEqual(ys, [-5, 5]);
+  // Zwei Rohre zu je einem Abschnitt: Mantel als Vieleck plus 2 Kappen.
+  assert.equal(s.flaechen.length, 2 * (STRANG_RUND_ECKEN + 2));
+  assert.equal(s.leitungen, 1);
 });

@@ -145,3 +145,53 @@ export function laengeInVielecken(linie: readonly Punkt[], vielecke: readonly (r
   }
   return summe;
 }
+
+/** Größte Länge des Versatzes an einem Knick, als Vielfaches des Abstands (begrenzt spitze Winkel). */
+export const VERSATZ_GEHRUNG_MAX = 4;
+
+/**
+ * Linienzug parallel versetzt, mit Gehrung an den Knicken. Gleiche Punktzahl wie die
+ * Eingabe, damit Höhen je Stützpunkt weiter passen.
+ *
+ * - Positiver Abstand: Seite der Normalen (−dy, dx), am Bildschirm (y nach unten) rechts
+ *   der Zeichenrichtung; negativer Abstand: links.
+ * - Stücke ohne Länge im Plan (senkrechte Stücke: zwei Punkte an derselben Stelle) haben
+ *   keine eigene Richtung; dort gilt die Normale des vorigen Stücks mit Länge (am Anfang
+ *   die des ersten).
+ * - Gehrung: Punkt auf der Winkelhalbierenden im Abstand d / cos(φ/2). Bei spitzen
+ *   Winkeln auf VERSATZ_GEHRUNG_MAX · d begrenzt; bei voller Umkehr senkrecht zum
+ *   vorigen Stück.
+ * - Ohne Stück mit Länge: unveränderte Kopie.
+ */
+export function versetzeLinienzug(punkte: readonly Punkt[], abstand_cm: number): Punkt[] {
+  const n = punkte.length;
+  const kopie = punkte.map((p) => ({ x: p.x, y: p.y }));
+  if (n < 2 || abstand_cm === 0) return kopie;
+  // Normale je Stück (Index i = Stück i → i+1); null = ohne Länge.
+  const roh: (Punkt | null)[] = [];
+  for (let i = 1; i < n; i++) {
+    const a = punkte[i - 1]!;
+    const b = punkte[i]!;
+    const l = abstand(a, b);
+    roh.push(l > EPS ? { x: -(b.y - a.y) / l, y: (b.x - a.x) / l } : null);
+  }
+  const erste = roh.find((r) => r != null);
+  if (!erste) return kopie;
+  const normale: Punkt[] = [];
+  let vorige = erste;
+  for (const r of roh) {
+    if (r) vorige = r;
+    normale.push(vorige);
+  }
+  return punkte.map((p, i) => {
+    const n1 = normale[Math.max(0, i - 1)]!;
+    const n2 = normale[Math.min(normale.length - 1, i)]!;
+    const sx = n1.x + n2.x;
+    const sy = n1.y + n2.y;
+    const s = Math.hypot(sx, sy);
+    if (s < 1e-9) return { x: p.x + n1.x * abstand_cm, y: p.y + n1.y * abstand_cm };
+    // Länge des Versatzes: d / cos(φ/2) mit cos(φ/2) = |n1 + n2| / 2.
+    const faktor = Math.min(2 / s, VERSATZ_GEHRUNG_MAX);
+    return { x: p.x + (sx / s) * abstand_cm * faktor, y: p.y + (sy / s) * abstand_cm * faktor };
+  });
+}

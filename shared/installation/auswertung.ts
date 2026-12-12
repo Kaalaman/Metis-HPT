@@ -15,6 +15,9 @@
  *   anteilig nach dem Teil des Abschnitts in den Räumen (senkrechte Stücke nach ihrer
  *   Lage); ein Anschluss an ein Symbol, wenn das Leitungsende in den Räumen liegt.
  *   Ein Zuschlag wird auf die gezählte Länge gerechnet.
+ * - Rohrpaar (Katalog `paar`, FBH-Zuleitung): je eine Zeile „…, Vorlauf“ und „…, Rücklauf“,
+ *   jedes Rohr mit seinem versetzten Weg (rechnen.ts, `leitungsRohre`). Ohne Achsabstand
+ *   liegen beide auf dem Linienzug und zählen je einmal.
  * - Senkrechter Anteil einer Leitung = Mehrlänge durch Höhen + Anschlüsse an Symbole
  *   + `senkrecht_cm` (Rechnung siehe rechnen.ts).
  * - Heizkreise: `raumKey`; fehlt er, der Flächenschwerpunkt gegen `raeume`.
@@ -31,7 +34,9 @@ import {
   laengeZusammensetzen,
   leitungsAbschnitte,
   leitungsAnschluesse,
+  leitungsRohre,
   raumKeyVonPunkt,
+  ROHR_ROLLE_NAME,
   type AnschlussSymbol,
 } from "./rechnen.ts";
 
@@ -129,38 +134,43 @@ export function auswerten(elemente: readonly InstElement[], filter: AuswertungsF
       g.zeile.elementIds.push(el.id);
     } else if (el.type === INST_LEITUNG) {
       const ld = el.data;
-      const abschnitte = leitungsAbschnitte(ld);
       const anschluesse = leitungsAnschluesse(ld, symbole);
-      let waagrecht = linienzugLaenge(ld.punkte);
-      let senkrecht =
-        abschnitte.reduce((s, a) => s + a.raum_cm - a.plan_cm, 0) + anschluesse.reduce((s, a) => s + a.laenge_cm, 0) + Math.max(0, ld.senkrecht_cm ?? 0);
-      if (keys) {
-        const rs = gewaehlt(ld.geschossId);
-        const vielecke = rs.map((r) => r.punkte);
-        const imRaum = (p: Punkt): boolean => raumKeyVonPunkt(p, rs) != null;
-        waagrecht = laengeInVielecken(ld.punkte, vielecke);
-        // Mehrlänge durch Höhen anteilig nach dem Teil des Abschnitts in den Räumen.
-        senkrecht = 0;
-        for (const a of abschnitte) {
-          const mehr = a.raum_cm - a.plan_cm;
-          if (mehr <= 0) continue;
-          if (a.plan_cm < 1e-6) senkrecht += imRaum(a.a) ? mehr : 0;
-          else senkrecht += (mehr * laengeInVielecken([a.a, a.b], vielecke)) / a.plan_cm;
-        }
-        for (const a of anschluesse) if (imRaum(a.punkt)) senkrecht += a.laenge_cm;
-        const erster = ld.punkte[0];
-        const key = erster ? raumKeyVonPunkt(erster, rs) : null;
-        if (key) senkrecht += Math.max(0, ld.senkrecht_cm ?? 0);
-        if (waagrecht < 1e-6 && senkrecht < 1e-6 && !key) continue;
-      }
-      const l = laengeZusammensetzen(waagrecht, senkrecht, el.data.zuschlag_prozent);
       const name = artVon(el.data.art)?.name ?? el.data.art;
-      const g = gruppe(el.data.gewerk, el.data.art, `${name}, ${text(el.data.dimension) || "ohne Dimension"}`, "m", materialId);
-      g.anzahl++;
-      g.waagrecht += l.waagrecht_m;
-      g.senkrecht += l.senkrecht_m;
-      g.zuschlag += l.zuschlag_m;
-      g.zeile.elementIds.push(el.id);
+      // Bei einem Rohrpaar (FBH-Zuleitung) je eine Zeile für Vorlauf und Rücklauf, jedes Rohr mit seinem Weg.
+      for (const rohr of leitungsRohre(ld)) {
+        const abschnitte = leitungsAbschnitte({ ...ld, punkte: rohr.punkte });
+        let waagrecht = linienzugLaenge(rohr.punkte);
+        let senkrecht =
+          abschnitte.reduce((s, a) => s + a.raum_cm - a.plan_cm, 0) + anschluesse.reduce((s, a) => s + a.laenge_cm, 0) + Math.max(0, ld.senkrecht_cm ?? 0);
+        if (keys) {
+          const rs = gewaehlt(ld.geschossId);
+          const vielecke = rs.map((r) => r.punkte);
+          const imRaum = (p: Punkt): boolean => raumKeyVonPunkt(p, rs) != null;
+          waagrecht = laengeInVielecken(rohr.punkte, vielecke);
+          // Mehrlänge durch Höhen anteilig nach dem Teil des Abschnitts in den Räumen.
+          senkrecht = 0;
+          for (const a of abschnitte) {
+            const mehr = a.raum_cm - a.plan_cm;
+            if (mehr <= 0) continue;
+            if (a.plan_cm < 1e-6) senkrecht += imRaum(a.a) ? mehr : 0;
+            else senkrecht += (mehr * laengeInVielecken([a.a, a.b], vielecke)) / a.plan_cm;
+          }
+          for (const a of anschluesse) if (imRaum(a.punkt)) senkrecht += a.laenge_cm;
+          const erster = rohr.punkte[0];
+          const key = erster ? raumKeyVonPunkt(erster, rs) : null;
+          if (key) senkrecht += Math.max(0, ld.senkrecht_cm ?? 0);
+          if (waagrecht < 1e-6 && senkrecht < 1e-6 && !key) continue;
+        }
+        const l = laengeZusammensetzen(waagrecht, senkrecht, el.data.zuschlag_prozent);
+        const teile = [name, text(el.data.dimension) || "ohne Dimension"];
+        if (rohr.rolle) teile.push(ROHR_ROLLE_NAME[rohr.rolle]);
+        const g = gruppe(el.data.gewerk, el.data.art, teile.join(", "), "m", materialId);
+        g.anzahl++;
+        g.waagrecht += l.waagrecht_m;
+        g.senkrecht += l.senkrecht_m;
+        g.zuschlag += l.zuschlag_m;
+        g.zeile.elementIds.push(el.id);
+      }
     } else if (el.type === INST_HEIZKREIS) {
       if (keys) {
         const key = text(el.data.raumKey) || (el.data.flaeche.length ? raumKeyVonPunkt(schwerpunkt(el.data.flaeche), raeume, el.data.geschossId) : null);

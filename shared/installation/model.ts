@@ -51,7 +51,18 @@ export interface InstPunktData {
   notiz?: string;
 }
 
-/** Typ `inst_leitung`: Leitung, Rohr oder Kanal als Linienzug. */
+/**
+ * Lage eines flachen oder rechteckigen Querschnitts: "liegend" = Breite waagrecht,
+ * "stehend" = Breite senkrecht. Fehlt die Angabe, gilt "liegend".
+ */
+export type LeitungLage = "liegend" | "stehend";
+
+/**
+ * Typ `inst_leitung`: Leitung, Rohr oder Kanal als Linienzug.
+ * Größe: Hat das zugeordnete Material (`materialId`) ein Leitungsmaß
+ * (shared/library.ts, `leitungsAussenmass`), wird die Leitung in echter Größe gezeigt;
+ * Linienzug und Höhen beschreiben dann die Achse (Mitte) der Leitung.
+ */
 export interface InstLeitungData {
   geschossId: string;
   gewerk: Gewerk;
@@ -75,6 +86,16 @@ export interface InstLeitungData {
   zuschlag_prozent?: number | null;
   /** Zusätzliche senkrechte Länge, z. B. Steigleitung. */
   senkrecht_cm?: number | null;
+  /** Nur bei flachem oder rechteckigem Leitungsmaß; fehlt = "liegend". */
+  lage?: LeitungLage | null;
+  /**
+   * Nur bei Arten mit Rohrpaar (Katalog `paar`, z. B. FBH-Zuleitung): Achsabstand von
+   * Vorlauf und Rücklauf, Mitte zu Mitte. Der Linienzug ist die Mitte zwischen beiden
+   * Rohren. Leer = kein Abstand, beide Rohre liegen auf dem Linienzug (mit Hinweis).
+   */
+  paar_abstand_cm?: number | null;
+  /** Rohrpaar: true = Vorlauf links statt rechts der Zeichenrichtung (rechnen.ts, `rohrPaar`). */
+  paar_getauscht?: boolean | null;
   eigenschaften: Eigenschaften;
   materialId?: string | null;
   notiz?: string;
@@ -101,6 +122,14 @@ export interface InstHeizkreisData {
   anschluss: Punkt | null;
   /** Frei gezeichneter Weg vom Kreis zum Verteiler; leer = gerade Linie zum Anschluss. */
   zuleitung: Punkt[];
+  /**
+   * Achsabstand von Vorlauf und Rücklauf entlang der gezeichneten Zuleitung (Mitte zu
+   * Mitte); die gezeichnete Linie ist die Mitte. Leer = beide auf der Linie. Nur Darstellung,
+   * die Länge rechnet weiter zweimal den gezeichneten Weg.
+   */
+  zuleitung_abstand_cm?: number | null;
+  /** true = Vorlauf links statt rechts der Zeichenrichtung. */
+  zuleitung_getauscht?: boolean | null;
   eigenschaften: Eigenschaften;
   /** Verweis auf das Rohr in der Bibliothek. */
   materialId?: string | null;

@@ -50,7 +50,8 @@
  */
 
 import type { Punkt } from "./geo.ts";
-import { abstand, abstandZumRand, drehe, flaeche, linienzugLaenge, punktInVieleck, runde } from "./geo.ts";
+import { abstand, abstandZumRand, drehe, flaeche, linienzugLaenge, punktInVieleck, runde, versetzeLinienzug } from "./geo.ts";
+import { artVon } from "./katalog.ts";
 import type { HeizkreisMuster, InstHeizkreisData, InstLeitungData, InstPunktData, RaumFlaeche } from "./model.ts";
 
 /* ---------- Leitungen ---------- */
@@ -205,14 +206,17 @@ export function laengeZusammensetzen(waagrecht_cm: number, senkrecht_cm: number 
 /**
  * Länge einer Leitung in m. Ohne `symbole` werden keine Anschlüsse gerechnet; ohne
  * Höhen ist das Ergebnis dasselbe wie vor den Höhen (Plan + Zusatz + Zuschlag).
+ * `rohr`: Weg eines Rohrs eines Rohrpaars (`leitungsRohre`) statt des Linienzugs; die
+ * Anschlüsse an Symbole werden weiter am Linienzug (Achse) gesucht.
  */
 export function leitungLaenge(
   l: Pick<InstLeitungData, "punkte" | "hoehen_cm" | "senkrecht_cm" | "zuschlag_prozent"> & Partial<Pick<InstLeitungData, "geschossId" | "gewerk">>,
   symbole: readonly AnschlussSymbol[] = [],
+  rohr?: readonly Punkt[],
 ): LeitungLaenge {
   let plan = 0;
   let hoehe = 0;
-  for (const s of leitungsAbschnitte(l)) {
+  for (const s of leitungsAbschnitte(rohr ? { ...l, punkte: [...rohr] } : l)) {
     plan += s.plan_cm;
     hoehe += s.raum_cm - s.plan_cm;
   }
@@ -227,6 +231,101 @@ export function leitungLaenge(
     anschluss_m: anschluss / 100,
     zusatz_m: zusatz / 100,
   };
+}
+
+/* ---------- Rohrpaar: Vorlauf und Rücklauf ---------- */
+
+/*
+ * Rohrpaar (Katalog `paar`, z. B. FBH-Zuleitung) – Verfahren und Grenzen:
+ * - Der gezeichnete Linienzug ist die Mitte zwischen beiden Rohren. Vorlauf und Rücklauf
+ *   liegen je um den halben Achsabstand parallel versetzt daneben (geo.ts,
+ *   `versetzeLinienzug`, mit Gehrung an Knicken); Höhen je Stützpunkt gelten für beide.
+ * - Der Vorlauf liegt rechts der Zeichenrichtung (am Bildschirm), mit „getauscht“ links.
+ * - Ohne Achsabstand liegen beide Rohre auf dem Linienzug; gezählt werden trotzdem zwei.
+ * - Länge: jedes Rohr mit seinem eigenen versetzten Weg (an Knicken innen kürzer, außen
+ *   länger), dazu Anschlüsse an Symbole (an der Achse gesucht), `senkrecht_cm` und
+ *   Zuschlag je Rohr.
+ */
+
+export type RohrRolle = "vorlauf" | "ruecklauf";
+
+export const ROHR_ROLLE_NAME: Readonly<Record<RohrRolle, string>> = { vorlauf: "Vorlauf", ruecklauf: "Rücklauf" };
+export const ROHR_ROLLE_KURZ: Readonly<Record<RohrRolle, string>> = { vorlauf: "VL", ruecklauf: "RL" };
+
+export interface Rohrweg {
+  /** null = einzelne Leitung (kein Paar). */
+  rolle: RohrRolle | null;
+  punkte: Punkt[];
+}
+
+/** Gültiger Achsabstand oder null. */
+export function paarAbstand(v: number | null | undefined): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null;
+}
+
+/** Vorlauf und Rücklauf um einen Linienzug (siehe oben). */
+export function rohrPaar(punkte: readonly Punkt[], abstand_cm: number | null | undefined, getauscht?: boolean | null): { vorlauf: Punkt[]; ruecklauf: Punkt[] } {
+  const a = paarAbstand(abstand_cm) ?? 0;
+  const seite = getauscht ? -1 : 1;
+  return { vorlauf: versetzeLinienzug(punkte, (seite * a) / 2), ruecklauf: versetzeLinienzug(punkte, (-seite * a) / 2) };
+}
+
+/** true, wenn die Art der Leitung ein Rohrpaar ist. */
+export function istPaarLeitung(l: Pick<InstLeitungData, "art">): boolean {
+  return artVon(l.art)?.paar === true;
+}
+
+/** Die Rohre einer Leitung: bei einem Paar Vorlauf und Rücklauf, sonst der Linienzug selbst. */
+export function leitungsRohre(l: Pick<InstLeitungData, "art" | "punkte" | "paar_abstand_cm" | "paar_getauscht">): Rohrweg[] {
+  if (!istPaarLeitung(l)) return [{ rolle: null, punkte: l.punkte.map((p) => ({ x: p.x, y: p.y })) }];
+  const p = rohrPaar(l.punkte, l.paar_abstand_cm, l.paar_getauscht);
+  return [
+    { rolle: "vorlauf", punkte: p.vorlauf },
+    { rolle: "ruecklauf", punkte: p.ruecklauf },
+  ];
+}
+
+export type PaarPruefung = { art: "abstand_fehlt" } | { art: "ueberlappt"; abstand_cm: number; breite_cm: number } | null;
+
+/**
+ * Prüfung eines Rohrpaars: Abstand fehlt, oder der Achsabstand ist kleiner als die
+ * Außenbreite eines Rohrs (mit Dämmung) – dann überlappen die Rohre. Ohne Breite
+ * (kein Leitungsmaß) wird nur der fehlende Abstand gemeldet.
+ */
+export function pruefeRohrPaar(abstand_cm: number | null | undefined, breite_cm: number | null | undefined): PaarPruefung {
+  const a = paarAbstand(abstand_cm);
+  if (a == null) return { art: "abstand_fehlt" };
+  if (typeof breite_cm === "number" && breite_cm > 0 && a < breite_cm - EPS_CM) return { art: "ueberlappt", abstand_cm: a, breite_cm };
+  return null;
+}
+
+/**
+ * Zuleitung eines Heizkreises als Linienzüge für die Darstellung: gezeichneter Weg (mit
+ * Achsabstand als Vorlauf und Rücklauf daneben), sonst gerade vom Anschluss zum Anfang
+ * des Rohrverlaufs und vom Ende zurück. `teile` = Rohrverlauf im Feld.
+ */
+export function heizkreisZuleitungen(
+  d: Pick<InstHeizkreisData, "zuleitung" | "anschluss" | "zuleitung_abstand_cm" | "zuleitung_getauscht">,
+  teile: readonly (readonly Punkt[])[],
+): Rohrweg[] {
+  const zl = d.zuleitung ?? [];
+  if (zl.length >= 2) {
+    if (paarAbstand(d.zuleitung_abstand_cm) == null) return [{ rolle: null, punkte: zl.map((p) => ({ x: p.x, y: p.y })) }];
+    const p = rohrPaar(zl, d.zuleitung_abstand_cm, d.zuleitung_getauscht);
+    return [
+      { rolle: "vorlauf", punkte: p.vorlauf },
+      { rolle: "ruecklauf", punkte: p.ruecklauf },
+    ];
+  }
+  const aus: Rohrweg[] = [];
+  if (d.anschluss) {
+    const anfang = teile[0]?.[0];
+    const letztes = teile[teile.length - 1];
+    const ende = letztes?.[letztes.length - 1];
+    if (anfang) aus.push({ rolle: "vorlauf", punkte: [{ ...d.anschluss }, { ...anfang }] });
+    if (ende) aus.push({ rolle: "ruecklauf", punkte: [{ ...ende }, { ...d.anschluss }] });
+  }
+  return aus;
 }
 
 export interface LeitungsHinweis {
@@ -752,7 +851,8 @@ export interface HeizkreisFehlt {
 
 export type HeizkreisErgebnis = HeizkreisOk | HeizkreisFehlt;
 
-type HeizkreisEingabe = Pick<InstHeizkreisData, "flaeche" | "verlegeabstand_cm" | "randabstand_cm" | "muster" | "winkel_grad" | "anschluss" | "zuleitung">;
+type HeizkreisEingabe = Pick<InstHeizkreisData, "flaeche" | "verlegeabstand_cm" | "randabstand_cm" | "muster" | "winkel_grad" | "anschluss" | "zuleitung"> &
+  Partial<Pick<InstHeizkreisData, "zuleitung_abstand_cm">>;
 
 /**
  * Rechnet einen Heizkreis: Rohrverlauf, Rohrlänge, Fläche, Zuleitung.
@@ -823,6 +923,8 @@ export function heizkreisRechnen(k: HeizkreisEingabe): HeizkreisErgebnis {
   if (k.zuleitung.length >= 2) {
     vorlauf = ruecklauf = linienzugLaenge(k.zuleitung);
     hinweise.push("Zuleitung: gezeichneter Weg, je einmal für Vorlauf und Rücklauf.");
+    if (paarAbstand(k.zuleitung_abstand_cm) != null)
+      hinweise.push("Zuleitung: Vorlauf und Rücklauf sind mit Abstand gezeichnet, gerechnet ist aber zweimal der gezeichnete Weg (Mitte) – an Knicken ist das innere Rohr kürzer, das äußere länger.");
   } else if (k.anschluss) {
     vorlauf = abstand(k.anschluss, erstes[0]!);
     ruecklauf = abstand(letztes[letztes.length - 1]!, k.anschluss);

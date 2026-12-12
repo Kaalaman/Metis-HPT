@@ -30,6 +30,8 @@ import { raeume as raeumeMitFlaechen } from "../raeume/daten.ts";
 import { flaecheImRaum, fotoSzene } from "../raeume/drei.ts";
 import { useFotoTexturen } from "../raeume/fotos.tsx";
 import { baueInstallationSzene } from "./drei.ts";
+import { ladeBibliothek, materialVon } from "../bibliothek/index.tsx";
+import { leitungsQuerschnitt } from "../../../../shared/installation/mass.ts";
 import { beende3D, brich3DAb, kette3D, klick3D, leitungsKennung, nimm3DZurueck } from "./drei-daten.ts";
 import { kettenVorschau, zielFlaechen, type ZielEingang } from "./drei-zeichnen.ts";
 import { elementName, fmtLaengeCm, pfadStufen, stuetzpunkte, svgPunkte, symbolTransform, treffe, type Treffer } from "./logik.ts";
@@ -239,7 +241,13 @@ function hinweis(w: Werkzeug, kette: number): string {
 
 /** Die Installationselemente des Geschosses als 3D-Szene (ohne Unterlage). */
 const instSzene = computed(() =>
-  baueInstallationSzene({ elemente: instImGeschoss.value, sichtbar: sichtbar.value, aktiv: gewerk.value, auswahl: new Set(auswahl.value) }),
+  baueInstallationSzene({
+    elemente: instImGeschoss.value,
+    sichtbar: sichtbar.value,
+    aktiv: gewerk.value,
+    auswahl: new Set(auswahl.value),
+    querschnitt: (materialId, lage) => leitungsQuerschnitt(materialVon(materialId), lage),
+  }),
 );
 
 /** Klick in der 3D-Ansicht: wählt das Element (Umschalt nimmt hinzu bzw. heraus). */
@@ -312,7 +320,8 @@ function Raumbild(p: { geschossId: string }) {
         <span class="inst-legende">
           <i class="hohl" /> ohne Höhe{inst.symboleOhneHoehe > 0 ? ` (${inst.symboleOhneHoehe})` : ""}: liegt auf dem Boden
         </span>
-        Leitungen auf der Höhe ihrer Punkte{inst.leitungenOhneHoehe > 0 ? `; ohne Höhe (${inst.leitungenOhneHoehe}) auf dem Boden` : ""}. Links eine Leitungsart wählen, um in 3D zu zeichnen; alles andere in 2D.
+        Leitungen auf der Höhe ihrer Punkte{inst.leitungenOhneHoehe > 0 ? `; ohne Höhe (${inst.leitungenOhneHoehe}) auf dem Boden` : ""}. Mit Leitungsmaß des Materials in echter
+        Größe um die Achse{inst.leitungenOhneMass > 0 ? `, ohne Maß (${inst.leitungenOhneMass}) nur als Linie` : ""}. Links eine Leitungsart wählen, um in 3D zu zeichnen; alles andere in 2D.
         <label class="inst-legende inst-fotos">
           <input type="checkbox" checked={mitFotos} onChange={(e) => setzeFotosZeigen((e.currentTarget as HTMLInputElement).checked)} />
           Fotos der Räume zeigen{mitFotos ? ` (${anzahl})` : ""}
@@ -341,6 +350,8 @@ export function Mitte() {
 
   useEffect(() => {
     addEventListener("keydown", taste);
+    // Leitungsmaße der Materialien für die Darstellung in echter Größe.
+    void ladeBibliothek();
     return () => removeEventListener("keydown", taste);
   }, []);
   // Beim ersten Anzeigen und beim Geschosswechsel alles zeigen.

@@ -1,5 +1,47 @@
 [
   {
+    "version": "0.39.0",
+    "datum": "2026-12-12",
+    "eintraege": [
+      {
+        "titel": "Installation: Vorlauf und Rücklauf nebeneinander",
+        "beschreibung": "Die Zuleitung der Fußbodenheizung zeichnet jetzt zwei Rohre, Vorlauf und Rücklauf, parallel neben der gezeichneten Linie, die als gestrichelte Mitte bleibt. Der Achsabstand (Mitte zu Mitte) ist rechts wählbar, „Seiten tauschen“ legt den Vorlauf auf die andere Seite. In 2D mit den Kennzeichen VL und RL, in 3D als zwei Linien bzw. mit Leitungsmaß als zwei Rohrkörper, senkrechte Anschlüsse je Rohr. Ist der Abstand kleiner als das Außenmaß des Rohrs, erscheint der Hinweis „Rohre überlappen“; fehlt er, liegen beide Rohre auf der Linie (mit Hinweis). Auch die gezeichnete Zuleitung eines Heizkreises lässt sich so mit Abstand darstellen.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/installation"
+      },
+      {
+        "titel": "FBH-Zuleitung zählt Vorlauf und Rücklauf getrennt",
+        "beschreibung": "Die Leitungsart „Zuleitung“ der Fußbodenheizung erscheint in der Zusammenfassung und der Materialübersicht als zwei Zeilen „…, Vorlauf“ und „…, Rücklauf“, jedes Rohr mit seinem eigenen, versetzten Weg (an Knicken innen kürzer, außen länger). Bisher wurde die gezeichnete Linie einmal gezählt – vorhandene Zuleitungen ergeben jetzt etwa die doppelte Länge. Wer Vorlauf und Rücklauf bisher als zwei eigene Zuleitungen gezeichnet hat, sollte eine davon löschen.",
+        "art": "geaendert",
+        "link": "#/p/{projekt}/s/{stand}/installation"
+      }
+    ]
+  },
+  {
+    "version": "0.38.0",
+    "datum": "2026-12-11",
+    "eintraege": [
+      {
+        "titel": "Bibliothek: Leitungsmaß für Rohre, Kabel und Kanäle",
+        "beschreibung": "Materialien mit der neuen Verlegeart „Rohre, Kabel und Kanäle“ tragen ein Leitungsmaß: Querschnitt rund (Außendurchmesser) oder flach bzw. rechteckig (Breite × Höhe), dazu wahlweise die Dämmung ringsum. Daraus wird das Außenmaß gezeigt. Neuer Bereich „Installation“ mit einigen Rohren und Leerrohren, deren Maß aus der Bezeichnung stammt (ohne Herstellerbeleg, siehe Prüfliste).",
+        "art": "neu",
+        "link": "#/bibliothek"
+      },
+      {
+        "titel": "Installation: Leitungen in echter Größe",
+        "beschreibung": "Hat das Material einer Leitung ein Leitungsmaß, zeigt die Draufsicht ein Band in echter Breite (Dämmung blass, Rohr bzw. Kanal kräftiger) und die 3D-Ansicht einen Rohr- bzw. Kanalkörper um die Achse, auch an senkrechten Anschlüssen. Flache und rechteckige Kanäle liegend oder stehend. Die Materialwahl bei Leitungen und Heizkreisen bietet zuerst Rohre, Kabel und Kanäle an; der Rohrverlauf eines Heizkreises erscheint in 2D in Rohrbreite. So wird der Platzbedarf in Wand, Boden und Decke absehbar.",
+        "art": "neu",
+        "link": "#/p/{projekt}/s/{stand}/installation"
+      },
+      {
+        "titel": "Lüftungskanal: Querschnitt aus dem Material",
+        "beschreibung": "Das Auswahlfeld „Querschnitt“ der Lüftungskanäle entfällt; Form und Maße kommen jetzt aus dem Leitungsmaß des zugeordneten Materials. Früher eingetragene Werte bleiben gespeichert.",
+        "art": "geaendert",
+        "link": "#/p/{projekt}/s/{stand}/installation"
+      }
+    ]
+  },
+  {
     "version": "0.37.0",
     "datum": "2026-12-11",
     "eintraege": [

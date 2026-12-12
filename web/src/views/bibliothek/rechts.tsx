@@ -5,12 +5,17 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { UEBERGANG_KENNZEICHNUNG, UEBERGANGSWIDERSTAENDE, vorgabeWaermestrom, WAERMESTROM_NAME } from "../../../../shared/bauphysik/index.ts";
 import {
   FLAECHENARTEN,
+  LEITUNG_QUERSCHNITT_NAME,
+  LEITUNG_QUERSCHNITTE,
+  leitungsAussenmass,
+  leitungsmassText,
   VERLEGEARTEN,
   VERLEGEART_NAME,
   WAERMESTROMRICHTUNGEN,
   type Aufbau,
   type AufbauRecord,
   type Flaechenart,
+  type Leitungsmass,
   type Material,
   type MaterialFormat,
   type MaterialQuelle,
@@ -131,6 +136,43 @@ function vorgabenFelder(v: Verlegeart | null): (keyof MaterialVerarbeitung)[] {
     default:
       return ["verschnitt_prozent"];
   }
+}
+
+const QUERSCHNITT_OPT: readonly Option[] = [["", "– kein Leitungsmaß –"], ...LEITUNG_QUERSCHNITTE.map((q) => [q, LEITUNG_QUERSCHNITT_NAME[q]] as const)];
+
+/** Leitungsmaß eines Rohrs, Kabels oder Kanals: Querschnitt und Maße, daraus das Außenmaß mit Dämmung. */
+function LeitungsmassFelder(p: { m: MaterialRecord; setze: (lm: Leitungsmass | null) => void }) {
+  const lm = p.m.leitungsmass ?? null;
+  const teil = (t: Partial<Leitungsmass>) => lm && p.setze({ ...lm, ...t });
+  const aussen = leitungsAussenmass(p.m);
+  return (
+    <>
+      <Titel>Leitungsmaß</Titel>
+      <Sel
+        label="Querschnitt"
+        optionen={QUERSCHNITT_OPT}
+        wert={lm?.querschnitt ?? ""}
+        onChange={(w) => {
+          if (w === "") return p.setze(null);
+          const querschnitt = w as Leitungsmass["querschnitt"];
+          p.setze({ ...(lm ?? {}), querschnitt });
+        }}
+      />
+      {lm?.querschnitt === "rund" ? <Nz label="Außendurchmesser" wert={lm.d_aussen_mm} einheit="mm" onCommit={(w) => teil({ d_aussen_mm: w })} /> : null}
+      {lm && lm.querschnitt !== "rund" ? (
+        <>
+          <Nz label="Breite" wert={lm.b_mm} einheit="mm" onCommit={(w) => teil({ b_mm: w })} />
+          <Nz label="Höhe" wert={lm.h_mm} einheit="mm" onCommit={(w) => teil({ h_mm: w })} />
+        </>
+      ) : null}
+      {lm ? <Nz label="Dämmung ringsum" wert={lm.daemmung_mm} einheit="mm" onCommit={(w) => teil({ daemmung_mm: w })} /> : null}
+      <Klein>
+        {aussen
+          ? `Außenmaß: ${leitungsmassText(aussen)}. Damit zeichnet die Installation Leitungen mit diesem Material in echter Größe.`
+          : "Mit Querschnitt und Maßen zeichnet die Installation Leitungen mit diesem Material in echter Größe. Es wird kein Maß angenommen."}
+      </Klein>
+    </>
+  );
 }
 
 const VORGABE_NAME: Record<Exclude<keyof MaterialVerarbeitung, "verband">, [string, string]> = {
@@ -345,6 +387,8 @@ function MaterialRechts(p: { m: MaterialRecord }) {
           <Nz key={feld} label={VORGABE_NAME[feld][0]} wert={v[feld]} einheit={VORGABE_NAME[feld][1]} onCommit={(w) => verarbeitung({ [feld]: w })} />
         ),
       )}
+
+      {m.verlegeart === "leitung" || m.leitungsmass ? <LeitungsmassFelder m={m} setze={(leitungsmass) => setze({ leitungsmass })} /> : null}
 
       <Titel>Ergiebigkeit</Titel>
       <Nz label="Wert" wert={m.ergiebigkeit?.wert} onCommit={(w) => ergiebigkeit({ wert: w })} />

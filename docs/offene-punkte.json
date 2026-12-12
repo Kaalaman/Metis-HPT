@@ -1030,5 +1030,41 @@
     "beschreibung": "Gezeigt wird je Element das Rechteck seiner Hülle (gedrehte Elemente als umschließendes Rechteck, keine Teile der Form). Elemente davor nur bis 1,2 m vor der Wand, dahinter bis 60 cm tief – beides Darstellungswahl ohne fachlichen Hintergrund. Verschieben durch Ziehen gibt es in der Wandansicht nicht (Lage rechts oder in der Draufsicht ändern). Fang nur an Boden und Decke (10 Bildpunkte), nicht an Öffnungen oder anderen Elementen. Bei Dachschrägen wird die Decke am Grundrisspunkt genommen.",
     "link": "#/p/{projekt}/s/{stand}/grundriss",
     "seit_version": "0.37.0"
+  },
+  {
+    "id": "leitungsmass-seed-richtwerte",
+    "titel": "Leitungsmaße im Seed ohne Herstellerbeleg",
+    "art": "pruefen",
+    "bereich": "Bibliothek",
+    "beschreibung": "Die mitgelieferten Rohre und Leerrohre (Rohr 16×2, 17×2, 20×2 mm, Leerrohr M20/M25, HT-Rohr Ø 50/110 mm, Lüftungsrohr Ø 75 mm) tragen als Außendurchmesser nur die Zahl aus ihrer Bezeichnung. Werkstoff, Dämmung, Hersteller und Preis fehlen. Vor Verwendung mit dem Datenblatt des gewählten Produkts prüfen und ergänzen; Flachkanäle sind bewusst nicht dabei.",
+    "link": "#/bibliothek",
+    "seit_version": "0.38.0"
+  },
+  {
+    "id": "leitung-echte-groesse-grenzen",
+    "titel": "Leitungen in echter Größe: Annahmen und Darstellungsgrenzen",
+    "art": "einschraenkung",
+    "bereich": "Installation",
+    "beschreibung": "Linienzug und Höhen einer Leitung gelten als ihre Achse (Mitte), der Querschnitt liegt mittig darum. In 3D sind Knicke nicht auf Gehrung geschnitten, die Stücke überlappen; runde Leitungen sind 12-Ecke. Die Körper sind halb durchsichtig und nicht anklickbar (Auswahl über die Mittellinie). Der Rohrverlauf eines Heizkreises erscheint nur in 2D in Rohrbreite, in 3D weiter als Linie. Ohne Leitungsmaß im Material wird keine Größe angenommen. Biegeradien, Formteile und Befestigung sind nicht dargestellt.",
+    "link": "#/p/{projekt}/s/{stand}/installation",
+    "seit_version": "0.38.0"
+  },
+  {
+    "id": "rohrpaar-laenge-heizkreis-zuleitung",
+    "titel": "Heizkreis-Zuleitung mit Abstand: Länge noch aus der Mitte",
+    "art": "pruefen",
+    "bereich": "Installation",
+    "beschreibung": "Die gezeichnete Zuleitung eines Heizkreises wird mit Achsabstand als Vorlauf und Rücklauf nebeneinander gezeigt, ihre Länge rechnet aber weiter zweimal den gezeichneten Weg (Mitte). Bei der Leitungsart „Zuleitung“ zählt dagegen jedes Rohr mit seinem versetzten Weg. Zu entscheiden: auch die Heizkreis-Zuleitung auf die versetzten Wege umstellen? Das würde vorhandene Mengen ändern und wurde deshalb noch nicht gemacht.",
+    "link": "#/p/{projekt}/s/{stand}/installation",
+    "seit_version": "0.39.0"
+  },
+  {
+    "id": "rohrpaar-grenzen",
+    "titel": "Vorlauf und Rücklauf: Annahmen und Grenzen",
+    "art": "einschraenkung",
+    "bereich": "Installation",
+    "beschreibung": "Vorlauf und Rücklauf liegen je um den halben Achsabstand parallel neben der gezeichneten Linie, mit Gehrung an den Knicken; bei sehr spitzen Winkeln wird der Versatz auf das Vierfache begrenzt. Beide Rohre haben dieselbe Höhe je Stützpunkt (nebeneinander, nicht übereinander). Senkrechte Anschlüsse an Symbole werden an der Mitte gesucht und je Rohr an dessen Ende gezeigt. Nur die FBH-Zuleitung ist ein Rohrpaar; Wasser, Elektro und Lüftung bleiben Einzelleitungen. Die Prüfung „Rohre überlappen“ vergleicht nur Achsabstand und Außenmaß, Kreuzungen mit anderen Leitungen werden nicht geprüft. Die Länge vorhandener FBH-Zuleitungen ändert sich (siehe Protokoll 0.39.0) – Mengen vor der Bestellung prüfen.",
+    "link": "#/p/{projekt}/s/{stand}/installation",
+    "seit_version": "0.39.0"
   }
 ]
